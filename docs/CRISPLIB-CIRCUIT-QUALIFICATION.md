@@ -4451,3 +4451,48 @@ node scripts/verify-crisplib-pico-i2c-device.mjs hd44780 /tmp/pico2/hd44780/pasc
 node scripts/verify-crisplib-native-stop.mjs pico2 bmp280 ack-pascal /tmp/pico2/bmp280-stop/pascal.elf
 node scripts/verify-crisplib-i2c-recovery.mjs pico2 ack-basic /tmp/pico2/pcf8574/ack-basic.elf
 ```
+
+## ACK EM BASIC and ACK Pascal rebuilds for STC89C52RC
+
+The 92 Intel HEX files use [ACK `559681e`](https://github.com/CrispStrobe/ack/commit/559681efab2e6b0349c1aa2354eebab2e740bcd3)
+and [CrispLib `ed571a6`](https://github.com/CrispStrobe/CrispLib/commit/ed571a656945209f839589c627c5b39a8736a597).
+CrispLib builds both languages with ACK's native `stc89` target and
+the `aslod` Intel HEX writer.
+[Per-image revisions and SHA-256 records](../scripts/data/crisplib-native-builds.json)
+
+| Consumer | HEX images | Wired routes | Code flash | Static XRAM from `0x02` | Direct RAM end, exclusive |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ACK EM BASIC | 46 | 47 | 3,951–8,132 bytes | 74–176 bytes | `0x50`–`0x7e` |
+| ACK Pascal | 46 | 47 | 3,608–7,933 bytes | 56–149 bytes | `0x5a`–`0x7f` |
+
+Each HEX image starts at `0x0000`. Its checksummed records match
+the linked code, read-only data, and startup copies of initialized data.
+The reset and interrupt vectors jump inside code, and the largest
+image uses 8,132 of the chip's 8,192 flash bytes.
+[STC89C52RC specifications](https://stcmicro.com/stc/stc89c51rc.html)
+
+The ACK writer checks directly addressed variables and static frames
+below `0x80`, keeping them clear of special-function registers.
+It limits the end of static XRAM to `0xb0` in the standard profile
+or `0xc0` in the polled profile. Static XRAM stays below an EM
+stack reserve of at least 48 bytes and 64 bytes, respectively.
+The writer rejected builds with deliberately reduced flash, XRAM,
+and direct RAM limits.
+
+Uninstrumented builds reproduced both HEX files for L293D, HD44780,
+PWM Stop, and the I²C workbench. All 94 wired STC89 routes passed at
+22.1184 MHz in 12T mode using bw-board `9398cf3` and
+bw-circuit-ui `38a6d81`. The results include Stop behavior and the
+separate PCF8574 I²C recovery circuit. Physical board testing is pending.
+
+```sh
+node scripts/verify-crisplib-stc89-standalone-gpio.mjs l293d /tmp/stc89/l293d/ack-basic.ihx
+node scripts/verify-crisplib-stc89-i2c.mjs hd44780 /tmp/stc89/hd44780/pascal.ihx
+node scripts/verify-crisplib-native-stop.mjs stc89c52rc bmp280 ack-pascal /tmp/stc89/bmp280-stop/pascal.ihx
+node scripts/verify-crisplib-i2c-recovery.mjs stc89c52rc ack-basic /tmp/stc89/pcf8574/ack-basic.ihx
+```
+
+This completes the build inventory for the five native CrispLib
+consumers. Each language has 414 images and 470 wired gallery routes
+across the ten profiled boards and machines. The inventory records
+the actual compiler and SDK used for every image.

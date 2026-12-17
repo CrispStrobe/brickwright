@@ -191,6 +191,42 @@
         "ACK platform": "cpm"
       }
     },
+    "ack-559681e-stc89c52rc-ack-basic": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "ed571a656945209f839589c627c5b39a8736a597"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/ack",
+        "revision": "559681efab2e6b0349c1aa2354eebab2e740bcd3"
+      },
+      "target": "stc89c52rc",
+      "recipes": [
+        "CrispLib/tools/build-stc89-circuit.sh"
+      ],
+      "supportTools": {
+        "ACK platform": "stc89",
+        "ACK image writer": "aslod"
+      }
+    },
+    "ack-559681e-stc89c52rc-pascal": {
+      "sdk": {
+        "repository": "https://github.com/CrispStrobe/CrispLib",
+        "revision": "ed571a656945209f839589c627c5b39a8736a597"
+      },
+      "compiler": {
+        "repository": "https://github.com/CrispStrobe/ack",
+        "revision": "559681efab2e6b0349c1aa2354eebab2e740bcd3"
+      },
+      "target": "stc89c52rc",
+      "recipes": [
+        "CrispLib/tools/build-stc89-circuit.sh"
+      ],
+      "supportTools": {
+        "ACK platform": "stc89",
+        "ACK image writer": "aslod"
+      }
+    },
     "ack-avr-9d377c8": {
       "sdk": {
         "repository": "https://github.com/CrispStrobe/CrispLib",
@@ -15311,7 +15347,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-74hc165/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-74hc165/cowgol.ihx": {
       "bytes": 15382,
@@ -15362,7 +15399,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-74hc165/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-74hc595/ack-basic.ihx": {
       "bytes": 15104,
@@ -15374,7 +15412,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-74hc595/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-74hc595/cowgol.ihx": {
       "bytes": 16240,
@@ -15425,7 +15464,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-74hc595/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-as5600-stop/ack-basic.ihx": {
       "bytes": 14302,
@@ -15438,7 +15478,8 @@
           "circuit": "crisplib-stc89-as5600/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-as5600-stop/cowgol.ihx": {
       "bytes": 10390,
@@ -15493,7 +15534,8 @@
           "circuit": "crisplib-stc89-as5600/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-as5600/ack-basic.ihx": {
       "bytes": 14382,
@@ -15505,7 +15547,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-as5600/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-as5600/cowgol.ihx": {
       "bytes": 10658,
@@ -15556,7 +15599,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-as5600/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-at24c02/ack-basic.ihx": {
       "bytes": 14392,
@@ -15568,7 +15612,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-at24c02/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-at24c02/cowgol.ihx": {
       "bytes": 10270,
@@ -15619,7 +15664,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-at24c02/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-bh1750-stop/ack-basic.ihx": {
       "bytes": 15836,
@@ -15632,7 +15678,8 @@
           "circuit": "crisplib-stc89-bh1750/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-bh1750-stop/cowgol.ihx": {
       "bytes": 13946,
@@ -15687,7 +15734,8 @@
           "circuit": "crisplib-stc89-bh1750/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-bh1750/ack-basic.ihx": {
       "bytes": 15910,
@@ -15699,7 +15747,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-bh1750/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-bh1750/cowgol.ihx": {
       "bytes": 14226,
@@ -15750,7 +15799,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-bh1750/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-bmp280-stop/ack-basic.ihx": {
       "bytes": 20374,
@@ -15763,7 +15813,8 @@
           "circuit": "crisplib-stc89-bmp280/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-bmp280-stop/cowgol.ihx": {
       "bytes": 19430,
@@ -15818,7 +15869,8 @@
           "circuit": "crisplib-stc89-bmp280/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-bmp280/ack-basic.ihx": {
       "bytes": 20486,
@@ -15830,7 +15882,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-bmp280/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-bmp280/cowgol.ihx": {
       "bytes": 19528,
@@ -15881,11 +15934,12 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-bmp280/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-button-led/ack-basic.ihx": {
-      "bytes": 17864,
-      "sha256": "e23091568da51c5cbff06cd37450e5b208e24cc389a34f0a69a82fc00f33ce71",
+      "bytes": 17758,
+      "sha256": "b5cb5da5e96cd2eaba6b56feebcc90c679f98d6359781a4f2d42a6ea6d4b2ac0",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -15893,7 +15947,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-button-led/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-button-led/cowgol.ihx": {
       "bytes": 16850,
@@ -15935,8 +15990,8 @@
       "build": "crisplogo-mcs51-2a9b9cc-standalone"
     },
     "crisplib-stc89-button-led/pascal.ihx": {
-      "bytes": 17062,
-      "sha256": "8f27829991e071f95cb2b77b91ab9e3a5347cb4722bcde191a741612768f6f6e",
+      "bytes": 16950,
+      "sha256": "81db4d56e7d51e891b9c8bf429775c18a53eac829283cbca78a64a4a26d46cfe",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -15944,7 +15999,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-button-led/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-ds3231-stop/ack-basic.ihx": {
       "bytes": 17990,
@@ -15957,7 +16013,8 @@
           "circuit": "crisplib-stc89-ds3231/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-ds3231-stop/cowgol.ihx": {
       "bytes": 16486,
@@ -16012,7 +16069,8 @@
           "circuit": "crisplib-stc89-ds3231/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-ds3231/ack-basic.ihx": {
       "bytes": 18606,
@@ -16024,7 +16082,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-ds3231/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-ds3231/cowgol.ihx": {
       "bytes": 16754,
@@ -16075,7 +16134,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-ds3231/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-gpio-input/ack-basic.ihx": {
       "bytes": 15250,
@@ -16087,7 +16147,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-gpio-input/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-gpio-input/cowgol.ihx": {
       "bytes": 15044,
@@ -16138,7 +16199,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-gpio-input/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-gpio-motor/ack-basic.ihx": {
       "bytes": 20330,
@@ -16150,7 +16212,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-gpio-motor/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-gpio-motor/cowgol.ihx": {
       "bytes": 19538,
@@ -16201,7 +16264,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-gpio-motor/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-gpio-output/ack-basic.ihx": {
       "bytes": 14682,
@@ -16213,7 +16277,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-gpio-output/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-gpio-output/cowgol.ihx": {
       "bytes": 14386,
@@ -16264,7 +16329,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-gpio-output/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-gpio-peripherals/ack-basic.ihx": {
       "bytes": 21524,
@@ -16276,7 +16342,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-gpio-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-gpio-peripherals/cowgol.ihx": {
       "bytes": 19414,
@@ -16327,7 +16394,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-gpio-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-gpio/ack-basic.ihx": {
       "bytes": 17300,
@@ -16339,7 +16407,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-gpio/cowgol.ihx": {
       "bytes": 18962,
@@ -16390,11 +16459,12 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-gpio/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-hd44780/ack-basic.ihx": {
-      "bytes": 17768,
-      "sha256": "8504a66278b2c8884c3981a70f4a718d0197aa9138e4b00c736d1bdfb848f7f0",
+      "bytes": 17566,
+      "sha256": "1433efb53366cff5b88cc2809a121ea05daa31b9c082d244c9a66f67072a5fe7",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -16402,7 +16472,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-hd44780/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-hd44780/cowgol.ihx": {
       "bytes": 16558,
@@ -16444,8 +16515,8 @@
       "build": "crisplogo-mcs51-2a9b9cc-standalone"
     },
     "crisplib-stc89-hd44780/pascal.ihx": {
-      "bytes": 16704,
-      "sha256": "ef48aaef0ab9573a01334ab4531e7a87950efb8a123fbbd19f9afb8e64ba8640",
+      "bytes": 16502,
+      "sha256": "0336f47b149508922abd8a6a4ed0aa1b3fcb63edb620254dc4a5f0de81c16877",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -16453,7 +16524,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-hd44780/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-i2c-peripherals/ack-basic.ihx": {
       "bytes": 22384,
@@ -16465,7 +16537,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-i2c-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-i2c-peripherals/cowgol.ihx": {
       "bytes": 19522,
@@ -16516,7 +16589,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-i2c-peripherals/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-ina219/ack-basic.ihx": {
       "bytes": 15792,
@@ -16528,7 +16602,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-ina219/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-ina219/cowgol.ihx": {
       "bytes": 13832,
@@ -16579,7 +16654,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-ina219/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-keypad/ack-basic.ihx": {
       "bytes": 15574,
@@ -16591,7 +16667,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-keypad/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-keypad/cowgol.ihx": {
       "bytes": 17146,
@@ -16642,11 +16719,12 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-keypad/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-l293d/ack-basic.ihx": {
-      "bytes": 17426,
-      "sha256": "d4740d747c015230be25db3b452806cd65dc12c9ace916c38f3a538660b3bb79",
+      "bytes": 17416,
+      "sha256": "602e23fe120dd749a55c0dbb95fa15f4a4192a16e6a2aa064f115efc73fa524b",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -16654,7 +16732,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-l293d/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-l293d/cowgol.ihx": {
       "bytes": 18058,
@@ -16696,8 +16775,8 @@
       "build": "crisplogo-mcs51-2a9b9cc-standalone"
     },
     "crisplib-stc89-l293d/pascal.ihx": {
-      "bytes": 16752,
-      "sha256": "a9e90560be057a37b88e5c789149cea20b1538cf1511822a69852d74d71d0098",
+      "bytes": 16748,
+      "sha256": "6db5e7f2e23bed73ccd14dea6c55bd6eed85607f87639ffa56161b46d094814e",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -16705,11 +16784,12 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-l293d/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-lcd20/ack-basic.ihx": {
-      "bytes": 17564,
-      "sha256": "8d69a85f71a7917db7bcbe7f1912dc7006eaf029c8c85f8e3b0a971d527d6e62",
+      "bytes": 17374,
+      "sha256": "d8504445040630c1327de61288dca1753f3e3a2b52cbb9026175dd38b2ee58ab",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -16717,7 +16797,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-lcd20/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-lcd20/cowgol.ihx": {
       "bytes": 18786,
@@ -16759,8 +16840,8 @@
       "build": "crisplogo-mcs51-2a9b9cc-standalone"
     },
     "crisplib-stc89-lcd20/pascal.ihx": {
-      "bytes": 18310,
-      "sha256": "51f5907e07cf749d8ea7727935717d6ae5c8378a8e930e1440b0980132f652fe",
+      "bytes": 18120,
+      "sha256": "a7cedcc70482a7afd39f8a9c71695d937b9a79ea42d217b1998114a9d0e7eaef",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -16768,7 +16849,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-lcd20/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-max7219/ack-basic.ihx": {
       "bytes": 15938,
@@ -16780,7 +16862,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-max7219/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-max7219/cowgol.ihx": {
       "bytes": 16318,
@@ -16831,7 +16914,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-max7219/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-mcp3008-stop/ack-basic.ihx": {
       "bytes": 13692,
@@ -16844,7 +16928,8 @@
           "circuit": "crisplib-stc89-mcp3008/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-mcp3008-stop/cowgol.ihx": {
       "bytes": 11868,
@@ -16899,7 +16984,8 @@
           "circuit": "crisplib-stc89-mcp3008/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-mcp3008/ack-basic.ihx": {
       "bytes": 13718,
@@ -16911,7 +16997,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-mcp3008/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-mcp3008/cowgol.ihx": {
       "bytes": 12148,
@@ -16962,7 +17049,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-mcp3008/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-mcp4725/ack-basic.ihx": {
       "bytes": 14304,
@@ -16974,7 +17062,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-mcp4725/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-mcp4725/cowgol.ihx": {
       "bytes": 12054,
@@ -17025,7 +17114,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-mcp4725/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-mpu6050/ack-basic.ihx": {
       "bytes": 16622,
@@ -17037,7 +17127,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-mpu6050/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-mpu6050/cowgol.ihx": {
       "bytes": 15226,
@@ -17088,7 +17179,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-mpu6050/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-oled-text/ack-basic.ihx": {
       "bytes": 18178,
@@ -17100,7 +17192,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-oled-text/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-oled-text/cowgol.ihx": {
       "bytes": 16530,
@@ -17151,7 +17244,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-oled-text/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-pcf8574-stop/ack-basic.ihx": {
       "bytes": 14908,
@@ -17164,7 +17258,8 @@
           "circuit": "crisplib-stc89-pcf8574/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-pcf8574-stop/cowgol.ihx": {
       "bytes": 11056,
@@ -17219,7 +17314,8 @@
           "circuit": "crisplib-stc89-pcf8574/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-pcf8574/ack-basic.ihx": {
       "bytes": 15012,
@@ -17236,7 +17332,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-i2c-recovery/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-pcf8574/cowgol.ihx": {
       "bytes": 11336,
@@ -17307,7 +17404,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-i2c-recovery/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-pwm-stop/ack-basic.ihx": {
       "bytes": 14964,
@@ -17319,7 +17417,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-pwm-stop/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-pwm-stop/cowgol.ihx": {
       "bytes": 14622,
@@ -17370,7 +17469,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-pwm-stop/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-pwm/ack-basic.ihx": {
       "bytes": 14470,
@@ -17382,7 +17482,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-pwm/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-pwm/cowgol.ihx": {
       "bytes": 13182,
@@ -17433,7 +17534,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-pwm/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-sensor-snapshots/ack-basic.ihx": {
       "bytes": 20058,
@@ -17445,7 +17547,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-sensor-snapshots/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-sensor-snapshots/cowgol.ihx": {
       "bytes": 18536,
@@ -17496,7 +17599,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-sensor-snapshots/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-servo-stop/ack-basic.ihx": {
       "bytes": 10878,
@@ -17509,7 +17613,8 @@
           "circuit": "crisplib-stc89-servo/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-servo-stop/cowgol.ihx": {
       "bytes": 7124,
@@ -17564,7 +17669,8 @@
           "circuit": "crisplib-stc89-servo/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-servo/ack-basic.ihx": {
       "bytes": 10998,
@@ -17576,7 +17682,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-servo/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-servo/cowgol.ihx": {
       "bytes": 7420,
@@ -17627,7 +17734,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-servo/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-seven-segment/ack-basic.ihx": {
       "bytes": 16530,
@@ -17639,7 +17747,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-seven-segment/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-seven-segment/cowgol.ihx": {
       "bytes": 18060,
@@ -17690,7 +17799,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-seven-segment/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-sgp30/ack-basic.ihx": {
       "bytes": 15528,
@@ -17702,7 +17812,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-sgp30/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-sgp30/cowgol.ihx": {
       "bytes": 13020,
@@ -17753,7 +17864,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-sgp30/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-sh1106-text/ack-basic.ihx": {
       "bytes": 18330,
@@ -17765,7 +17877,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-sh1106-text/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-sh1106-text/cowgol.ihx": {
       "bytes": 16668,
@@ -17816,7 +17929,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-sh1106-text/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-shift-registers/ack-basic.ihx": {
       "bytes": 17908,
@@ -17828,7 +17942,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-shift-registers/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-shift-registers/cowgol.ihx": {
       "bytes": 19488,
@@ -17879,7 +17994,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-shift-registers/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-spi-sensors/ack-basic.ihx": {
       "bytes": 19328,
@@ -17891,7 +18007,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-spi-sensors/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-spi-sensors/cowgol.ihx": {
       "bytes": 16806,
@@ -17942,7 +18059,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-spi-sensors/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-ssd1306-stop/ack-basic.ihx": {
       "bytes": 17610,
@@ -17955,7 +18073,8 @@
           "circuit": "crisplib-stc89-ssd1306/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-ssd1306-stop/cowgol.ihx": {
       "bytes": 17608,
@@ -18010,7 +18129,8 @@
           "circuit": "crisplib-stc89-ssd1306/circuit.json",
           "restartCircuitOnStart": true
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-ssd1306/ack-basic.ihx": {
       "bytes": 17670,
@@ -18022,7 +18142,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-ssd1306/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-ssd1306/cowgol.ihx": {
       "bytes": 17876,
@@ -18073,7 +18194,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-ssd1306/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-tcs34725/ack-basic.ihx": {
       "bytes": 16666,
@@ -18085,7 +18207,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-tcs34725/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-tcs34725/cowgol.ihx": {
       "bytes": 15852,
@@ -18136,7 +18259,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-tcs34725/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-tmp36/ack-basic.ihx": {
       "bytes": 14126,
@@ -18148,7 +18272,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-tmp36/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-tmp36/cowgol.ihx": {
       "bytes": 18998,
@@ -18199,11 +18324,12 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-tmp36/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stc89-veml7700/ack-basic.ihx": {
-      "bytes": 15566,
-      "sha256": "0cc538989fa4eb992920c36f3671c958422079f1fcfd88b672bf605e4c4250d1",
+      "bytes": 15574,
+      "sha256": "b82b238672839b3362579b42897972377fdabac73accdfbc4ded644c4bd7b5fd",
       "consumer": "ACK EM BASIC",
       "routes": [
         {
@@ -18211,7 +18337,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-veml7700/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-ack-basic"
     },
     "crisplib-stc89-veml7700/cowgol.ihx": {
       "bytes": 13192,
@@ -18253,8 +18380,8 @@
       "build": "crisplogo-mcs51-2a9b9cc-standalone"
     },
     "crisplib-stc89-veml7700/pascal.ihx": {
-      "bytes": 13366,
-      "sha256": "428deee7c2d7a1caeb8e0cb76153aa91f99e5c4adaedb49450db8458465ac125",
+      "bytes": 13382,
+      "sha256": "b02db88ad9e4281b87e19666ca503cc429b5c68c4527fc333e66332fc598dbfc",
       "consumer": "ACK Pascal",
       "routes": [
         {
@@ -18262,7 +18389,8 @@
           "board": "stc89c52rc",
           "circuit": "crisplib-stc89-veml7700/circuit.json"
         }
-      ]
+      ],
+      "build": "ack-559681e-stc89c52rc-pascal"
     },
     "crisplib-stm32-74hc165/ack-basic.bin": {
       "bytes": 9684,

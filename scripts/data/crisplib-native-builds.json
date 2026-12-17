@@ -667,6 +667,138 @@
       "crisplib-z80-veml7700/pascal.com": "7209de8478cbe15ddb4cd84a6b5f16264aa84c9279de0cace97751caaa12667a"
     }
   },
+  "ack-559681e-stc89c52rc-ack-basic": {
+    "sdk": {
+      "repository": "https://github.com/CrispStrobe/CrispLib",
+      "revision": "ed571a656945209f839589c627c5b39a8736a597"
+    },
+    "compiler": {
+      "repository": "https://github.com/CrispStrobe/ack",
+      "revision": "559681efab2e6b0349c1aa2354eebab2e740bcd3"
+    },
+    "target": "stc89c52rc",
+    "recipes": [
+      "CrispLib/tools/build-stc89-circuit.sh"
+    ],
+    "supportTools": {
+      "ACK platform": "stc89",
+      "ACK image writer": "aslod"
+    },
+    "images": {
+      "crisplib-stc89-74hc165/ack-basic.ihx": "19b5a1dbe50642c197f0e458bffe5ef341f42af3096b98e736f9a2182b0744ac",
+      "crisplib-stc89-74hc595/ack-basic.ihx": "961a9bf1522cc10a350c93d0bd465bc0f02ecd730bc903f84375fc7dd983ae93",
+      "crisplib-stc89-as5600-stop/ack-basic.ihx": "1359d5b85acfda7eefa44d114ef3c0b73815fa1ce111737f6c0f6562de9a6110",
+      "crisplib-stc89-as5600/ack-basic.ihx": "848fc970a7a610d173bbc38f01836a0178a1b1229a2ab0931fb11d51fb83a558",
+      "crisplib-stc89-at24c02/ack-basic.ihx": "32dd3059d80302c238116a38ba9c413a7db7780f9f57dd97482562dd6d9d3c43",
+      "crisplib-stc89-bh1750-stop/ack-basic.ihx": "89f82263d31c1be6c344824a9893e52d44f210257ae606f3534263d7ee84135f",
+      "crisplib-stc89-bh1750/ack-basic.ihx": "76d9f0ad87118ddf66fee7f340839716133e37a4a9cb776d99f8127756b8e369",
+      "crisplib-stc89-bmp280-stop/ack-basic.ihx": "e0ceb49153114302ed1e7971534dbfed033b7797d8a9ba8a408c2babc9b7a195",
+      "crisplib-stc89-bmp280/ack-basic.ihx": "8482605d4c66a6154ae30b097cbb8e3cc2bf8387bda46693d4a411a27219352f",
+      "crisplib-stc89-button-led/ack-basic.ihx": "b5cb5da5e96cd2eaba6b56feebcc90c679f98d6359781a4f2d42a6ea6d4b2ac0",
+      "crisplib-stc89-ds3231-stop/ack-basic.ihx": "0386a8b30b6bce2230681ee4a35db8eba828a85e7ea81ede0ffde0db207fd917",
+      "crisplib-stc89-ds3231/ack-basic.ihx": "344484a7cc0da018a07e6c190ca9a7059f7352cbbf023a314579e59f5731ebcc",
+      "crisplib-stc89-gpio-input/ack-basic.ihx": "d6b591bca6458716cba54c8d75196bd9ac5b5ba8926c46b60362be5a2ddea8c6",
+      "crisplib-stc89-gpio-motor/ack-basic.ihx": "732e040c6e81f1ba8f6947a96af2feed6fd4d394f213ef8a05b0fe9ec2e25c4c",
+      "crisplib-stc89-gpio-output/ack-basic.ihx": "67d9499cae844345cb36189f23d690c51ababb84275da27dd5a466fb96356e24",
+      "crisplib-stc89-gpio-peripherals/ack-basic.ihx": "9d3639ca431e16fae991ad4e0b6f6582daa70f5ed5d700975437f708e1c69c4b",
+      "crisplib-stc89-gpio/ack-basic.ihx": "17cb71e401f8386eafb2da005cf7c87efc341b04ed9aced724601202b60499e1",
+      "crisplib-stc89-hd44780/ack-basic.ihx": "1433efb53366cff5b88cc2809a121ea05daa31b9c082d244c9a66f67072a5fe7",
+      "crisplib-stc89-i2c-peripherals/ack-basic.ihx": "dc6dfc4562ffab957bab54d3dbbee6e83dfdbf16c2f67680613ba4d8214bd9c3",
+      "crisplib-stc89-ina219/ack-basic.ihx": "98d9dd4355441497a7d3bf2b002ac84c083d87a49694844e537fe676a15a7398",
+      "crisplib-stc89-keypad/ack-basic.ihx": "595217d458bac0675ce698fd949b6f3c5d769a3e2a0e58893ab8bae5a5c3de94",
+      "crisplib-stc89-l293d/ack-basic.ihx": "602e23fe120dd749a55c0dbb95fa15f4a4192a16e6a2aa064f115efc73fa524b",
+      "crisplib-stc89-lcd20/ack-basic.ihx": "d8504445040630c1327de61288dca1753f3e3a2b52cbb9026175dd38b2ee58ab",
+      "crisplib-stc89-max7219/ack-basic.ihx": "843d6dd8fad93e3e0c321e18eae12a681cb94050beea8293fe5809352dc66790",
+      "crisplib-stc89-mcp3008-stop/ack-basic.ihx": "66fd5fbb0fd5fede126c36a49e6ac1bb8da91bd5a95ab74a630c6f3bb3397923",
+      "crisplib-stc89-mcp3008/ack-basic.ihx": "438b4bc1c94a8319edfc0408808f1041c0ac1bff323731143b35f780d0f97c8d",
+      "crisplib-stc89-mcp4725/ack-basic.ihx": "78f986c1e1f6954ed8f356b09ae9647cfa874433e793525629e955915108ec46",
+      "crisplib-stc89-mpu6050/ack-basic.ihx": "20cf9e996e9794bf1d5049ebbfa081444d1a94b1861e508c82bfb42619b06362",
+      "crisplib-stc89-oled-text/ack-basic.ihx": "eeb8f39e86bf06f6fc38c71fe24537d45a97977eac8c751605973765792a1e36",
+      "crisplib-stc89-pcf8574-stop/ack-basic.ihx": "db521e182a616344283f772c869619b9a0eec498c31eff0207f8a369a19bb6bd",
+      "crisplib-stc89-pcf8574/ack-basic.ihx": "780547373ff5bfdcc255fdadb1db3a07a4a261d799d63ee474f56158748703d7",
+      "crisplib-stc89-pwm-stop/ack-basic.ihx": "581fc2a593cc93d9af2099b073b68ac761c6431cf5f73012126ed022c002c336",
+      "crisplib-stc89-pwm/ack-basic.ihx": "f06fdd2215deceff56618d7816ddabfde99b080c6afce8971bd6a00ebc62556c",
+      "crisplib-stc89-sensor-snapshots/ack-basic.ihx": "2bcd038b92ce8696897ac522761d76436832fd92a908cf84583801786bcf2fb6",
+      "crisplib-stc89-servo-stop/ack-basic.ihx": "e1a815e28446237bb1e463c17f9eed19a1a961d220575519ef9e5342a8012106",
+      "crisplib-stc89-servo/ack-basic.ihx": "ad3d101aa0214eeb81b90c9fcbe56b587306e95c7fd9dc3a566e5eef6dc68ee5",
+      "crisplib-stc89-seven-segment/ack-basic.ihx": "6725aa72444f73c1530e5065976782241e230ce75e2ae22bf453b86757fd3bef",
+      "crisplib-stc89-sgp30/ack-basic.ihx": "b0368c0fdb104235c2863bc77aee18944a84478f5fd6f02492bc9bf2f49dde6e",
+      "crisplib-stc89-sh1106-text/ack-basic.ihx": "e64a04ab956bdefa2542216e4084c81123a5dcdeb5b6a4f2f81ad24dd4140c17",
+      "crisplib-stc89-shift-registers/ack-basic.ihx": "4496d693f6bab4a5a51c2ccf77b8970c964c0234611e19d138dbe95641ad0423",
+      "crisplib-stc89-spi-sensors/ack-basic.ihx": "28fad39f69bc7c7f0a547b75dd8ae891eef936a6079f37bc6b8796e8beacf779",
+      "crisplib-stc89-ssd1306-stop/ack-basic.ihx": "84fbb40436006e3837085e5f631041fafa1fdb8cf50b38ebaaffc8bb264a4664",
+      "crisplib-stc89-ssd1306/ack-basic.ihx": "d80933c6c6a850c91d00f48cb2308e4a209a49a207fda5fbcf22b3f354a620d6",
+      "crisplib-stc89-tcs34725/ack-basic.ihx": "dd6e2fd185d9d90959a8049fc2a259acc0397a4940d13e3a1d3bb343eccc0cdb",
+      "crisplib-stc89-tmp36/ack-basic.ihx": "fb629a6c99a191025119ddc3a07c91a332be86e4dd7b656a2fc7116c4921741e",
+      "crisplib-stc89-veml7700/ack-basic.ihx": "b82b238672839b3362579b42897972377fdabac73accdfbc4ded644c4bd7b5fd"
+    }
+  },
+  "ack-559681e-stc89c52rc-pascal": {
+    "sdk": {
+      "repository": "https://github.com/CrispStrobe/CrispLib",
+      "revision": "ed571a656945209f839589c627c5b39a8736a597"
+    },
+    "compiler": {
+      "repository": "https://github.com/CrispStrobe/ack",
+      "revision": "559681efab2e6b0349c1aa2354eebab2e740bcd3"
+    },
+    "target": "stc89c52rc",
+    "recipes": [
+      "CrispLib/tools/build-stc89-circuit.sh"
+    ],
+    "supportTools": {
+      "ACK platform": "stc89",
+      "ACK image writer": "aslod"
+    },
+    "images": {
+      "crisplib-stc89-74hc165/pascal.ihx": "397b535e5d1b0a58b1b8b3db236f488242b015581a6c5397e83a4c7e3c98f365",
+      "crisplib-stc89-74hc595/pascal.ihx": "586a5d1db34eb751e4459664bcfa0fd14a9e02c4fc72b129459c8ba6ae072935",
+      "crisplib-stc89-as5600-stop/pascal.ihx": "2315b491aaafd340328ef7a8bfff1fbd67a6f9e51b75004bd5d61ef709429073",
+      "crisplib-stc89-as5600/pascal.ihx": "a4aea9ec79feccc6c97e5c49484aa20ee0fcfe19dc7c06a15ff26fec871786ec",
+      "crisplib-stc89-at24c02/pascal.ihx": "bc2a020e796d4a1e0a7d27d7c063ef6a2af75bf58640b345ac55d09eed0e89c5",
+      "crisplib-stc89-bh1750-stop/pascal.ihx": "eb1014d881ceb030c3baae628f1d53515d38d41a17f1b7e0277418c143b91d13",
+      "crisplib-stc89-bh1750/pascal.ihx": "0949d4b5fb762c071fa79e6fe89695fbf1a67c411231b22f4aa2ffce22fc11e4",
+      "crisplib-stc89-bmp280-stop/pascal.ihx": "76c3dce7ce7dd8b1e62a2f7df34c9ffb3aa8bac71b2f20f38cbc5d54eef28990",
+      "crisplib-stc89-bmp280/pascal.ihx": "77cf3371a50cd82c5fc7139fbe001783942af65350e65b17285cdbf09dadf849",
+      "crisplib-stc89-button-led/pascal.ihx": "81db4d56e7d51e891b9c8bf429775c18a53eac829283cbca78a64a4a26d46cfe",
+      "crisplib-stc89-ds3231-stop/pascal.ihx": "8ab5dcfeb33efe4b36cd0a971dd1fd3bd5e808b647ab5584b3c5a5d881d0efae",
+      "crisplib-stc89-ds3231/pascal.ihx": "e2bc9a012506abc179be60f504840cbb0577c30ab89dc6189018bfe8e88bae39",
+      "crisplib-stc89-gpio-input/pascal.ihx": "ee0ee642074a91fef80bb43a258ed2be48c5f16dfcc658627b2cc99df94721cb",
+      "crisplib-stc89-gpio-motor/pascal.ihx": "4191e31c303e9769130e6405467bf331581d3b57981f56b5355bd24e57a1a15a",
+      "crisplib-stc89-gpio-output/pascal.ihx": "05edda2f714b861ff60d4545a6bf6b2605fb114a3fad173066084482dc01500b",
+      "crisplib-stc89-gpio-peripherals/pascal.ihx": "05257bb762580137be1d2a25c14dbed02f8fad66b05cead84236668b84868f58",
+      "crisplib-stc89-gpio/pascal.ihx": "c475cb9a0bb29c1aad3fdfddef8048788773d0b0a74e5209d24c0a8189e5d49b",
+      "crisplib-stc89-hd44780/pascal.ihx": "0336f47b149508922abd8a6a4ed0aa1b3fcb63edb620254dc4a5f0de81c16877",
+      "crisplib-stc89-i2c-peripherals/pascal.ihx": "219764dbf7f3a83e541e936b3cc4c781e6d5f7bf46bd782f6f2275f108b8b039",
+      "crisplib-stc89-ina219/pascal.ihx": "6aabcdd3e8465599c1219f08424910b746e3831a75c207fa22620418637f4975",
+      "crisplib-stc89-keypad/pascal.ihx": "1fe758c45e8adb91b805850dd8ee595b568cf9648185a43cc9b18c1c98073123",
+      "crisplib-stc89-l293d/pascal.ihx": "6db5e7f2e23bed73ccd14dea6c55bd6eed85607f87639ffa56161b46d094814e",
+      "crisplib-stc89-lcd20/pascal.ihx": "a7cedcc70482a7afd39f8a9c71695d937b9a79ea42d217b1998114a9d0e7eaef",
+      "crisplib-stc89-max7219/pascal.ihx": "90db64f3c7ba16ae63a633abf6bdb4a5f4108c1f00f1be8bf3f7e845d293bd60",
+      "crisplib-stc89-mcp3008-stop/pascal.ihx": "9ce4e19b6d3540d73d8cb536adec6e45b4c1fabf915f8b142f962a84398ab182",
+      "crisplib-stc89-mcp3008/pascal.ihx": "a9129ee00f6f454a56c3a38b83d4b1c1fb56a4ef34f255e59cba54877e143af0",
+      "crisplib-stc89-mcp4725/pascal.ihx": "8a99efc8bac7820bc5733b60903d6fdcdb8c75200cad348ab952a29b4be0818d",
+      "crisplib-stc89-mpu6050/pascal.ihx": "51845396534802df561d9679aceaa9e0c76ccdfbd11b72d42271fd4a8f90fc46",
+      "crisplib-stc89-oled-text/pascal.ihx": "6f6a57ea5124ebd2257b6c0209ad7311de3da706b3d30290e251a5dcf64ded02",
+      "crisplib-stc89-pcf8574-stop/pascal.ihx": "bcaf7532a95eacee44ffb29860a4f34109ba6beea0fbc683cafd70798123d71d",
+      "crisplib-stc89-pcf8574/pascal.ihx": "c1493c503cc1b0733a214d8c15a28260abaa6651fa2f2d2c4a4ca9fbbc804595",
+      "crisplib-stc89-pwm-stop/pascal.ihx": "14265bac51a76be6e07a14fef20a29234f2c06ff7b579a5495957074811f8beb",
+      "crisplib-stc89-pwm/pascal.ihx": "3704bc1163e11b7e45b5248259c714b21a63f858656828a9a12c7b43839504c9",
+      "crisplib-stc89-sensor-snapshots/pascal.ihx": "471366b1c919c966f7595ea13fab41f094e201a99b5b80337675f2b950cde369",
+      "crisplib-stc89-servo-stop/pascal.ihx": "af36d87ed10fd42aefdd22f3225aba70e341c07b756e1c39408f94e2640d06f4",
+      "crisplib-stc89-servo/pascal.ihx": "620b9b914350468fc7db50c4e9e02fd37e61b67065569ddb0de9af8694b9eb42",
+      "crisplib-stc89-seven-segment/pascal.ihx": "06f6be15217c7ba7b7a59857541defcea2dbafcbc6222e03099c84db261c0758",
+      "crisplib-stc89-sgp30/pascal.ihx": "7416a6896bcd31318b21e78661096db0654eeb2d3059a2a0ff73dd86d0d93c3c",
+      "crisplib-stc89-sh1106-text/pascal.ihx": "579c94b225963f12a7fdf8cfc9186d3e83bb1a3e184ac27052593daeb487f028",
+      "crisplib-stc89-shift-registers/pascal.ihx": "5c4f04d253084882f205bd16d7047c43e853dbcbd689c3abb2bc1fe5fd7bc603",
+      "crisplib-stc89-spi-sensors/pascal.ihx": "8cb93bba3deee0ef6a994da21355396fcba6411ca6cf72682af8351a6416a81e",
+      "crisplib-stc89-ssd1306-stop/pascal.ihx": "d6bf37acd9365eec7dbf8dd8396fb4b45e225d10b52df91a13454513ad787269",
+      "crisplib-stc89-ssd1306/pascal.ihx": "bf7f1c7c8f5614d1d7d2d652ed9bfcfbdf7b75220f7e7489e3127d3e51742a05",
+      "crisplib-stc89-tcs34725/pascal.ihx": "b815e6e1df4dcbc44cb0363e3c5c1dc06c18501d5edc91e2da607d3104767a9e",
+      "crisplib-stc89-tmp36/pascal.ihx": "c71dcbf83628aeb6d35fb1cb49996008301ea846d96afa19f486fe73a0d8396f",
+      "crisplib-stc89-veml7700/pascal.ihx": "b02db88ad9e4281b87e19666ca503cc429b5c68c4527fc333e66332fc598dbfc"
+    }
+  },
   "ack-avr-9d377c8": {
     "sdk": {
       "repository": "https://github.com/CrispStrobe/CrispLib",
