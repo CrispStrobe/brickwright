@@ -86,3 +86,13 @@ Partial UI-04 progress: `bw-board` MC6845 `videoFrame()` now reports
 `fontMissing` whenever the fallback glyph table is in use, and
 `bw-circuit-ui` `VdpScreen` shows a visible "FONT ROM MISSING" badge for that
 frame (`test/vdp-keyboard.html?missingfont` regression).
+
+
+ENG-14 is complete in `bw-board`: `test/z80-vdp-extract.test.mjs` proves a
+wired Z80 TMS9918 decode at ports $98-$9F with MODE on A0, and the extractor
+now carries a 256-bit `selectMask` for every port device into `Z80Machine`
+runtime dispatch (all aliases/mirrors, including non-contiguous ones). The old
+ACIA $80-$FF window collides with the VDP at $98; moving ACIA /CS2 from ground
+to A4 releases $98/$99 and keeps $80/$81, guest writes reach VRAM through all
+four register-pair aliases and serial through all eight ACIA aliases, and
+legacy fixed-port configs still work without a mask.
