@@ -4520,17 +4520,33 @@ shifts DOUT on CLK's falling edge so the next chip can sample it on the
 rising edge. Both chips latch their register words on LOAD's rising edge.
 [MAX7219 datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/MAX7219-MAX7221.pdf)
 
-The gallery replay passed all ten board and language routes. Ten more
-runs with DOUT disconnected verified that the first panel retained its
-output while the second stayed in shutdown. The 24 UART reports
-matched in both wiring states. Artwork regeneration found the five
-thumbnail entries current. Testing used wired simulation.
+All five gallery images now build from the [CrispLib sources and recipes](https://github.com/CrispStrobe/CrispLib/blob/main/docs/avr-spi-device-cards.md#two-max7219-matrices).
+Two independent builds reproduced each HEX file byte-for-byte. The wired
+replay checks both panels on each of ten Uno/Nano language routes. Ten
+more runs with DOUT disconnected check that the near panel keeps its pixels
+and the far panel stays in shutdown. The program reports `BUS OK`, or
+`BUS-OK` in CrispLogo, in both wiring states because the bus has no readback.
+
+The Code library opens editable source for all five languages and prepares
+the matching Circuit. The browser test compiled or interpreted all 40
+combinations using the wired GPIO provider across Uno, Nano, Mega, Pico,
+ESP8266, micro:bit, STM32F030, and STC89C52RC. It checked the independent
+pixel masks and brightness settings on both panels, as well as GPIO release.
+The existing five single-panel examples passed the same browser regression.
+Both Uno and Nano CrispBASIC firmware exports also rebuilt from edited
+library source and displayed the edited mask on the far panel.
+All checks used simulation.
 
 ```sh
 node scripts/verify-crisplib-avr-max7219-chain.mjs
+node --test --test-name-pattern='drives two MAX7219|exercises max7219 through' scripts/verify-crisplib-circuit.mjs
 ```
 
 The [native inventory](../overlay/scratch-gui/static/ack-circuit/native-gallery.json)
-records the five HEX hashes and their ten routes. Editable language
-sources and compiler build recipes for these five prebuilt images
-remain a separate roadmap task.
+records the compiler and library revisions, image hashes, and matching routes.
+Brickwright main’s bw-board pin `5eb4ee43` failed the connected-DOUT replay
+with the far panel still in shutdown. These results use the qualified pin
+`af6f28ca`, which forwards DOUT on CLK’s falling edge. The candidate port
+to current bw-board master passed the seven RTC/MAX7219 device tests
+and all 20 Uno/Nano replays.
+[Engine PR #892](https://github.com/CrispStrobe/bw-board/pull/892)

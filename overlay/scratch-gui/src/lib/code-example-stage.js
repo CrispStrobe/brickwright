@@ -296,6 +296,7 @@ const crispLibLessons = [
     {id: 'ds3231', title: {en: 'CrispLib DS3231 real-time clock', de: 'CrispLib-DS3231-Echtzeituhr'}},
     {id: 'mcp4725', title: {en: 'CrispLib MCP4725 DAC', de: 'CrispLib-MCP4725-DAC'}},
     {id: 'at24c02', title: {en: 'CrispLib AT24C02 EEPROM', de: 'CrispLib-AT24C02-EEPROM'}},
+    {id: 'max7219-chain', title: {en: 'CrispLib Two MAX7219 matrices', de: 'CrispLib Zwei MAX7219-Matrizen'}},
     {id: 'max7219', title: {en: 'CrispLib MAX7219 LED matrix', de: 'CrispLib-MAX7219-LED-Matrix'}},
     {id: 'mcp3008', title: {en: 'CrispLib MCP3008 ADC', de: 'CrispLib-MCP3008-ADC'}},
     {id: 'bh1750', title: {en: 'CrispLib BH1750 light sensor', de: 'CrispLib-BH1750-Lichtsensor'}},
@@ -465,7 +466,9 @@ export const crispLibCircuitExamples = () => {
         if (!examples.has(id)) examples.set(id, {
             id, title: variant.title, category: 'CrispLib', kind: 'program',
             authored: variant.machine, ...crispLibCircuitAvailability(variant.crispLibCircuitBench),
-            artworkSource: `static/code-examples/${variant.circuitPath}`,
+            artworkSource: variant.circuitPath.startsWith('examples/') ?
+                variant.circuitPath.replace(/^examples\//, 'native-examples/') :
+                `static/code-examples/${variant.circuitPath}`,
             desc: variant.description || {
                 en: 'Choose a chip and language. In the Code editor, select Run in Circuit to control the circuit.',
                 de: 'Wähle Chip und Sprache. Klicke im Code-Editor auf „In der Schaltung ausführen“.'

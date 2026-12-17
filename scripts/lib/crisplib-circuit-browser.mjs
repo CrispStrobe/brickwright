@@ -18,7 +18,8 @@ registerAllDevices();
 setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
 
 async function fixture(bench, target = 'arduino-uno') {
-    const response = await fetch(`static/code-examples/${peripheralFixtures[bench]}`);
+    const path = peripheralFixtures[bench];
+    const response = await fetch(path.startsWith('examples/') ? path : `static/code-examples/${path}`);
     if (!response.ok) throw new Error(`Fixture HTTP ${response.status}`);
     const data = await response.json();
     const model = Circuit.fromJSON(reseatCrispLibCircuit(data, bench, target));
@@ -46,7 +47,7 @@ export async function runBench(language, bench, verify = true, source, target = 
     let device, firstOledByte;
     const dacReadings = [], adcCodes = [], rtcTimes = [];
     let adcVoltages;
-    let eeprom, matrix, displayTest = false, sampledAdc = false;
+    let eeprom, matrix, matrixPair, displayTest = false, sampledAdc = false;
     let busActive = false, previousSda = 1, repeatedStarts = 0;
     const netOf = (part, terminal) => board.nets.find(net =>
         net.terminals.some(pin => pin.part === part && pin.terminal === terminal))?.id;
@@ -138,6 +139,12 @@ export async function runBench(language, bench, verify = true, source, target = 
             displayTest ||= testing;
             matrix = {digits: [...digits], intensity, scanLimit, decodeMode, shutdown, displayTest: testing};
         }
+        if (bench === 'max7219-chain') {
+            matrixPair = ['matrix', 'far'].map(id => {
+                const {digits, intensity, shutdown} = board.getDeviceState(id);
+                return {digits: [...digits], intensity, shutdown};
+            });
+        }
         if (bench === 'mcp3008' || bench === 'tmp36') {
             const state = board.getDeviceState('adc');
             if (!state._haveCfg) sampledAdc = false;
@@ -198,7 +205,7 @@ export async function runBench(language, bench, verify = true, source, target = 
         clearInterval(presentationTimer);
     }
     return {status, text, led, visibleLed, edges, contact, maxVelocity, minVelocity, expander, display, expelledLed, safeDirection, braked,
-        repeatedStarts, rtcTimes, dacReadings, eeprom, matrix, displayTest, adcCodes, adcVoltages, device, firstOledByte,
+        repeatedStarts, rtcTimes, dacReadings, eeprom, matrix, matrixPair, displayTest, adcCodes, adcVoltages, device, firstOledByte,
         outputPatterns, keypadReleased,
         elapsedMs: Number(board.getTime()) / 1e6, powered: board.powered,
         released: board.getPinStates().every(pin => pin.mode === 'input')};

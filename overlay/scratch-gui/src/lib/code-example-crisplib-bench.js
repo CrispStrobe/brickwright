@@ -25,6 +25,7 @@ export const peripheralFixtures = Object.freeze({
     mcp4725: 'crisplib-i2c-peripherals-bench.json',
     at24c02: 'crisplib-i2c-peripherals-bench.json',
     max7219: 'crisplib-max7219-bench.json',
+    'max7219-chain': 'examples/crisplib-avr-max7219-chain/uno.json',
     mcp3008: 'crisplib-mcp3008-bench.json',
     bh1750: 'crisplib-i2c-sensors-bench.json',
     as5600: 'crisplib-i2c-sensors-bench.json',
@@ -57,6 +58,12 @@ const sensorChecks = (kind, address, words) => [
 ];
 
 const suites = [
+    {id: 'max7219-chain', comment: 'Draw different pixels on two chained MAX7219 panels', checks: [
+        setup(circuitOperation('MatrixSelect', []).service, 13, 11, 10, 127),
+        setup(circuitOperation('MatrixPairBegin', []).service, 4, 2),
+        setup(circuitOperation('MatrixPairRow', []).service, 1, 0, 65),
+        setup(circuitOperation('MatrixPairRow', []).service, 8, 2, 1)
+    ]},
     {id: '74hc595', comment: '74HC595 output shift register', checks: [
         [48, [11, 13, 11, 165], -1, 'check'], setup(48, 11, 13, 10, 165), setup(4, 600),
         setup(48, 11, 13, 10, 90), setup(4, 600)
@@ -443,10 +450,12 @@ ENDPROC
 `;
     }
     const library = {'pwm': 'led-pwm', 'motor': 'l293d', 'bus-held': 'pcf8574',
-        'gpio-input': 'gpio', 'gpio-output': 'gpio'}[bench] || bench;
+        'gpio-input': 'gpio', 'gpio-output': 'gpio', 'max7219-chain': 'max7219'}[bench] || bench;
     const dependencies = library === 'gpio' ? [] : ['gpio'];
     if (library === 'tmp36') dependencies.push('mcp3008');
     const lines = [`REM USE CRISPLIB ${[...dependencies, library].join(', ')}`];
+    const matrixPair = bench === 'max7219-chain';
+    if (matrixPair) lines.push('result% = 0');
     // Keep the display or servo state visible until the learner stops.
     const holdForStop = repeat && (bench === 'ssd1306' || bench === 'servo');
     if (repeat && !holdForStop) lines.push('FOR repeatCount%=1 TO 60');
@@ -462,6 +471,10 @@ ENDPROC
             const signature = named && named.values.length ? `(${named.values.join(', ')})` : '';
             const [operation, hasResult] = named ? [`result% = FNCircuit${named.name}${signature}`, true] :
                 basicOperation(service, values, expected);
+            if (matrixPair) {
+                lines.push(`IF result% = 0 THEN ${operation}`);
+                continue;
+            }
             lines.push(operation);
             if (!hasResult) continue;
             lines.push(mode === 'sample' && (!verify || bench === 'tmp36') ? 'PRINT ;result%' :
@@ -470,6 +483,11 @@ ENDPROC
     }
     if (repeat && !holdForStop) lines.push('NEXT repeatCount%');
     if (holdForStop) lines.push('INPUT "Press Enter to finish, or click Stop" stopRelease$');
-    lines.push('PRINT "CIRCUIT OK"', 'END', '');
+    if (matrixPair) {
+        lines.push('IF result% = 0 THEN PRINT "CIRCUIT OK"', 'IF result% <> 0 THEN PRINT "CIRCUIT FAILED"');
+    } else {
+        lines.push('PRINT "CIRCUIT OK"');
+    }
+    lines.push('END', '');
     return lines.join('\n');
 }

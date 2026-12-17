@@ -215,7 +215,8 @@ const avrProfiles = [['uno', 'Uno R3'], ['nano', 'Classic Nano', 'Klassischer Na
             scenario,
             ...profileLabels(name, scenario, nameDe)
         })),
-        ...[...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices, ...standaloneGpioDevices, shiftRegisterLesson, ...extendedBasicGpioLessons].map(([scenario, label, labelDe]) => ({
+        ...[...standaloneI2cDevices, ...standaloneI2cSensors, ...standaloneSpiAndI2cDevices,
+            ['max7219-chain', 'Two MAX7219 matrices', 'Zwei MAX7219-Matrizen'], ...standaloneGpioDevices, shiftRegisterLesson, ...extendedBasicGpioLessons].map(([scenario, label, labelDe]) => ({
             scenario,
             label: `${name} · ${label}`, labelDe: `${nameDe ?? name} · ${labelDe}`
         }))

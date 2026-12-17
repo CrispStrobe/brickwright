@@ -20,6 +20,7 @@ const boards = {
     stc89c52rc: {kind: 'mcu', voltage: 5, pin: positions([10, 12, 13, 17, 18, 19, 20, 21, 22, 23]),
         pad: pin => `p${pin >> 3}.${pin & 7}`, power: 'vcc', ground: 'gnd'}
 };
+const matrixBenches = new Set(['max7219', 'max7219-chain']);
 const fiveVoltI2cBenches = new Set(['pcf8574', 'hd44780', 'i2c-recovery']);
 
 const keypadPins = {
@@ -110,7 +111,8 @@ export function reseatCrispLibCircuit (data, bench, device) {
     if (!availability.targets.includes(device)) throw new Error(refusal || 'No qualified wiring for this device');
     if (refusal || !Object.hasOwn(boards, device)) throw new Error(refusal || `Unsupported Circuit board: ${device}`);
     const board = boards[device];
-    const controller = data.parts.find(part => part.id === 'uno' && part.kind === 'arduino_uno');
+    const controller = data.parts.find(part =>
+        part.id === (bench === 'max7219-chain' ? 'avr' : 'uno') && part.kind === 'arduino_uno');
     if (!controller) throw new Error('The CrispLib circuit has no authored Uno');
     const translated = new Map([
         ['gnd', board.ground], ['gnd2', board.ground], ['5v', board.power],
@@ -121,7 +123,7 @@ export function reseatCrispLibCircuit (data, bench, device) {
     }
     const used = new Set();
     const lowVoltage = board.voltage === 3.3;
-    const keepFive = lowVoltage && (['motor', 'servo', 'max7219'].includes(bench) || fiveVoltI2cBenches.has(bench));
+    const keepFive = lowVoltage && (['motor', 'servo'].includes(bench) || matrixBenches.has(bench) || fiveVoltI2cBenches.has(bench));
     if (lowVoltage && !keepFive) data.vcc = 3.3;
     const rail = keepFive ? {part: 'controllerSupply', terminal: 'pos'} : {part: 'VCC', terminal: 'vcc'};
     if (keepFive) {
@@ -158,7 +160,9 @@ export function reseatCrispLibCircuit (data, bench, device) {
         controller.terminals.push('vcc2');
         data.wires.push({id: 'controller-vdda', from: {...rail}, to: {part: controller.id, terminal: 'vcc2'}});
     }
-    if (keepFive && bench === 'max7219') levelShiftMatrix(data, controller, rail, [10, 11, 13].map(pin => board.pad(board.pin[pin])));
+    if (keepFive && matrixBenches.has(bench)) {
+        levelShiftMatrix(data, controller, rail, [10, 11, 13].map(pin => board.pad(board.pin[pin])));
+    }
     if (keepFive && fiveVoltI2cBenches.has(bench)) shiftI2c(data, controller, rail, [19, 18].map(pin => board.pad(board.pin[pin])));
     return data;
 }

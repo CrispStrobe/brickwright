@@ -3112,5 +3112,90 @@
       "crisplib-stc89-tcs34725/logo.ihx": "8dffe8df137786724f5ad54770c06883e98aba90e33358595ced3086d13c9b9b",
       "crisplib-stc89-veml7700/logo.ihx": "552d0b87ca7cede9c22f0a70e92cfb3d7416da10e7117ff284bdcd66fa7ef2b4"
     }
+  },
+  "ack-9d377c8-atmega328p-max7219-chain": {
+    "sdk": {
+      "repository": "https://github.com/CrispStrobe/CrispLib",
+      "revision": "d1c840e47d977e1925094f41ce172dbec576a9db"
+    },
+    "compiler": {
+      "repository": "https://github.com/CrispStrobe/ack",
+      "revision": "9d377c85326fb50e0194d81d3a62c42b79a94cb2"
+    },
+    "target": "atmega328p",
+    "recipes": [
+      "CrispLib/tools/build-atmega328p-ack-circuit.sh"
+    ],
+    "supportTools": {
+      "avr-gcc": "7.3.0",
+      "avr-objcopy": "2.26.20160125"
+    },
+    "images": {
+      "crisplib-avr-max7219-chain/ack-basic.hex": "0154876bb3e3f2f1cfc57fcc925d75e600004fa88a1ba60258f917842b65404c",
+      "crisplib-avr-max7219-chain/pascal.hex": "1fe59be2d8a19809805601a1388335381f51b9b7a991213f222ae3bb520caa0d"
+    }
+  },
+  "cowgol-c73d0ef-atmega328p-max7219-chain": {
+    "sdk": {
+      "repository": "https://github.com/CrispStrobe/CrispLib",
+      "revision": "d1c840e47d977e1925094f41ce172dbec576a9db"
+    },
+    "compiler": {
+      "repository": "https://github.com/CrispStrobe/cowgol",
+      "revision": "c73d0ef54402ef915f5870a47e7fb2d69509d347"
+    },
+    "target": "atmega328p",
+    "recipes": [
+      "CrispLib/tools/build-atmega328p-circuit.sh"
+    ],
+    "supportTools": {
+      "avr-gcc": "7.3.0",
+      "avr-objcopy": "2.26.20160125"
+    },
+    "images": {
+      "crisplib-avr-max7219-chain/cowgol.hex": "cd10c4a77b9fb79674f34925319a49e9140ce98aaa3f17de86cd0ffbd1a94ab7"
+    }
+  },
+  "crispbasic-73240a9-atmega328p-max7219-chain": {
+    "sdk": {
+      "repository": "https://github.com/CrispStrobe/CrispLib",
+      "revision": "d1c840e47d977e1925094f41ce172dbec576a9db"
+    },
+    "compiler": {
+      "repository": "https://github.com/CrispStrobe/crispbasic",
+      "revision": "73240a9488f759f2489c3e99c6f2b21321e36940"
+    },
+    "target": "atmega328p",
+    "recipes": [
+      "CrispLib/tools/build-atmega328p-circuit.sh"
+    ],
+    "supportTools": {
+      "avr-gcc": "7.3.0",
+      "avr-objcopy": "2.26.20160125"
+    },
+    "images": {
+      "crisplib-avr-max7219-chain/crispbasic.hex": "976b5061bdf86711c81ede4a8b72fc4e2d069a0462ede033ac46d8bfb05f7af0"
+    }
+  },
+  "crisplogo-a99d452-atmega328p-max7219-chain": {
+    "sdk": {
+      "repository": "https://github.com/CrispStrobe/CrispLib",
+      "revision": "d1c840e47d977e1925094f41ce172dbec576a9db"
+    },
+    "compiler": {
+      "repository": "https://github.com/CrispStrobe/crisplogo",
+      "revision": "a99d45209d19061ae7804a2566294b3a3226340c"
+    },
+    "target": "atmega328p",
+    "recipes": [
+      "CrispLib/tools/build-atmega328p-circuit.sh"
+    ],
+    "supportTools": {
+      "avr-gcc": "7.3.0",
+      "avr-objcopy": "2.26.20160125"
+    },
+    "images": {
+      "crisplib-avr-max7219-chain/logo.hex": "90804eb813aa305107bd38ce4bebe31f81d4c005400e79c3807446383ac2b8ab"
+    }
   }
 }

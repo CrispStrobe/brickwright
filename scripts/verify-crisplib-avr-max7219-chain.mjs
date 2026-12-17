@@ -4,22 +4,33 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {avrWiredReplayFactory} from './lib/crisplib-avr-wired-replay.mjs';
 import {circuitGalleryExample, resolveExampleBench} from '../overlay/scratch-gui/src/lib/example-bench.js';
+import {crispLibCircuitExamples} from '../overlay/scratch-gui/src/lib/code-example-stage.js';
 import {crispLibExampleGallery, resolveCrispLibGalleryChoice} from '../overlay/scratch-gui/src/lib/crisplib-example-gallery.js';
 
 const native = new URL('../overlay/scratch-gui/native-examples/', import.meta.url);
 const read = path => readFile(new URL(path, native), 'utf8');
 const entries = JSON.parse(await read('index.json')).map(circuitGalleryExample).filter(Boolean);
-const gallery = crispLibExampleGallery(entries, []);
+const gallery = crispLibExampleGallery(entries, crispLibCircuitExamples());
 const card = gallery.find(({id}) => id === 'crisplib-max7219-chain');
 assert.ok(card);
-const expectedReports = [0, -1, -1, 0, 2, -1, 2, -1, -1, -1, -1, -1, -1, ...Array(10).fill(0), 2];
-const complete = new RegExp(`^(?:[ 	]*-?\\d+[ 	]*\\r?\\n){${expectedReports.length}}`);
+const complete = /\bBUS[ -]OK\b/;
 
+const editableDevices = ['arduino-mega', 'pico', 'microbit', 'esp8266', 'stm32f030', 'stc89c52rc'];
+assert.equal(card.variants.length, 5);
+for (const variant of card.variants) {
+    for (const device of editableDevices) {
+        const selected = resolveCrispLibGalleryChoice(card, {device, variant: variant.id});
+        assert.equal(selected.example, card, selected.error);
+        assert.equal(selected.options.variant, variant.id);
+        assert.match(variant.codeExample.source, /matrixpairrow/i);
+    }
+}
 for (const device of ['arduino-uno', 'arduino-nano']) {
-    for (const variant of ['ack-basic', 'cowgol', 'crispbasic', 'logo', 'pascal']) {
-        const selected = resolveCrispLibGalleryChoice(card, {device, variant: variant === 'crispbasic' ? 'basic' : variant});
+    for (const variant of card.variants) {
+        const language = variant.codeExample.language === 'basic' ? 'crispbasic' : variant.codeExample.language;
+        const selected = resolveCrispLibGalleryChoice(card, {device, variant: variant.id});
         assert.ok(selected.example, selected.error);
-        assert.equal(selected.example.id, `crisplib-avr-max7219-chain-${variant}`);
+        assert.equal(selected.example.id, `crisplib-avr-max7219-chain-${language}`);
         const bench = resolveExampleBench(selected.example, device);
         assert.ok(bench.path, bench.error);
         const data = JSON.parse(await read(bench.path));
@@ -31,12 +42,12 @@ for (const device of ['arduino-uno', 'arduino-nano']) {
         };
         assert.equal(disconnected.wires.length, data.wires.length - 1);
         for (const [label, fixture] of [['connected', data], ['open DOUT', disconnected]]) {
-            const context = `${device} ${variant} ${label}`;
+            const context = `${device} ${language} ${label}`;
             const {board, output} = await replay(fixture, {
                 complete, deadlineMs: 750,
                 wiredPins: ['D10', 'D11', 'D13'], observe: () => () => {}
             });
-            assert.deepEqual(output.trim().split(/\s+/).map(Number), expectedReports, `${context} UART`);
+            assert.match(output, complete, `${context} UART`);
             const panels = ['matrix', 'far'].map(id => {
                 const {digits, intensity, shutdown} = board.getDeviceState(id);
                 return {digits, intensity, shutdown};
