@@ -414,7 +414,7 @@ test('vendored SPIKE compiler emits a canonical executable round-trip artifact',
     // -> 204cfc87 (2026-12-13): correct terminal declarations in flat circuit examples.
     // -> 23f46595 (2026-12-16): adopt the calculator Controller faceplate; src/ is unchanged.
     // -> 03acb7ea (2026-12-16): adopt the speaker seats and flat circuit metadata; src/ is unchanged.
-    // -> ed82a3da (2026-12-17): sync the MAX7219 lesson source (#310); src/ is unchanged.
+    // -> ed82a3da (2026-12-17): sync the MAX7219 example source; src/ is unchanged.
     // Keep the exact supplier identity gate and every SPIKE artifact assertion below.
     assert.equal(JSON.parse(readFileSync(new URL('../vendor-pins.json', import.meta.url)))['sb3-creator'],
         'ed82a3dabea94292bfdb57a6b8888b7eeeff8fc6');

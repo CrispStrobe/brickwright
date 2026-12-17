@@ -33,7 +33,7 @@ index b4855ab..e1db418 100644
  	LOG(("@T6 DoCMF(%ld)", l));
  	spoilFRA();
 diff --git a/util/int/moncalls.c b/util/int/moncalls.c
-index 1002550..1b3f655 100644
+index 01e7727..243da0c 100644
 --- a/util/int/moncalls.c
 +++ b/util/int/moncalls.c
 @@ -27,7 +27,7 @@
@@ -45,13 +45,11 @@ index 1002550..1b3f655 100644
  
  #ifdef BSD_X /* from system.h */
  #include <sys/timeb.h>
-@@ -220,7 +220,26 @@ void moncall(void)
- 	ptr addr;
+@@ -223,6 +223,23 @@ void moncall(void)
  	int rc;
  
--	switch (pop_int())
-+	int monitor = pop_int();
-+	switch (monitor)
+ 	int call = pop_int();
++	switch (call)
 +	{
 +		case 1: /* exit */
 +		case 3: /* read */
@@ -64,12 +62,10 @@ index 1002550..1b3f655 100644
 +		case 54: /* ioctl */
 +			break;
 +		default:
-+			fprintf(stderr, "ACK EM console does not support monitor call %d.\n", monitor);
++			fprintf(stderr, "ACK EM console does not support monitor call %d.\n", call);
 +			close_down(1);
 +			return;
 +	}
-+
-+	switch (monitor)
- 	{
- 
- 		case 1: /* Exit */
+ 	if (em_file_quota_active()) {
+ 		switch (call) {
+ 		case 1: case 3: case 4: case 5: case 6: case 8: case 10:

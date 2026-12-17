@@ -4546,8 +4546,8 @@ class SimLabPane extends React.Component {
         const groups = this.toolbarGroups();
         const wrap = false;
         const modeWidth = this.modeWords() ? 330 : 3 * (s.size + 2) + 6;
-        const exampleWords = this.state.paneWidth >= 1200;
-        const examplesWidth = exampleWords ? 108 : s.size + 4;
+        const exampleWords = this.state.paneWidth >= 460;
+        const examplesWidth = exampleWords ? 154 : s.size + 4;
         // The pane's padding, the mode switch and Help never leave the bar.
         const {bar, more} = splitToolbar(groups, {width: this.state.paneWidth - 16 - RIGHT_PANE_TOGGLE_PX, coarse,
             reserved: modeWidth + examplesWidth + s.size + (this.state.mode === 'simulate' ? 470 : 8), wrap});
@@ -4561,7 +4561,7 @@ class SimLabPane extends React.Component {
                 <button type="button" data-testid="bw-sim-lab-examples" aria-label={TT.actions.examples} title={TT.actions.examples}
                     disabled={!this.lib || this.state.status === 'loading' || this.state.programLoading} style={{...s.button, display: 'inline-flex', gap: 5, alignItems: 'center', flexShrink: 0}}
                     onClick={() => this.openExamples()}>
-                    <Icon name="build" />{exampleWords ? <span>{TT.actions.examples}</span> : null}
+                    <Icon name="grid" />{exampleWords ? <span>{TT.actions.examples}</span> : null}
                 </button>
                 {bar.map(g => (
                     <React.Fragment key={g.id}>

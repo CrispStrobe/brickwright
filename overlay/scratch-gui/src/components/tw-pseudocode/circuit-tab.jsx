@@ -1150,6 +1150,8 @@ class CircuitTab extends React.Component {
     handleSimulationStart () {
         const {vm} = this.props;
         const {stc, circuitData, machineBooted} = this.state;
+        const coupling = vm?.runtime?.cadCircuitSimulation;
+        if (['preparing', 'compiling', 'running'].includes(coupling?.state().phase)) return;
         const device = vm?.runtime?.bwDeviceId || stc?.device;
         const programBench = circuitData?.catalogProgramDevice &&
             circuitData.catalogProgramDevice === normalizeDeviceId(device);
@@ -2283,6 +2285,8 @@ class CircuitTab extends React.Component {
     };
 
     retireCircuitDebugger (projectReplaced = false) {
+        const coupling = this.props.vm?.runtime?.cadCircuitSimulation;
+        if (['preparing', 'compiling', 'running'].includes(coupling?.state().phase)) coupling.stop();
         const extracted = window.__bwMachineExtracted;
         const clearMachine = ['eater6502', 'z80', 'i8086'].includes(extracted?.kind);
         const pending = window.__bwPendingMedia;
@@ -2727,7 +2731,19 @@ class CircuitTab extends React.Component {
         announceMachineChange();
     }
 
-    openGalleryExample = (example, options) => {
+    openGalleryExample = async (example, options = {}) => {
+        if (example.id === 'crisplib-avr-servo-crispbasic' && !options.requireWired) {
+            const request = {};
+            this._galleryExampleRequest = request;
+            const cards = await this.loadCrispLibCircuitExamples();
+            if (this._galleryExampleRequest !== request || options.signal?.aborted) return {ok: false, cancelled: true};
+            const card = cards.find(item => item.id === 'crisplib-servo');
+            const variant = card?.variants.find(item => item.codeExample.language === 'basic');
+            if (variant) {
+                return this.loadExample(card, {...options, galleryRequest: request, variant: variant.id,
+                    device: options.device || 'arduino-uno', bench: undefined});
+            }
+        }
         const choice = resolveCrispLibGalleryChoice(example, options);
         if (choice.error) {
             this.setState({examplesError: choice.error});

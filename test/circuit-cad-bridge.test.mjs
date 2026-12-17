@@ -25,6 +25,14 @@ test('Stop cuts power during preparation; an old acquisition cannot change a res
  const vm={runtime,stopAll(){runtime.emit('PROJECT_STOP_ALL');},greenFlag(){flags++;vm.stopAll();runtime.emit('PROJECT_START');}};
  window.addEventListener('bw-circuit-clock-owner',e=>e.detail.ready?.());const cleanup=installCircuitCadBridge(vm);
  try{
+  const differentBoard = new BoardImpl(5);
+  runtime.circuitBoard = differentBoard;
+  vm.greenFlag();
+  assert.equal(flags, 1, 'a stale coupling belongs to another circuit');
+  assert.equal(acquired, 0);
+  assert.equal(runtime.cadCircuitSimulation.state().phase, 'idle');
+  runtime.circuitBoard = board;
+  flags = 0;
   const cancelled=runtime.cadCircuitSimulation.start();for(let i=0;i<20&&!resolveFirst;i++)await Promise.resolve();assert.equal(acquired,1);
   runtime.cadCircuitSimulation.stop();assert.equal(board.powered,false);
   await runtime.cadCircuitSimulation.start();assert.equal(runtime.cadCircuitSimulation.state().phase,'running');assert.equal(board.powered,true);
