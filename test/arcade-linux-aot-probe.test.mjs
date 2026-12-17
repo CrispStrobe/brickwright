@@ -266,6 +266,48 @@ controller.A.onEvent(ControllerButtonEvent.Pressed, () => {
     assert.match(c, /if \(arcade_procedure_2\(\)\)/);
 });
 
+test('Arcade infers scalar result types before lowering namespace initializers and callers', () => {
+    const source = `
+namespace ItemKind {
+    let nextKind: number
+    export function create() {
+        if (nextKind === undefined) nextKind = 1
+        return nextKind++
+    }
+    export const First = create()
+    export function choose(useFirst: boolean) {
+        const first = First
+        return useFirst ? first : create()
+    }
+    export function ready() {
+        return nextKind !== undefined
+    }
+}
+if (ItemKind.ready()) scene.setBackgroundColor(ItemKind.choose(false))
+`;
+    const c = lowerArcadeProbe(source, 'inferred.ts');
+    assert.match(c, /int32_t arcade_procedure_0\(void\)/);
+    assert.match(c, /int32_t arcade_procedure_1\(bool value_\d+\)/);
+    assert.match(c, /bool arcade_procedure_2\(void\)/);
+    assert.match(c, /arcade_write_state\(&arcade_namespace_value_\d+, arcade_procedure_0\(\)\)/);
+});
+
+test('Arcade inferred results retain path, type and suspension checks', () => {
+    const cases = [
+        ['function choose(flag: boolean) { if (flag) return 1 }', /Return a result on every Arcade procedure path/],
+        ['function choose(flag: boolean) { if (flag) return 1; else return true }',
+            /Return compatible number or boolean values/],
+        ['function choose() { return "one" }', /Return compatible number or boolean values/],
+        ['function wait() { pause(10) }\nfunction choose() { wait(); return 1 }',
+            /Use an Arcade result procedure that completes without waiting/],
+        ['function choose() { return 2147483648 }', /Expected a signed 32-bit integer literal/]
+    ];
+    for (const [source, expected] of cases) assert.throws(() => lowerArcadeProbe(source, 'inferred.ts'), expected);
+    assert.doesNotThrow(() => lowerArcadeProbe(
+        'function wait() { pauseUntil(function () { return controller.anyButton.isPressed() }); return }\nwait()',
+        'inferred.ts'));
+});
+
 test('Arcade namespace state retains undefined, scalar values, and qualified writes', () => {
     const source = `
 namespace Counter {

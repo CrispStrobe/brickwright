@@ -441,6 +441,20 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         return effects;
     }
     for (const id of procedureBodies.keys()) analyzeProcedure(id, procedureBodies.get(id));
+    for (const id of procedureEffect.keys()) {
+        const procedure = functions.get(id);
+        if (procedure.definition.type) continue;
+        const {type, unsupported} = values.inferScalarResult(procedure.definition, operation => {
+            const callee = functions.get(procedureId(operation));
+            if (callee) return callee.resultType;
+            const api = name(operation.expression);
+            if (INTEGER_MATH.has(api) || CENTER_ROUNDING.has(api) || api === 'Math.constrain' ||
+                api === 'randint' || api === 'Math.randomRange') return 'number';
+            return api === 'Math.percentChance' ? 'boolean' : null;
+        });
+        procedure.resultType = type;
+        procedure.unsupportedResult = unsupported;
+    }
     const nestedProcedureWait = node => ts.isCallExpression(node) && procedureEffect.get(procedureId(node))?.waits;
     const tileHandlerBodies = new Map();
     for (const statement of file.statements) {
@@ -2044,6 +2058,7 @@ game_continue_after_tile_move(${resume});`));
         if (statement.type && statement.type.kind !== ts.SyntaxKind.VoidKeyword && !procedure.resultType) {
             refuse(statement.type, 'Use a void, number or boolean Arcade procedure result.');
         }
+        if (procedure.unsupportedResult) refuse(procedure.unsupportedResult, 'Return compatible number or boolean values from this Arcade procedure.');
         if (procedure.resultType) {
             checkScalarEffects(statement, procedure);
             if (!alwaysReturns(statement.body)) refuse(statement, 'Return a result on every Arcade procedure path.');
@@ -2795,7 +2810,7 @@ if (game_has_ended()) goto arcade_script_end;`;
                 }
                 if (!value && procedureReturn) return located(statement, procedureReturn.exit);
                 if (!value && fiber && !fiber.frame && !fiber.startup) return located(statement, 'goto arcade_script_end;');
-                refuse(statement, 'Return a value only from a typed Arcade result procedure.');
+                refuse(statement, 'Return a value only from an Arcade result procedure.');
             }
             if (ts.isBreakStatement(statement) || ts.isContinueStatement(statement)) {
                 if (!inLoop || statement.label) refuse(statement, 'Use an unlabelled break or continue inside an Arcade loop.');

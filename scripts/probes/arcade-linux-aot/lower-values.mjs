@@ -148,6 +148,80 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         refuse(node, 'Expected a supported integer or Boolean expression.');
     }
 
+    function inferScalarResult (definition, callType) {
+        const inferredBindings = new Map();
+        function bindingType (node) {
+            if (inferredBindings.has(node)) return inferredBindings.get(node);
+            inferredBindings.set(node, null);
+            const type = node.type?.kind === kinds.BooleanKeyword ? 'boolean' :
+                node.type?.kind === kinds.NumberKeyword || node.type && numericEnums.has(node.type.getText(file)) ?
+                    'number' : !node.type && node.initializer ? infer(node.initializer) : null;
+            inferredBindings.set(node, type);
+            return type;
+        }
+
+        function identifierType (node) {
+            for (let parent = node.parent; parent; parent = parent.parent) {
+                for (const statement of parent.statements ?? []) {
+                    if (!ts.isVariableStatement(statement)) continue;
+                    const binding = statement.declarationList.declarations.find(item =>
+                        ts.isIdentifier(item.name) && item.name.text === node.text);
+                    if (binding) return bindingType(binding);
+                }
+                if (ts.isForStatement(parent) && parent.initializer && ts.isVariableDeclarationList(parent.initializer)) {
+                    const binding = parent.initializer.declarations.find(item =>
+                        ts.isIdentifier(item.name) && item.name.text === node.text);
+                    if (binding) return bindingType(binding);
+                }
+                if (parent === definition) {
+                    const parameter = definition.parameters.find(item =>
+                        ts.isIdentifier(item.name) && item.name.text === node.text);
+                    if (parameter) return bindingType(parameter);
+                }
+            }
+            return null;
+        }
+
+        function infer (node) {
+            if (ts.isParenthesizedExpression(node)) return infer(node.expression);
+            if (ts.isNumericLiteral(node) || isUpdate(node)) return 'number';
+            if (node.kind === kinds.TrueKeyword || node.kind === kinds.FalseKeyword) return 'boolean';
+            if (ts.isIdentifier(node)) return identifierType(node);
+            if (ts.isCallExpression(node)) return callType(node);
+            if (ts.isPrefixUnaryExpression(node)) {
+                if (node.operator === kinds.ExclamationToken) return 'boolean';
+                if (node.operator === kinds.MinusToken) return 'number';
+            }
+            if (ts.isBinaryExpression(node)) {
+                const op = node.operatorToken.kind;
+                if (ordered.has(op) || equality.has(op) || logical.has(op)) return 'boolean';
+                if (op === kinds.PlusToken) {
+                    return infer(node.left) === 'number' && infer(node.right) === 'number' ? 'number' : null;
+                }
+                if (arithmetic.has(op) || op === kinds.PercentToken) return 'number';
+            }
+            if (ts.isConditionalExpression(node)) {
+                const yes = infer(node.whenTrue);
+                return yes === infer(node.whenFalse) ? yes : null;
+            }
+            return null;
+        }
+
+        let type = null;
+        let unsupported = null;
+        function visit (node) {
+            if (ts.isFunctionLike(node) || unsupported) return;
+            if (ts.isReturnStatement(node) && node.expression) {
+                const returned = infer(node.expression);
+                if (returned && (!type || type === returned)) type = returned;
+                else unsupported = node.expression;
+            }
+            ts.forEachChild(node, visit);
+        }
+        visit(definition.body);
+        return {type: unsupported ? null : type, unsupported};
+    }
+
     function declare (list, scope) {
         const [node] = list.declarations;
         if (list.declarations.length !== 1 ||
@@ -268,6 +342,6 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         return ts.isBinaryExpression(node) && namespaceBinding(node.left, scope) ? assignment(node, scope) : null;
     }
 
-    return {expression, requireType, declaration, declare, stateDeclaration, parameter, parameterType,
+    return {expression, inferScalarResult, requireType, declaration, declare, stateDeclaration, parameter, parameterType,
         assignment, assignNamespace, update, isUpdate, tileIteratorBinding, cType: type => TYPES[type]};
 }
