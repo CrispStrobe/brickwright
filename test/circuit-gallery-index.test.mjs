@@ -7,6 +7,7 @@ import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {circuitGalleryExample, normalizeDeviceId, resolveExampleBench} from '../overlay/scratch-gui/src/lib/example-bench.js';
 import {crispLibCircuitExamples} from '../overlay/scratch-gui/src/lib/code-example-stage.js';
+import {crispLibExampleGallery, resolveCrispLibGalleryChoice} from '../overlay/scratch-gui/src/lib/crisplib-example-gallery.js';
 import {scopeAfter} from './helpers/js-scope.mjs';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx', import.meta.url), 'utf8');
@@ -45,6 +46,29 @@ test('CrispLib circuit cards group the same wired language variants used by the 
                 `../overlay/scratch-gui/${example.artworkSource}`, import.meta.url)));
             assert.ok(Array.isArray(circuit.parts) && circuit.parts.length > 0, codeExample.circuitPath);
         }
+    }
+});
+
+test('the scrolling MAX7219 example offers Pseudocode and the five editable language routes', () => {
+    const catalog = JSON.parse(readFileSync(new URL('index.json', circuitRoot)));
+    const examples = catalog.map(circuitGalleryExample).filter(Boolean);
+    const gallery = crispLibExampleGallery(examples, crispLibCircuitExamples());
+    const card = gallery.find(example => example.id === 'disp-led-matrix');
+    assert.equal(gallery.some(example => example.id === 'crisplib-max7219-scroll'), false);
+    assert.deepEqual(card.variants.map(variant => variant.label),
+        ['Pseudocode', 'CrispBASIC', 'ACK EM BASIC', 'CrispLogo', 'Cowgol', 'ACK Pascal']);
+    const pseudocode = resolveCrispLibGalleryChoice(card, {device: 'pico', variant: 'pseudocode'});
+    assert.equal(pseudocode.example.files.program, 'disp-led-matrix/program.bw');
+    assert.equal(resolveExampleBench(pseudocode.example, 'pico').path, 'disp-led-matrix/circuit.pico.json');
+    for (const variant of card.variants.slice(1)) {
+        assert.match(variant.codeExample.source, /matrixrow/i);
+        for (const device of variant.availableDevices) {
+            const route = resolveCrispLibGalleryChoice(card, {device, variant: variant.id});
+            assert.equal(route.example, card, route.error);
+            assert.equal(route.options.device, device);
+            assert.equal(route.options.variant, variant.id);
+        }
+        assert.match(resolveCrispLibGalleryChoice(card, {device: 'attiny85', variant: variant.id}).error, /no .* route/);
     }
 });
 

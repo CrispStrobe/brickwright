@@ -464,8 +464,8 @@
     {
       "id": "crispllvm-mos-eater",
       "name": "LLVM-MOS for Eater W65C02",
-      "version": "0.1.0",
-      "adapterVersion": "0.1.0",
+      "version": "0.1.1",
+      "adapterVersion": "0.1.1",
       "kind": "compiler-toolchain",
       "targets": [
         "mos-eater-w65c02"
@@ -475,17 +475,17 @@
         "status": "permissive-declared",
         "licenseUrl": "https://github.com/llvm-mos/llvm-mos/blob/a40207a371b60ff787ece46817d9c0f62eada719/llvm/LICENSE.TXT",
         "sourceUrl": "https://github.com/llvm-mos/llvm-mos/tree/a40207a371b60ff787ece46817d9c0f62eada719",
-        "buildInfoUrl": "https://github.com/CrispStrobe/CrispLLVM/tree/0a0f1671dad13e56e588946a54e6943853e2845a/packs/mos",
+        "buildInfoUrl": "https://github.com/CrispStrobe/CrispLLVM/tree/20746e6c6d2f776a5c64c6debe146b160961b7a1/packs/mos",
         "note": "LLVM-MOS Clang and LLD, Emscripten and musl with notices in the separate Eater package."
       },
       "runtimeLicense": {
         "status": "declared-per-file",
-        "evidenceUrl": "https://github.com/CrispStrobe/CrispLLVM/blob/0a0f1671dad13e56e588946a54e6943853e2845a/packs/mos/inputs.json",
+        "evidenceUrl": "https://github.com/CrispStrobe/CrispLLVM/blob/20746e6c6d2f776a5c64c6debe146b160961b7a1/packs/mos/inputs.json",
         "note": "The manifest lists the selected SDK runtime, startup, linker scripts and local halt object with their licenses."
       },
       "delivery": "optional-user-download",
       "bundled": false,
-      "origin": "https://crispstrobe.github.io/CrispLLVM/packs/mos/0.1.0/",
+      "origin": "https://crispstrobe.github.io/CrispLLVM/packs/mos/0.1.1/",
       "cacheName": "bw-llvm-mos-eater-v1",
       "storage": "indexeddb",
       "files": [
@@ -542,11 +542,11 @@
       "integrity": {
         "status": "manifest-pinned",
         "algorithm": "SHA-256",
-        "sourceRevision": "0a0f1671dad13e56e588946a54e6943853e2845a",
-        "release": "mos-v0.1.0",
-        "releaseUrl": "https://github.com/CrispStrobe/CrispLLVM/releases/tag/mos-v0.1.0",
+        "sourceRevision": "20746e6c6d2f776a5c64c6debe146b160961b7a1",
+        "release": "mos-v0.1.1",
+        "releaseUrl": "https://github.com/CrispStrobe/CrispLLVM/releases/tag/mos-v0.1.1",
         "manifest": {
-          "sha256": "f8842385e87fbf3ed7e65cd7c33cf53e58a7a6b2cc2ce824bb704c912679d93c",
+          "sha256": "c6f08f592ccad7195e88c31baf5f7583ca4c22f3887e7773520a6af02c927bae",
           "bytes": 19158
         },
         "note": "The pinned manifest lists every member with its length and SHA-256; the app verifies the manifest against this pin and each member against the manifest before use."

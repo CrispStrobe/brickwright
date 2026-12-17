@@ -25,6 +25,8 @@ const LABELS = {
         registers: 'Registers', variables: 'Variables', ports: 'Special function registers', time: 'Simulated time', noValues: 'No values are exposed by this session.',
         name: 'Name', value: 'Value', inspectHint: 'Values captured while paused. Inspect again to refresh.',
         locals: 'Locals in', where: 'Where', optimised: 'optimised away', notRead: 'not readable here',
+        local: 'Local', parameter: 'Value parameter', uninitialized: 'uninitialized',
+        omittedValues: count => `${count} more values in this frame`,
         callers: 'Called from', function: 'Function', line: 'Line', callerRegister: 'in registers (not saved for this call)', savedRegister: 'saved from',
         elided: 'tail calls in between left no frame', shared: 'shared with the deeper call of this function',
         registerNote: 'A local held in registers (R0–R7) is exact only while the compiler keeps it live there.',
@@ -60,6 +62,8 @@ const LABELS = {
         registers: 'Register', variables: 'Variablen', ports: 'Spezialfunktionsregister', time: 'Simulierte Zeit', noValues: 'Diese Sitzung stellt keine Werte bereit.',
         name: 'Name', value: 'Wert', inspectHint: 'Werte im angehaltenen Zustand. Zum Aktualisieren erneut inspizieren.',
         locals: 'Lokale Variablen in', where: 'Ort', optimised: 'wegoptimiert', notRead: 'hier nicht lesbar',
+        local: 'Lokal', parameter: 'Wertparameter', uninitialized: 'nicht initialisiert',
+        omittedValues: count => `${count} weitere Werte in diesem Rahmen`,
         callers: 'Aufgerufen von', function: 'Funktion', line: 'Zeile', callerRegister: 'in Registern (für diesen Aufruf nicht gesichert)', savedRegister: 'gesichert aus',
         elided: 'dazwischen liegende Endaufrufe hinterlassen keinen Rahmen', shared: 'mit dem tieferen Aufruf dieser Funktion geteilt',
         registerNote: 'Eine lokale Variable in Registern (R0–R7) stimmt nur, solange der Compiler sie dort lebendig hält.',
@@ -116,11 +120,13 @@ export const CodeIdeInspection = ({value, locale}) => {
                 <thead><tr><th>{t.name}</th><th>{t.value}</th><th>{t.where}</th></tr></thead>
                 <tbody>{locals.map((row, i) => <tr key={`${row.name}-${i}`}>
                     <th scope="row">{row.name}</th>
-                    <td>{row.value === null ? <em>{row.home === 'none' ? t.optimised : t.notRead}</em> :
+                    <td>{row.value === null ? <em>{row.uninitialized ? t.uninitialized :
+                        row.home === 'none' ? t.optimised : t.notRead}</em> :
                         <code>{displayValue(row.value)}</code>}</td>
-                    <td>{row.where || ''}</td>
+                    <td>{row.role ? t[row.role] : row.where || ''}</td>
                 </tr>)}</tbody>
             </table> : null}
+            {value?.locals?.omitted > 0 ? <p>{t.omittedValues(value.locals.omitted)}</p> : null}
             {callers.length ? <table data-testid="bw-code-ide-callers">
                 <caption>{t.callers}</caption>
                 <thead><tr><th>{t.function}</th><th>{t.line}</th><th>{t.variables}</th></tr></thead>

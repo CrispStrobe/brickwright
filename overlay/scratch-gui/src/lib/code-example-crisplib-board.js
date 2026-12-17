@@ -20,7 +20,7 @@ const boards = {
     stc89c52rc: {kind: 'mcu', voltage: 5, pin: positions([10, 12, 13, 17, 18, 19, 20, 21, 22, 23]),
         pad: pin => `p${pin >> 3}.${pin & 7}`, power: 'vcc', ground: 'gnd'}
 };
-const matrixBenches = new Set(['max7219', 'max7219-chain']);
+const matrixBenches = new Set(['max7219', 'max7219-chain', 'max7219-scroll']);
 const fiveVoltI2cBenches = new Set(['pcf8574', 'hd44780']);
 
 const keypadPins = {
