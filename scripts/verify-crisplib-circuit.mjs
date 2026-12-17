@@ -331,6 +331,40 @@ if (process.env.CRISPLIB_CHECK_MEASUREMENTS) {
     }
 }
 
+if (process.env.CRISPLIB_CHECK_DIGITAL_CONTROLS) {
+    const digitalLessons = {
+        gpio: [/Initial button state:?\s*0/, /New button state:?\s*1/, /Button press event:?\s*1/],
+        pcf8574: [/Actual pin levels:?\s*254/, /Button input P0:?\s*0/, /Updated pin levels:?\s*250/],
+        '74hc595': [/Output byte with Q1 high:?\s*167/],
+        '74hc165': [/Captured input byte:?\s*165/, /Input bit zero:?\s*1/],
+        'keypad-4x4': [/Key position:?\s*10/, /Key character code:?\s*56/]
+    };
+    for (const language of languages) {
+        for (const [bench, patterns] of Object.entries(digitalLessons)) {
+            for (const board of crispLibCircuitAvailability(bench).targets) {
+                test(`${language} uses named digital controls for ${bench} on ${board}`,
+                    {timeout: 150000}, async () => {
+                        const result = await page.evaluate(([lang, id, device]) =>
+                            window.bench.runBench(lang, id, false, null, device, null, 120000), [language, bench, board]);
+                        assert.equal(result.status, language === 'crispbasic' ? 'completed' : 0, result.text);
+                        assert.match(result.text, /CIRCUIT[- ]OK/);
+                        const output = language === 'logo' ? result.text.replace(/([a-z0-9])-(?=[a-z0-9])/gi, '$1 ') :
+                            result.text;
+                        for (const pattern of patterns) assert.match(output, pattern);
+                        if (bench === '74hc595') {
+                            assert.deepEqual(result.outputPatterns.filter(([value]) => value), [[165, 165], [167, 167]]);
+                        }
+                        if (bench === 'pcf8574') {
+                            assert.equal(result.expander, 251);
+                            assert.ok(result.expelledLed > 0.0005, JSON.stringify(result));
+                        }
+                        assert.equal(result.released, true);
+                    });
+            }
+        }
+    }
+}
+
 if (process.env.CRISPLIB_CHECK_EXAMPLE_SOURCE) {
     const cards = new Map(crispLibCircuitExamples().map(card => [card.id, card]));
     for (const language of languages) {
@@ -358,11 +392,11 @@ if (process.env.CRISPLIB_CHECK_API_DOCS && process.env.CRISPLIB_SDK_DIR) {
     const pages = {pwm: 'led-pwm', motor: 'l293d'};
     // Each number is the quick start's last printed value on the authored Uno fixture.
     const expectedConsole = {
-        gpio: 0, pwm: 0, motor: 0, pcf8574: 254, hd44780: 0, ds3231: 0,
+        gpio: 1, pwm: 0, motor: 0, pcf8574: 0, hd44780: 0, ds3231: 0,
         mcp4725: 2048, at24c02: 91, max7219: 0, mcp3008: 2500, bh1750: 156,
         as5600: 2700, ssd1306: 0, bmp280: 9876, servo: 0, tcs34725: 195,
         ina219: 4800, mpu6050: 1000, veml7700: 2688, sgp30: 38,
-        '74hc595': 0, '74hc165': 165, 'seven-segment': 0, 'keypad-4x4': 10, tmp36: 247
+        '74hc595': 0, '74hc165': 1, 'seven-segment': 0, 'keypad-4x4': 56, tmp36: 247
     };
     const fence = String.fromCharCode(96).repeat(3);
     for (const language of languages) {
@@ -383,8 +417,10 @@ if (process.env.CRISPLIB_CHECK_API_DOCS && process.env.CRISPLIB_SDK_DIR) {
                 assert.match(output, /^-?\d+$/, result.text);
                 assert.equal(Number(output), expectedConsole[device], result.text);
                 if (device === 'gpio') {
-                    assert.deepEqual(result.edges.filter(([, high]) => high), [[0, true]]);
-                    assert.deepEqual(result.edges.at(-1), [50, false]);
+                    assert.equal(result.contact[0], 1);
+                    assert.equal(result.contact.at(-1), 0);
+                    assert.ok(result.contact.length > 2, 'The fixture should exercise contact bounce');
+                    assert.equal(result.elapsedMs, 10);
                 }
                 if (device === 'pwm') {
                     assert.deepEqual(result.edges.filter(([, high]) => high), [[0, true], [400, true], [800, true]]);

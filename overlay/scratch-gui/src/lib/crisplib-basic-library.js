@@ -2,6 +2,7 @@
 import {CRISP_BASIC_CIRCUIT_API, CRISP_BASIC_CIRCUIT_MODULES} from './crisplib-basic-bindings.js';
 
 const dependencies = {
+    gpio: ['digital-controls'], pcf8574: ['digital-controls'], 'gpio-peripherals': ['digital-controls'],
     hd44780: ['pcf8574'], servo: ['pwm'],
     max7219: ['spi-transfer'], mcp3008: ['spi-transfer'],
     ds3231: ['i2c-transfer'], mcp4725: ['i2c-transfer'], at24c02: ['i2c-transfer'],
