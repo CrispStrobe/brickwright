@@ -2462,3 +2462,68 @@ test('a mutable procedure parameter can shadow a global but cannot duplicate ano
     assert.throws(() => lowerArcadeProbe(source.replace('boost: boolean', 'speed: boolean'), 'duplicate.ts'),
         /duplicate\.ts:2:\d+ A value named “speed” is already in scope/);
 });
+
+test('sprite motion preserves fractions in later assignments and numeric projections', () => {
+    const source = [
+        'let dx = 0',
+        'let dy: number = 0',
+        'let distance = 0',
+        'let hero = sprites.create(img`7`)',
+        'function aim(actor: Sprite, x: number, y: number, t: number) {',
+        '    dx = x - actor.x',
+        '    dy = y - actor.y',
+        '    distance = Math.sqrt(dx * dx + dy * dy)',
+        '    const vx = dx / t',
+        '    let vy = 0',
+        '    vy = dy / t',
+        '    vy += actor.vy',
+        '    actor.setVelocity(vx, vy)',
+        '}',
+        'aim(hero, 30, 50, 2)',
+        'if (distance > 4.5) scene.setBackgroundColor(Math.floor(distance))'
+    ].join('\n');
+    const c = lowerArcadeProbe(source, 'motion.ts');
+    assert.match(c, /static double value_0;\s+static double value_1;\s+static double value_2;/);
+    assert.match(c, /value_0 = .*game_sprite_coordinate\(.*ARCADE_COORD_X/);
+    assert.match(c, /value_2 = sqrt\(/);
+    assert.match(c, /double value_\d+ = .*value_0.* \/ /);
+    assert.match(c, /game_velocity_precise\(/);
+    assert.match(c, /game_number_round\(value_2, ARCADE_FLOOR/);
+    assert.throws(() => lowerArcadeProbe(source.replace('Math.floor(distance)', 'distance'), 'motion.ts'),
+        /motion\.ts:\d+:\d+ Expected an Arcade number value/);
+});
+
+test('motion type discovery follows the local binding instead of a similarly named global', () => {
+    const source = [
+        'let dx = 2',
+        'let hero = sprites.create(img`7`)',
+        'function horizontal(actor: Sprite) {',
+        '    let baseline = actor.x',
+        '    baseline += 0.25',
+        '    actor.x = baseline',
+        '}',
+        'function paint(dx: number) { scene.setBackgroundColor(dx) }',
+        'horizontal(hero)',
+        'paint(dx)'
+    ].join('\n');
+    const c = lowerArcadeProbe(source, 'motion-scope.ts');
+    assert.match(c, /static int32_t value_0;/);
+    assert.match(c, /double value_\d+ = game_sprite_coordinate\(/);
+    assert.match(c, /arcade_procedure_1\(int32_t value_\d+\)/);
+});
+
+test('sprite-derived absolute distances and aimed projectiles lower through finite precision', () => {
+    const source = [
+        'let hero = sprites.create(img`7`, SpriteKind.Player)',
+        'let marker = sprites.create(img`2`, SpriteKind.Food)',
+        'const separation = Math.abs(marker.x - hero.x)',
+        'const angle = Math.atan2(marker.y - hero.y, marker.x - hero.x)',
+        'const shot = sprites.createProjectileFromSprite(img`9`, hero, 30 * Math.cos(angle), 30 * Math.sin(angle))',
+        'if (separation >= 10.5) shot.setVelocity(1, -2.5)'
+    ].join('\n');
+    const c = lowerArcadeProbe(source, 'aimed.ts');
+    assert.match(c, /value_0 = fabs\(.*game_sprite_coordinate/);
+    assert.match(c, /value_1 = .*atan2\(/);
+    assert.match(c, /game_projectile\(2, 1, 1, pixels, 1, .*cos\(value_1\).*sin\(value_1\).*0\)/);
+    assert.match(c, /game_velocity_precise\(2, \(double\)\(1\), -\(2\.5\)\)/);
+});

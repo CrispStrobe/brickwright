@@ -1165,14 +1165,6 @@ on the VPS.
   Cover storage captured by a callback and report invalid lengths at the
   authored location. Re-audit the original source and record whether
   `LightSource` classes or a graphics API are the next blocker.
-- **Fractional sprite motion through named values.** Use
-  `thrashman2015/blocky-boss-battle` and its `moveSpriteInTime` procedure.
-  Preserve fractional sprite centers in subtraction, in the intermediate
-  `dx` and `dy` writes, and when dividing by `t` before `setVelocity`.
-  Compare positive and negative fractional movement and the game's
-  zero-duration behavior under pinned PXT. Cover subsequent calls that
-  read the same values and explicit quantization before integer-only APIs.
-  Re-audit the original project and record its next blocker.
 - **Parameter names shared with procedures.** Use the archived Python
   measurement converter where `text(choice, value)` shadows a top-level
   `value()` function. Apply lexical lookup to both Python-normalized and
@@ -1913,11 +1905,15 @@ outside the viewport. An axis assignment preserves the other axis, including
 its fractional position after an image resize. `sprite.width` and
 `sprite.height` read the current image dimensions.
 
-Use `Math.floor(sprite.x)`, `Math.ceil(sprite.x)` or `Math.round(sprite.x)`
-to use a center in the integer expression subset. The same operations work on
-Y. Direct center reads request fractional arithmetic and produce a positioned
-diagnostic. Movement checks the guarded fixed-point range before changing
-sprite state.
+A sprite coordinate can flow through initialized `let` or `const` bindings,
+including a binding initialized to zero and assigned later. The compiler
+preserves the fractional value in arithmetic, comparisons and `Math.abs`.
+`Math.sqrt`, `Math.sin`, `Math.cos` and `Math.atan2` also produce fractional
+numeric values. This applies to program-level numeric bindings and
+procedure-local values. Procedure parameters and results retain their
+existing integer-number contract. Use `Math.floor`, `Math.ceil`, `Math.round`
+or `| 0` before passing a fractional value to an integer-only API. Movement
+checks the guarded fixed-point range before changing sprite state.
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-coordinates coordinates
@@ -1933,7 +1929,9 @@ operand against the native coordinate guard.
 ## Sprite velocity
 
 Use `sprite.setVelocity(vx, vy)` or assign `sprite.vx` and `sprite.vy`
-in integer pixels per second. Read either speed in an integer expression.
+in pixels per second. Fractional velocities use the same fixed-point
+conversion as inline coordinate expressions. A nonfinite velocity from
+a zero-duration calculation becomes zero on that axis, as in pinned PXT.
 Physics updates positions before authored frame callbacks and retains the
 Arcade Fx8 precision of 1/256 pixel. The step uses the Arcade speed limit
 of 500 pixels per second per axis and caps elapsed physics time at 100 ms.
@@ -1952,6 +1950,16 @@ guarded fixed-point range.
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-velocity velocity
 ```
 
+
+The three projectile constructors accept fractional launch components,
+including a launch aimed with `atan2`, `sin` and `cos`. The pinned replays
+cover signed sprite movement, stored components, a rounded result, and
+zero-over-zero and nonzero-over-zero velocities. They also cover launches
+from a sprite, from the edge and with an explicit kind and origin.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-fractional-motion.mjs /tmp/brickwright-arcade-aot-fractional-motion
+```
 
 ### Held-button sprite movement
 

@@ -5,6 +5,7 @@ import {createRequire} from 'node:module';
 import {arcadeValues, IMAGE_REFERENCE, NUMBER_PAIR_HANDLER, SPRITE_REFERENCE, TILE_LOCATION} from './lower-values.mjs';
 import {arcadeMusic} from './lower-music.mjs';
 import {decodePackedArcadeImage} from '../../../overlay/scratch-gui/src/lib/bw-makecode/arcade-assets.js';
+import {MOTION_MATH, motionValueDeclarations} from './lower-motion-values.mjs';
 import {lowerMovementPath} from './lower-movement.mjs';
 import {ARCADE_TEXT_SPEC, ARCADE_TILEMAPS_SPEC, ARCADE_TIMERS_SPEC, arcadeProjectAssetLookup, arcadeProjectSources} from './project.mjs';
 import {lowerArcadeTilemap, lowerProjectTilemap, paletteIndex} from './lower-tilemap.mjs';
@@ -342,8 +343,10 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         }
         return null;
     }
+    const motionValues = motionValueDeclarations(ts, file, COORDINATES, COORDINATE_ARITHMETIC);
     const values = arcadeValues(ts, file, refuse, reserved, arcadeExpression, sequence, temporary, numericEnums,
-        namespaceBinding, (node, scope) => hasImageValue(node, scope));
+        namespaceBinding, (node, scope) => hasImageValue(node, scope), motionValues,
+        (node, scope) => coordinateOperand(node, scope) ? coordinateExpression(node, scope) : null);
     const playerVisibility = (node, scope) => {
         if (!ts.isBinaryExpression(node)) return null;
         const match = /^info\.player([1-4])\.(showPlayer|showScore|showLife)$/.exec(name(node.left));
@@ -920,9 +923,18 @@ game_continue_after_tile_move(${resume});`));
         }
         const origin = from && from.kind !== ts.SyntaxKind.NullKeyword ?
             namedSprite(from, 'Launch a projectile from a named Arcade sprite.', true, scope) : -1;
-        return imageCall(image, managed ? 'game_spawn_projectile' : 'game_projectile', slot, invoke => bind +
-            orderedIntegers([vx, vy, customKind], scope,
-                ([x, y, kind]) => invoke([kind, x, y, origin, ...location]), [0, 0, 1]), scope);
+        return imageCall(image, managed ? 'game_spawn_projectile' : 'game_projectile', slot, invoke => {
+            const nodes = [vx, vy, customKind];
+            const emit = ([x, y, kind]) => invoke([kind, x, y, origin, ...location]);
+            if (![vx, vy].some(node => coordinateOperand(node, scope))) {
+                return bind + orderedIntegers(nodes, scope, emit, [0, 0, 1]);
+            }
+            return bind + sequence(nodes, [
+                {type: 'real', code: coordinateExpression(vx, scope)},
+                {type: 'real', code: coordinateExpression(vy, scope)},
+                {type: 'number', code: customKind ? integerExpression(customKind, scope) : 1}
+            ], emit);
+        }, scope);
     };
     let fixedSpriteSlots = 0;
     const spriteBindings = [];
@@ -1131,7 +1143,9 @@ game_continue_after_tile_move(${resume});`));
     function coordinateOperand (node, scope) {
         if (ts.isParenthesizedExpression(node)) return coordinateOperand(node.expression, scope);
         if (ts.isNumericLiteral(node)) return !Number.isInteger(Number(node.text));
+        if (ts.isIdentifier(node)) return scope.get(node.text)?.type === 'real';
         if (ts.isPropertyAccessExpression(node)) return COORDINATES.has(spriteMember(node, scope)?.member);
+        if (motionMath(node, scope)) return true;
         if (ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.MinusToken) {
             return coordinateOperand(node.operand, scope);
         }
@@ -1141,8 +1155,36 @@ game_continue_after_tile_move(${resume});`));
             (coordinateOperand(node.left, scope) || coordinateOperand(node.right, scope));
     }
 
+    function motionMath (node, scope) {
+        if (!ts.isCallExpression(node) || scope.has('Math')) return null;
+        const api = name(node.expression);
+        const math = MOTION_MATH.get(api);
+        if (!math || functions.has(api)) return null;
+        if (math.alwaysReal || node.arguments.some(argument => coordinateOperand(argument, scope))) return math;
+        return null;
+    }
+
+    function readsMotionValue (node, scope) {
+        if (ts.isParenthesizedExpression(node)) return readsMotionValue(node.expression, scope);
+        if (ts.isIdentifier(node)) return scope.get(node.text)?.type === 'real';
+        if (ts.isPropertyAccessExpression(node)) return COORDINATES.has(spriteMember(node, scope)?.member);
+        if (ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.MinusToken) {
+            return readsMotionValue(node.operand, scope);
+        }
+        if (ts.isBinaryExpression(node) && COORDINATE_ARITHMETIC.has(name(node.operatorToken))) {
+            return readsMotionValue(node.left, scope) || readsMotionValue(node.right, scope);
+        }
+        return Boolean(motionMath(node, scope));
+    }
+
     function coordinateExpression (node, scope) {
         if (!coordinateOperand(node, scope)) return `(double)(${integerExpression(node, scope)})`;
+        if (ts.isIdentifier(node)) return values.requireType(node, values.expression(node, scope), 'real');
+        const math = motionMath(node, scope);
+        if (math) {
+            return orderedCoordinates(call(node, math.arity), scope,
+                args => `${math.functionName}(${args.join(', ')})`);
+        }
         if (ts.isParenthesizedExpression(node)) return coordinateExpression(node.expression, scope);
         if (ts.isNumericLiteral(node)) {
             const literal = Number(node.text);
@@ -1177,6 +1219,9 @@ game_continue_after_tile_move(${resume});`));
             const operator = name(form.operatorToken);
             if (operator === '|' && ts.isNumericLiteral(form.right) && Number(form.right.text) === 0) {
                 return {type: 'number', code: `game_to_int32(${coordinateExpression(form.left, scope)})`};
+            }
+            if (COORDINATE_ARITHMETIC.has(operator) && readsMotionValue(form, scope)) {
+                return {type: 'real', code: coordinateExpression(form, scope)};
             }
             const compare = COUNTDOWN_COMPARISONS.get(operator);
             if (compare === '==' || compare === '!=') {
@@ -1273,19 +1318,20 @@ game_continue_after_tile_move(${resume});`));
             if (target?.member === 'vx' || target?.member === 'vy') {
                 return {type: 'number', code: `game_sprite_velocity(${target.slot}, ${target.member === 'vx'}, __FILE__, __LINE__)`};
             }
+            if (target?.member === 'x' || target?.member === 'y') {
+                return {type: 'real', code: coordinateExpression(form, scope)};
+            }
             if (target && /^[af][xy]$/.test(target.member)) {
                 return {type: 'number', code: `game_sprite_motion_rate(${target.slot}, ${target.member.endsWith('x')}, ${target.member.startsWith('f')})`};
             }
             if (target?.member === 'width' || target?.member === 'height') {
                 return {type: 'number', code: `game_sprite_size(${target.slot}, ${target.member === 'width'})`};
             }
-            if (target?.member === 'x' || target?.member === 'y') {
-                refuse(form, 'A sprite center can be fractional. Use Math.floor, Math.ceil or Math.round to read it as an integer.');
-            }
             return null;
         }
         const api = name(form.expression);
         const member = form.expression;
+        if (motionMath(form, scope)) return {type: 'real', code: coordinateExpression(form, scope)};
         if (api === 'image.create' && !functions.has(api) && !scope.has('image') && !sprites.has('image') &&
             !callbackSprites.has('image') && !namespaceBinding(member.expression, scope) && !imageAssets.has('image')) {
             const code = orderedIntegers(call(form, 2), scope, ([width, height]) =>

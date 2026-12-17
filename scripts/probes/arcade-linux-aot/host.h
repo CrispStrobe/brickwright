@@ -131,12 +131,12 @@ void game_destroy_ref(struct arcade_sprite_ref ref, bool allow_null, const char 
 struct arcade_sprite_ref game_spawn_sprite(int width, int height, const unsigned char *pixels,
     int32_t kind, const char *source, int line);
 struct arcade_sprite_ref game_spawn_projectile(int width, int height, const unsigned char *pixels,
-    int32_t kind, int32_t vx, int32_t vy, int from, const char *source, int line);
+    int32_t kind, double vx, double vy, int from, const char *source, int line);
 
 enum { ARCADE_MAX_SPRITE_IMAGE = 160 };
 void game_sprite(unsigned slot, int width, int height, const unsigned char *pixels, int32_t kind);
 void game_projectile(unsigned slot, int width, int height, const unsigned char *pixels,
-        int32_t kind, int32_t vx, int32_t vy, int from);
+        int32_t kind, double vx, double vy, int from);
 void game_register_sprite_event(int32_t kind, bool created, void (*callback)(unsigned));
 void game_create_text_sprite(unsigned slot, const char16_t *value, int32_t bg, int32_t fg, int32_t kind);
 struct arcade_sprite_ref game_spawn_text_sprite(const char16_t *value, int32_t bg, int32_t fg, int32_t kind,

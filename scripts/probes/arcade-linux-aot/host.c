@@ -1796,11 +1796,11 @@ int32_t game_sprite_size(unsigned slot, bool horizontal) {
 }
 
 void game_projectile(unsigned slot, int width, int height, const unsigned char *pixels,
-        int32_t kind, int32_t vx, int32_t vy, int from) {
+        int32_t kind, double vx, double vy, int from) {
     const struct arcade_sprite_ref ref = {slot, sprite_generation + 1};
     game_sprite(slot, width, height, pixels, kind ? kind : 1);
     if (!live_sprite_ref(ref)) return;
-    game_set_velocity(slot, vx, vy);
+    game_velocity_precise(slot, vx, vy);
     if (from >= 0) {
         move_sprite(slot, sprites[from].x_fp, sprites[from].y_fp);
     } else {
@@ -1817,7 +1817,7 @@ void game_projectile(unsigned slot, int width, int height, const unsigned char *
 }
 
 struct arcade_sprite_ref game_spawn_projectile(int width, int height, const unsigned char *pixels,
-        int32_t kind, int32_t vx, int32_t vy, int from, const char *source, int line) {
+        int32_t kind, double vx, double vy, int from, const char *source, int line) {
     const struct arcade_sprite_ref ref = reserve_sprite_slot(source, line);
     game_projectile(ref.slot, width, height, pixels, kind, vx, vy, from);
     return ref;
@@ -1930,7 +1930,9 @@ void game_position_precise(unsigned slot, double x, double y) {
 }
 
 static int32_t precise_speed(double value) {
-    if (!isfinite(value) || fabs(value) > POSITION_LIMIT) {
+    // PXT's Fx8 conversion projects Infinity and NaN to zero.
+    if (!isfinite(value)) return 0;
+    if (fabs(value) > POSITION_LIMIT) {
         SDL_SetError("Arcade velocity is outside the guarded fixed-point range");
         fail("Set Arcade sprite velocity");
     }

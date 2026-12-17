@@ -8,7 +8,7 @@ const TYPES = {number: 'int32_t', wide: 'int64_t', real: 'double', boolean: 'boo
     [IMAGE_REFERENCE]: 'const struct arcade_image *', [TILE_LOCATION]: 'struct arcade_tile_location',
     [SPRITE_REFERENCE]: 'struct arcade_sprite_ref', [NUMBER_PAIR_HANDLER]: 'arcade_number_pair_handler'};
 
-export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequence, temporary, numericEnums, namespaceBinding, hasImageValue) {
+export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequence, temporary, numericEnums, namespaceBinding, hasImageValue, motionValues, coordinateValue) {
     const kinds = ts.SyntaxKind;
     const arithmetic = new Map([[kinds.PlusToken, '+'], [kinds.MinusToken, '-'], [kinds.AsteriskToken, '*']]);
     const compound = new Map([[kinds.PlusEqualsToken, '+'], [kinds.MinusEqualsToken, '-'],
@@ -21,6 +21,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
     let nextSlot = 0;
 
     function requireType (node, value, type) {
+        if (type === 'real' && value.type === 'number') return `(double)(${value.code})`;
         if (value.type !== type) refuse(node, `Expected an Arcade ${type} value.`);
         return value.code;
     }
@@ -86,6 +87,10 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
 
     function expression (node, scope, expectedType) {
         if (ts.isParenthesizedExpression(node)) return expression(node.expression, scope, expectedType);
+        if (expectedType === 'real') {
+            const code = coordinateValue(node, scope);
+            if (code !== null) return {type: 'real', code};
+        }
         if (expectedType === IMAGE_REFERENCE) {
             const empty = emptyImage(node, scope);
             if (empty) return {type: IMAGE_REFERENCE, code: empty};
@@ -148,7 +153,9 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
                 return {type: 'boolean', code: `!(${condition(node.operand, scope)})`};
             }
             if (node.operator === kinds.MinusToken) {
-                return {type: 'number', code: checked('0', '-', requireType(node.operand, expression(node.operand, scope), 'number'))};
+                const operand = expression(node.operand, scope);
+                if (operand.type === 'real') return {type: 'real', code: `-(${operand.code})`};
+                return {type: 'number', code: checked('0', '-', requireType(node.operand, operand, 'number'))};
             }
         }
         if (ts.isConditionalExpression(node)) {
@@ -313,7 +320,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             !node.initializer && (node.type?.getText(file) !== 'Image' || !(list.flags & ts.NodeFlags.Let))) {
             refuse(list, 'Declare one initialized let or const value.');
         }
-        const annotation = declaredType(node.type);
+        const annotation = motionValues.has(node) ? 'real' : declaredType(node.type);
         const initial = node.initializer ? expression(node.initializer, scope, annotation) : {type: IMAGE_REFERENCE, code: 'NULL'};
         const type = annotation || initial.type;
         const value = {...binding(node.name, scope), type, mutable: !(list.flags & ts.NodeFlags.Const),
@@ -432,11 +439,13 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         const right = expression(node.right, scope, value.type);
         if (op === kinds.EqualsToken) return writeBinding(value, requireType(node.right, right, value.type));
         if (compound.has(op)) {
-            if (value.type !== 'number') refuse(node.left, 'An arithmetic assignment needs an integer value.');
-            requireType(node.right, right, 'number');
+            if (value.type !== 'number' && value.type !== 'real') refuse(node.left, 'An arithmetic assignment needs a number.');
+            const rhs = {type: value.type, code: requireType(node.right, right, value.type)};
             const symbol = compound.get(op);
-            const result = sequence([node.left, node.right], [{type: 'number', code: readBinding(value)}, right],
-                ([left, rhs]) => symbol === '%' ? remainder(left, rhs) : checked(left, symbol, rhs));
+            const result = sequence([node.left, node.right], [{type: value.type, code: readBinding(value)}, rhs],
+                ([left, rightCode]) => value.type === 'real' ?
+                    (symbol === '%' ? `fmod((${left}), (${rightCode}))` : `((${left}) ${symbol} (${rightCode}))`) :
+                    (symbol === '%' ? remainder(left, rightCode) : checked(left, symbol, rightCode)));
             return writeBinding(value, result);
         }
         refuse(node, 'Use =, +=, -=, *= or %= for value assignments.');
