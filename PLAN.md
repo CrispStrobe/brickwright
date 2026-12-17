@@ -141,6 +141,9 @@ Rules for this file (read before editing):
 - P4 · Complete the remaining processor, lab and graphics tasks and compare wired logic with exported HDL.
   *Done when:* each named design passes its own reference and fault tests, and FPGA-03–05 record synthesis, trace parity and hardware results separately.
 
+- Retrocomputer/console breadboards · RB-P0–P5 · deliver the [strict permissive profile and machine tasks](docs/BREADBOARD-ROADMAP.md#retrocomputer-and-console-breadboards) across Brickwright, bw-board, bw-circuit-ui and bw-parts. Prioritize Spectrum, CPC and C64; then MSX1/SG-1000, VIC-20, NES, Atari 2600, Master System, Game Boy/Color, Apple II and Amiga as their dependencies qualify.
+  *Done when:* each machine meets its own original-ROM, wiring/fault, debugger and delivery DoD, and the RB-LIC gates establish the full required permissive dependency/asset/tool chain, including remediation of current MPL packages. Track independently qualified simulation and hardware claims.
+
 ## Circuits, instruments and CrispLib peripherals — [notes](notes/circuits.md)
 
 - Publish the micro:bit V2 Circuit gallery on the qualified LabWired pin; open all five mixed-bus cards on a combined release deployment.

@@ -1,5 +1,17 @@
 # Simulated CPC 6128 and C64 with open ROMs: state and next tasks
 
+## Related strict permissive breadboard lane — 17 December 2026
+
+The [retro breadboard roadmap](BREADBOARD-ROADMAP.md#retrocomputer-and-console-breadboards)
+adds RB-LIC-01–06, RB-APP-01–05 and the RB-MACH tasks for genuine editable
+chip/nets, first Spectrum, CPC and C64. This is a separate profile with a
+strict permissive-only closure covering tools, code and assets. Existing
+CPC/C64 replacement ROMs, the chips fork and the Spectrum assembler are
+starting points; requalify their exact components before admitting them.
+RB-LIC-03 handles SID/palette provenance and C64 firmware; RB-LIC-04 covers
+OpenSE exclusion and replacement of SDCC tools in the strict firmware build.
+Retain existing functional emulation checkpoints and other profile policies.
+
 ## Related NES and Amiga lane — 14 December 2026
 
 See [NES/Amiga native compilation and emulation](NES-AMIGA-ROADMAP.md) for the new open NROM and A500 OCS machine, clean firmware, compiler/runtime, debugger and Controller tasks. Preserve this CPC/C64 checkpoint and all its media provenance rules. New core suppliers are candidates only (TetaNES, vAmiga Core/Moira); no GPL frontend or proprietary firmware/media in the normal payload. Original assembly and C fixtures, actual machine traces, exact pins and independent desktop/browser/hardware qualification precede the new Code/Controller profiles.

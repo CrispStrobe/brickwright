@@ -218,6 +218,178 @@ physical board evidence.
 | FPGA-04 · P4 | Compare the same program in reference logic, accelerated logic and HDL after FPGA-03. Extend to FPGA-01 and FPGA-02 separately. | Captured writes, outputs and reset agree at declared boundaries. A deliberate bit error identifies the first differing cycle and signal. Record the resource and timing reports. |
 | FPGA-05 · P4 | Complete a transistor-to-program teaching path and verify a hardware run separately. | A learner follows a transistor gate through register, ALU and CPU, edits a Blocks, BASIC or C program, and observes its output in Circuit and in HDL. Record a matching board trace for the physical milestone, with exact board and bitstream identity. |
 
+## Retrocomputer and console breadboards
+
+Added 17 December 2026. All RB tasks below are open. Build recognizable,
+rewirable computers and consoles using original or verified permissively
+licensed software, including the firmware and examples. This lane extends
+BB-BASE, BB-CPU, BB-Z80, BB-VIDEO and BB-FPGA. It also complements the existing
+[functional retro machines](RETRO-MACHINES.md), [NES/Amiga compiler targets](NES-AMIGA-ROADMAP.md)
+and [LLVM roadmap](LLVM-WASM-ROADMAP.md). Preserve their separate
+qualification and avoid duplicate CPU or compiler work.
+
+### Delivery sequence and owners
+
+| Phase | Delivery scope |
+|---|---|
+| RB-P0 | Strict licensing closure work, pin-level adapters, common board/ROM contracts, independent tests and editor integration |
+| RB-P1 | Spectrum 48K, then MSX1 and Sega SG-1000 with shared Z80 peripherals; pursue CPC and C64 pilots in parallel as their chip adapters qualify |
+| RB-P2 | CPC 464 and 6128, C64, VIC-20 |
+| RB-P3 | NES NROM (mapper 0), Atari 2600, Sega Master System |
+| RB-P4 | Game Boy DMG, two-machine serial link, Game Boy Color |
+| RB-P5 | Spectrum 128K extension, Apple II, additional cartridge mappers and Amiga 500 OCS; qualify each separately |
+
+The first priorities are Spectrum, CPC and C64. These phases express
+dependencies inside the retro lane and leave other release priorities
+unchanged. Start each machine with an original small diagnostic boot program.
+Existing functional emulators provide comparison fixtures after their own
+license review. A passing functional emulator test does not qualify its
+breadboard wiring or prove compatibility with the original proprietary ROM.
+
+Supplier plans for this lane:
+
+- [bw-board engine tasks RB-ENG](https://github.com/CrispStrobe/bw-board/blob/master/docs/BREADBOARD-ROADMAP.md)
+  own component adapters, bus scheduling and measured net behavior.
+- [bw-circuit-ui tasks RB-UI](https://github.com/CrispStrobe/bw-circuit-ui/blob/master/docs/BREADBOARD-ROADMAP.md)
+  own editable circuit kits, placement, instrumentation and interactions.
+- [bw-parts tasks RB-PART](https://github.com/CrispStrobe/bw-parts/blob/main/docs/BREADBOARD-ROADMAP.md)
+  own package geometry, pin identities, breakout/module contracts and part origins.
+- Brickwright owns profile selection, Code/Machines/Controller/Debugger
+  integration, licensing closure, curriculum and end-to-end release evidence.
+  Coordinate reusable changes with [chips](https://github.com/CrispStrobe/chips),
+  compiler and firmware suppliers through their existing repositories. Adopt
+  immutable tested revisions through [dependency updates](DEPENDENCY-UPDATES.md).
+
+### Strict permissive-only profile
+
+Apply this policy to the new retro breadboard profile and all its required
+code, data, tools and artifacts, including browser, desktop/native and
+optional HDL paths that are actually offered. Other existing lanes retain
+their documented policies. Licensing is an independent delivery gate;
+planning, independently authored fixtures and engine tests with already
+qualified inputs may proceed while app-level closure is open.
+
+Accept verified MIT/Expat, BSD-2-Clause, BSD-3-Clause, Apache-2.0 and
+zlib/libpng terms, with retained notices. Admit genuine CC0/public-domain
+dedications for data only after documenting provenance and effective rights.
+Evaluate permissive exceptions such as Apache-2.0 WITH LLVM-exception
+explicitly. Exclude GPL, LGPL, MPL, AGPL, share-alike, NC, ND, unknown and
+license-incompatible inputs, including optional components pulled into the
+profile indirectly. The Unlicense/SID provenance and measured data without
+an explicit grant require separate rights review or independent replacement.
+No proprietary BIOS, KERNAL, chargen, games, cartridge logos, copied character
+art, audio or copyrighted test dumps are supplied or fetched by this
+profile. Historical hardware names describe the modeled architecture.
+Original fixtures may use independently authored unbranded graphics and
+sounds. Do not equate public availability or a repository-level license
+with permission for every file.
+
+**Known blockers and candidate evidence (source review, not clearance):**
+
+- [bw-parts LICENSE](https://github.com/CrispStrobe/bw-parts/blob/main/LICENSE)
+  and [bw-circuit-ui LICENSE](https://github.com/CrispStrobe/bw-circuit-ui/blob/master/LICENSE)
+  currently use MPL-2.0. Even the existing editor/part stack needs explicit
+  permissive grants covering required files and contributors or qualified
+  replacements before a strict integrated release. Separately audit
+  [bw-board](https://github.com/CrispStrobe/bw-board/blob/master/THIRD-PARTY.md)
+  including test fixtures and the whole Brickwright dependency closure.
+- [chips NOTICE](../overlay/scratch-gui/static/chips/NOTICE) credits the
+  Pepto VIC-II palette without explicit license terms and a tedplay-derived
+  SID implementation under the Unlicense. Review the exact pin, all
+  included headers and compiled bytes. Prefer an independently derived
+  palette. The current [Wasm wrapper](https://github.com/CrispStrobe/chips/blob/bw-web/web/bw-chips.c)
+  calls fixed CPC/C64 machine executors; expose chip ticks and connect them
+  through the board's resolved nets to qualify editable machines.
+- [C64 open ROM manifest](../overlay/scratch-gui/static/c64-open/manifest.json)
+  records MIT replacement BASIC/KERNAL, BSD-2 Spleen letters and authored
+  graphics replacing an upstream LGPL character font. The
+  [CPC open ROM manifest](../overlay/scratch-gui/static/cpc-open/manifest.json)
+  records BSD-3 replacement lower/extension ROMs and zlib/BSD BASIC variants.
+  Both require binary provenance and a permissive build route. Current CPC
+  firmware and CrispBASIC CPC builds use SDCC tools; the existing Spectrum
+  C ROM route also uses SDCC. Its assembler/linker/compiler are GPL and its
+  runtime has distinct terms ([SDCC component licenses](https://sdcc.sourceforge.net/)).
+  The strict toolchain must avoid those tools/runtimes; this does not change
+  the licensing of independent output or other build profiles.
+- Spectrum OpenSE BASIC 3.2.1 is [GPL-2.0-or-later or CC-BY-SA-3.0](https://metadata.ftp-master.debian.org/changelogs/main/o/opense-basic/opense-basic_3.2.1-1_copyright).
+  Exclude it and its optional loader/fetch route from the strict profile.
+  Use the existing original reset-ROM assembler route first.
+- NES needs no vendor boot ROM for an original NROM cartridge. Reuse the
+  [zlib 6502 pin model](https://github.com/CrispStrobe/chips/blob/bw-web/chips/m6502.h)
+  with decimal arithmetic disabled, and qualify original 2A03/2C02
+  components. TetaNES remains an evaluation candidate; its
+  [GPL frontend shader](https://github.com/lukexor/tetanes/blob/main/tetanes/shaders/crt-easymode.wgsl),
+  embedded game database, generated palette and test ROMs must be excluded,
+  independently replaced or cleared as applicable. A whole-machine core
+  also needs a genuine external-bus adapter. Exclude the frontend.
+- [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/LICENSE) has an
+  Expat-licensed core (exceptions for iOS and HexFiend directories) and is
+  a DMG/CGB evaluation candidate. Audit embedded assets, tables, boot files,
+  build tools, and required components. Avoid copying Nintendo logo data
+  from its boot headers or games. Supply an original boot or a clearly
+  labeled documented post-boot state plus an original logo-free cartridge.
+  Stock DMG boot checks the logo and header; do not claim stock-console
+  startup compatibility for the logo-free profile.
+- The previous NES/Amiga plan permits evaluation of MPL vAmiga Core. Exclude
+  that core from the strict profile unless a separately verified permissive
+  grant or independently authored alternative covers the selected code.
+  Reuse qualified permissive 68000 work (e.g. evaluate Moira or Musashi);
+  implement/qualify chipset behavior and original bare boot separately.
+
+| Task | Scope and dependencies | Definition of done |
+|---|---|---|
+| RB-LIC-01 · RB-P0 | Inventory and enforce the profile allowlist across direct/transitive runtime and build dependencies, test inputs, generated firmware/HDL, artwork, fonts, media, docs/examples and package assets. | Machine-readable SPDX inventory maps every required artifact to exact source/revision, grant, retained notices, generator/tool versions and hashes. CI compares resolved locks and actual shipped and used inputs; denied, unknown, missing and changed provenance fixtures fail. No network ROM or asset fetch at runtime; offline first boot passes with an empty cache. Record the scope and limits of the audit for every offered distribution and toolchain. |
+| RB-LIC-02 · RB-P0 | In coordination with RB-PART-01, RB-UI-01 and RB-ENG-01 resolve current MPL part/editor packages and every other incompatible or unknown dependency required by the integrated profile. | Per-file rights/contributor evidence and an explicit authorized permissive grant for all required code exist, or independently implemented permissive equivalents are installed; excluded code is absent from the profile's import graph, source/runtime payload and required build/test path. Verify clean build from pinned inputs and original-only tests. Do not relabel an existing license or imply the integrated stack already qualifies. |
+| RB-LIC-03 · RB-P0–P2 | Qualify C64 and CPC chip dependencies and C64 firmware via RB-LIC-01/02; coordinate any chips changes upstream. | Compare independently derived palette against own tolerances, verify SID and all borrowed algorithm grants or replacements, retain notices, build original ROMs and reproduce declared artifact hashes. Audit fonts/graphics separately; no vendor ROM, old LGPL chargen or uncleared fixtures in the strict path. |
+| RB-LIC-04 · RB-P0–P2 | Provide permissive Z80/6502 boot and build tools for Spectrum/CPC and related machines. Begin with the existing MIT assemblers. Extend qualified assembler/linker dialect support or choose a qualified permissive compiler path as needed. | Original padded ROMs with verified entry addresses/vectors, generated bytes and rebuild hashes run in their profiles. Port CPC lower/slot 7 and selected BASIC firmware to an audited permissive build route before bundling them. No OpenSE, SDCC tools or unapproved linked runtime bytes, fonts or tapes enter required build/test/run paths. |
+| RB-LIC-05 · RB-P3–P4 | Qualify console chip adapters, cartridge programs, graphics, palette and audio fixture generation; audit TetaNES/SameBoy at a pin before using any part. | NES starts an original NROM and DMG starts a logo-free original program under the stated startup contract. No uncleared embedded database, palette, boot header, copied game, trademark art or test ROM reaches the profile. Log exact admitted code and its dependency closure. If candidate code fails review, leave the feature open or use independently written code. |
+| RB-LIC-06 · RB-P5 | Qualify Apple II and Amiga replacements, advanced/mapper support and any selected FPGA core, synthesis, constraints and firmware independently. | Publish a separate provenance record for each admitted profile and build chain; deny an MPL/GPL core, vendor BIOS/Kickstart, original commercial media, missing-license HDL or unknown assets. Rebuild and run original bare programs; scope any hardware or generated artifact claims to verified rights and tested outputs. |
+
+### Shared app and curriculum tasks
+
+The first tier is a preassembled editable machine. The second exposes
+CPU, video, audio, memory and I/O as reconnectable modules. The third uses
+individually modeled ICs, decoders, clock generators and inspectable buses.
+Each example declares its supported tier and timing fidelity; a module is
+an abstraction when its internal pins are not modeled. Capture signal traces from the actual wired execution path.
+
+| Task | Scope and dependencies | Definition of done |
+|---|---|---|
+| RB-APP-01 · RB-P0 | With RB-ENG-01–03, RB-PART-01–02 and RB-UI-01–02, register a versioned machine/circuit/ROM profile, clock and observable pin/net contract. Share BASE-01–06; use existing Code and Circuit route state. | The host selects the engine using the drawn project, shows a decoded map and provenance/fidelity, invalidates a run on relevant edits, and retains independent clocks and deterministic reset. Compare reference and batched/accelerated execution at declared device-event boundaries. Report unsupported wirings, contention and timing limitations; never fall back silently to the fixed machine. |
+| RB-APP-02 · RB-P1–P5 | Publish the three construction tiers incrementally per qualified machine with supplier kits, EN/DE guides and accessible original software; follow existing gallery source and synchronization workflow. | Every advertised tier has a saved circuit, pinout connections, source/ROM hashes, meaningful positive and broken-wire checks, repair instructions, trace probes and stated machine limitations. Beginners can run and repair, intermediate users can swap a module, advanced users can change a decoder or wire and see the expected behavior. Reload and export/import retain topology and independently stored firmware. |
+| RB-APP-03 · RB-P1–P5 | Connect Code to the exact board/profile, first with original assembly and deterministic ROM/cartridge builders. Expand BASIC/C and other compiler lanes through their existing target/SDK roadmaps after ABI, reset and bus contracts pass and license closure is verified. | Editing source changes the generated artifact and outcome on the same board. The debugger opens registers, memory, breakpoints, source mapping and bus traces at supported boundaries without changing guest state. Reject wrong mapper, CPU, size, vector/map or profile before reset; preserve existing fixed-machine and Eater routes. |
+| RB-APP-04 · RB-P1–P5 | Run original-only gallery qualification and the per-machine checks below after applicable license/engine/parts/UI tasks, including RB-UI-12; coordinate browser, native and optional acceleration. | Record exact installed revisions and both locks, full circuit/ROM/profile hashes, bounded run and trace evidence for reset, pause/step, Stop, input, edit/fault/repair, save/reopen, offline launch and timing. For reference and accelerated modes compare ordered events and output; publish performance/Stop latency and any fidelity differences. Skipped checks leave that variant open. |
+| RB-APP-05 · RB-P5 | Optional real build/FPGA path after RB-PART-16 and FPGA-03–05. Separate historical physical packages and electrically valid module/breakout representations, including SoCs and bespoke ICs. | Each claimed hardware design has verified electrical constraints, pinout/power and clocks, BOM with appropriate parts, expansion/connector direction, permitted HDL/tool/firmware provenance and repeatable on-hardware trace. Flag unsupported abstractions as simulation-only. Desktop/browser simulation receipts do not certify a solderless physical design or FPGA implementation. |
+
+### Machine-specific tasks
+
+The table gives the initial bounded acceptance for each machine, in
+addition to RB-APP-01–04, the applicable RB-LIC gates and the general release
+checks below. Each row remains open until the supplier tasks needed for the
+advertised fidelity and integrated app evidence are complete. Preserve
+distinct timing profiles, regions and original media formats; broader
+software compatibility is an additional milestone.
+
+| Task | Scope and supplier dependencies | Definition of done |
+|---|---|---|
+| RB-MACH-01 · RB-P1 · ZX Spectrum 48K | RB-ENG-03/04, RB-PART-03, RB-UI-03. Reuse the existing [ULA](https://github.com/CrispStrobe/bw-board/blob/master/src/zx-ula.js), Z80 and standalone 16 KiB reset ROM loader. Wire shared screen RAM, ROM, ULA decode, matrix, beeper and interrupt. Full 16-bit I/O selection is needed for A8–A15 keyboard rows; the current extractor's low-port sweep alone is insufficient. | Own ROM from reset fills bitmap/attributes at $4000/$5800, changes border, sounds a tone, reads all eight keyboard half-rows and updates on frame IRQ. Rewire one keyboard address line and measure changed keys; cut ULA selection or IRQ and observe changed behavior. Compare ULA timing/contention against a documented reference. No stock or OpenSE ROM. |
+| RB-MACH-02 · RB-P1 · MSX1-style | RB-ENG-05, RB-PART-04, RB-UI-04 after Z80-04. Wire Z80, TMS9918A, AY-3-8910, i8255, primary slot selection, memory, keyboard and cartridge. Original monitor, no MSX BIOS. | Source builds to a bootable image, draws an original tile, plays a note, scans keys and reads data from alternate slots. Change a slot select or VDP port wire and verify the corresponding memory/pixel/interrupt effect. Declare limits of MSX software compatibility. |
+| RB-MACH-03 · RB-P1 · Sega SG-1000 | RB-ENG-06, RB-PART-05, RB-UI-04. Reuse Z80/TMS9918A adapter, add SN76489, controller, RAM and ROM cartridge. | Original cartridge from reset draws a movable tile/sprite, reads input, writes PSG and services VDP IRQ. Disconnect controller or sound select and observe the expected effect without breaking unrelated video. No commercial cartridge or BIOS. |
+| RB-MACH-04 · RB-P2 · Amstrad CPC 464 | RB-ENG-07, RB-PART-06, RB-UI-05. Expose Z80, MC6845, AM40010 gate array, 8255, AY, RAM, keyboard, cassette and ROM decode using verified per-chip ticks. Start with an original diagnostic ROM, add permissively rebuilt firmware after RB-LIC-04. | From reset, validate programmed CRTC display mode/timing, gate-array palette, AY tone, PPI keyboard path and cassette loopback using original data. Changing CRTC address/control or cutting PPI–AY wiring changes the tested display/keyboard behavior respectively. No hidden fixed-machine map. |
+| RB-MACH-05 · RB-P2 · CPC 6128 | Extend RB-MACH-04, add 128 KiB banking, upper ROM selection, uPD765 and original disk fixture. Track firmware/extension ROM slot 7 and host-backed file I/O separately. | Independent banks retain different values at the same window, selected upper ROM reads are correct, and a boot/read/write test on an original disk image passes via the declared controller route. A disconnected bank select or floppy signal breaks that observation. Host filesystem shortcuts are visibly distinct from wired disk execution. |
+| RB-MACH-06 · RB-P2 · Commodore 64 | RB-ENG-08, RB-PART-07, RB-UI-06, RB-LIC-03. Reuse 6510, VIC-II, SID and two CIAs from the qualified chips subset; expose 6510 port, PLA/banking, raster, BA/AEC and keyboard/joystick/IRQ. Start own original program, then admit open BASIC/KERNAL/chargen. | Boot original code and, after qualification, replacement BASIC prompt printing 42. Write RAM and ROM overlays at expected banks, show the raster, sample a SID tone and CIA keyboard/interrupt. Removing SID chip select silences output while video continues; change a banking or VIC bus ownership signal and capture its effect/fault. No vendor firmware/font. |
+| RB-MACH-07 · RB-P2 · VIC-20 | RB-ENG-09, RB-PART-08, RB-UI-06. Reuse NMOS 6502 and VIA, add VIC-I, two 6522s, color RAM and decoded memory/expansion. Original monitor/ROM. | Original program displays text/tile and tone, scans input and verifies VIA timer IRQ. Rewire an expansion address or VIA IRQ and observe the changed map/service. Validate VIC-I-specific timing and pin map without assuming C64 VIC-II equivalence. |
+| RB-MACH-08 · RB-P3 · NES / Famicom NROM | RB-ENG-10, RB-PART-09, RB-UI-07, RB-LIC-05. Coordinate NES-01–04 with the compiler lane. Model 2A03 CPU/APU/DMA (binary-only decimal behavior), 2C02 PPU, CPU RAM, CIRAM, controller and cartridge PRG/CHR buses. First NTSC profile, PAL separately. | Own 16/32 KiB PRG and 8 KiB CHR image boots using mapper 0 in Circuit. Original tiles and sprites, controller shifting, vblank NMI, DMA and an APU tone pass. Rewire CIRAM A10 between PPU A10 and A11 to change nametable mirroring; disconnect NMI and show frame counter service stops while scanout continues. Verify traces and actual image format, no BIOS/lockout code or commercial ROM required. |
+| RB-MACH-09 · RB-P3 · Atari 2600 | RB-ENG-11, RB-PART-10, RB-UI-08. 6507, RIOT, TIA, joystick and simple unbanked cartridge. Original beam-timed kernel. | Own ROM produces repeatable scanlines, original moving sprite/playfield, tone, joystick and RIOT timer observations with declared NTSC timing. Change a TIA selection or joystick wire; expected timing/input changes and trace identifies why. PAL and more cartridge types need separate tests. |
+| RB-MACH-10 · RB-P3 · Sega Master System | RB-ENG-12, RB-PART-11, RB-UI-08 after RB-MACH-03. Qualify enhanced VDP, PSG, cartridge banking, control input and interrupt timing using original program and no vendor boot. | Own banked cartridge verifies mode-4 tiles/sprites, bank selection, sound and input; cut mapper select and identify the incorrect bank while other accepted operations retain their results. Record profile region, video mode and unsupported hardware. |
+| RB-MACH-11 · RB-P4 · Game Boy DMG | RB-ENG-13, RB-PART-12, RB-UI-09, RB-LIC-05. SM83, PPU and APU integrated SoC module with external 8 KiB WRAM, 8 KiB VRAM, 32 KiB ROM-only cartridge, LCD, audio, buttons and serial pins. Separate internal teaching parts must be labeled as such. Start with original boot or documented post-boot state. | Own logo-free cartridge executes, renders original tiles/sprites, samples input and audio, tests timers and PPU/DMA memory restrictions under the chosen clock. Pull cartridge ROM or RAM select and observe failed load or changed access. Save/reopen repeats the exact startup; debug boundaries and LCD abstraction documented. No claim of stock BIOS startup. |
+| RB-MACH-12 · RB-P4 · Two linked DMGs | RB-ENG-14, RB-PART-12, RB-UI-10, BASE-04 after RB-MACH-11. Model bidirectional serial data and clock signals with independent state; local offline simulation. | Two original ROMs exchange known bytes/acknowledgments in both directions. Check clock ownership, disconnected data/clock, mismatched start/reset and replay at three scheduler slice sizes. Inspect both circuit traces and no cross-instance state leakage. |
+| RB-MACH-13 · RB-P4 · Game Boy Color | RB-ENG-15, RB-PART-13, RB-UI-10 after RB-MACH-11/12. CGB-specific WRAM/VRAM banking, palettes, speed switch, DMA and supported compatibility modes. | Original CGB ROM demonstrates different bank contents, color tiles, speed-dependent timer/DMA timing and serial link. A stuck bank-select path or omitted module changes the claimed state/fails with a diagnosis. Keep DMG receipts and label additional compatibility limits. |
+| RB-MACH-14 · RB-P5 · ZX Spectrum 128K | Extend RB-MACH-01 and RB-PART-03 with separate follow-on engine and editor slices beyond the 48K RB-ENG-04/RB-UI-03 acceptance; use existing functional paging/AY as qualified references. | Original reset program selects independent memory and display pages and produces AY sound; verify paging latch lock/reset, full port decode and meaningful altered-latch/PSG wiring case. No vendor/OpenSE BASIC; 48K regressions pass. |
+| RB-MACH-15 · RB-P5 · Apple II-style | RB-ENG-16, RB-PART-14, RB-UI-11. NMOS 6502, original monitor, soft switches, RAM/ROM, keyboard, video logic, speaker and bounded expansion slot. | Own code deposits/runs bytes, shows original text/graphics and a speaker transition, scans keys and reads one slot device; alter a soft-switch selection or slot decode and observe changed video/access. No proprietary monitor, font or disk image. |
+| RB-MACH-16 · RB-P5 · Cartridge expansion | RB-ENG-17, RB-PART-09/11–13, RB-UI-11 following baseline machines. Add NES UxROM/CNROM then MMC1 and later timing-sensitive mapper variants; DMG/CGB MBC1 then later bank/RTC variants; qualify each format and mapper separately. | Original small cartridges test bank selection/aliasing, bus conflicts or IRQ/save/RTC only where the hardware supports them, and relaunch with reproducible persistence. Removing a bank wire changes the mapped contents. Reject unknown mappers; no bundled game database or ROMs. |
+| RB-MACH-17 · RB-P5 · Amiga 500 OCS | RB-ENG-18, RB-PART-15, RB-UI-11, RB-LIC-06. Extend CPU-01/02 and AMIGA-01–08. Model base 68000, Agnus/Denise/Paula, CIA, clock, shared Chip RAM and DMA using qualified permissive code; start with original bare firmware. | Original bare program draws bitplanes, schedules Copper events, performs bounded blit/audio DMA and reads input/interrupt. Editing DMA ownership/control or CIA wiring demonstrably changes a trace/output. Observe reset vectors and bus arbitration. Original Kickstart/AmigaOS and commercial software excluded; fuller compatibility requires separate permitted firmware and tests. |
+
 ## Release checks
 
 1. Record each new example ID, owner, required supplier revisions and supported
