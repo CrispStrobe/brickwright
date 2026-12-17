@@ -104,8 +104,8 @@
     },
     {
       "path": "native-gallery.json",
-      "bytes": 1083492,
-      "sha256": "d665c0a52084c401ff1e7abe45d920b7f824398b9c10ac1482ef7fbbfaca178f"
+      "bytes": 1087032,
+      "sha256": "1b1b79cd0162483958c1c2acd7b82f2042bd63f54c3f9e27e84505feb8b72541"
     },
     {
       "path": "provider.json",
@@ -152,7 +152,7 @@
       "toolchain": "Emscripten 3.1.64"
     },
     "bwBoard": {
-      "revision": "9398cf3aa4af4fc17f5431580542d5a63cef3171"
+      "revision": "af6f28ca1a0e6600ca140e6e19ab2d6d4a09ab9b"
     }
   }
 }

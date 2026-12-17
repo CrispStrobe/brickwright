@@ -3287,6 +3287,101 @@
       ],
       "build": "crisplogo-a99d452-atmega328p"
     },
+    "crisplib-avr-max7219-chain/ack-basic.hex": {
+      "bytes": 57600,
+      "sha256": "2d6f63ec9e6ac0c89d4003e72bc05d86e7b7e871f3fcb51918f37775f57c059c",
+      "consumer": "ACK EM BASIC",
+      "routes": [
+        {
+          "example": "crisplib-avr-max7219-chain-ack-basic",
+          "board": "arduino-uno",
+          "circuit": "crisplib-avr-max7219-chain/uno.json",
+          "firmwareChip": "atmega328p"
+        },
+        {
+          "example": "crisplib-avr-max7219-chain-ack-basic",
+          "board": "arduino-nano",
+          "circuit": "crisplib-avr-max7219-chain/nano.json",
+          "firmwareChip": "atmega328p"
+        }
+      ]
+    },
+    "crisplib-avr-max7219-chain/cowgol.hex": {
+      "bytes": 15556,
+      "sha256": "bc9af703b24c083a6a9e78b100ec70b3ea83fa1c751b345289bc8e2d68c3df8d",
+      "consumer": "Cowgol",
+      "routes": [
+        {
+          "example": "crisplib-avr-max7219-chain-cowgol",
+          "board": "arduino-uno",
+          "circuit": "crisplib-avr-max7219-chain/uno.json",
+          "firmwareChip": "atmega328p"
+        },
+        {
+          "example": "crisplib-avr-max7219-chain-cowgol",
+          "board": "arduino-nano",
+          "circuit": "crisplib-avr-max7219-chain/nano.json",
+          "firmwareChip": "atmega328p"
+        }
+      ]
+    },
+    "crisplib-avr-max7219-chain/crispbasic.hex": {
+      "bytes": 14920,
+      "sha256": "710e289f515d428565303a5e5a806150a6c5767bc0958c5bcc737f77db0cc95b",
+      "consumer": "CrispBASIC",
+      "routes": [
+        {
+          "example": "crisplib-avr-max7219-chain-crispbasic",
+          "board": "arduino-uno",
+          "circuit": "crisplib-avr-max7219-chain/uno.json",
+          "firmwareChip": "atmega328p"
+        },
+        {
+          "example": "crisplib-avr-max7219-chain-crispbasic",
+          "board": "arduino-nano",
+          "circuit": "crisplib-avr-max7219-chain/nano.json",
+          "firmwareChip": "atmega328p"
+        }
+      ]
+    },
+    "crisplib-avr-max7219-chain/logo.hex": {
+      "bytes": 47232,
+      "sha256": "fb4ccf42cf8d9495f70a5311b9ac5e0489ddb14e86714a189fd145ad1cc175ff",
+      "consumer": "CrispLogo",
+      "routes": [
+        {
+          "example": "crisplib-avr-max7219-chain-logo",
+          "board": "arduino-uno",
+          "circuit": "crisplib-avr-max7219-chain/uno.json",
+          "firmwareChip": "atmega328p"
+        },
+        {
+          "example": "crisplib-avr-max7219-chain-logo",
+          "board": "arduino-nano",
+          "circuit": "crisplib-avr-max7219-chain/nano.json",
+          "firmwareChip": "atmega328p"
+        }
+      ]
+    },
+    "crisplib-avr-max7219-chain/pascal.hex": {
+      "bytes": 47708,
+      "sha256": "08341fee17371d7102ac14229589e8a980611e2ef81d63f3141d1d0a6d342f54",
+      "consumer": "ACK Pascal",
+      "routes": [
+        {
+          "example": "crisplib-avr-max7219-chain-pascal",
+          "board": "arduino-uno",
+          "circuit": "crisplib-avr-max7219-chain/uno.json",
+          "firmwareChip": "atmega328p"
+        },
+        {
+          "example": "crisplib-avr-max7219-chain-pascal",
+          "board": "arduino-nano",
+          "circuit": "crisplib-avr-max7219-chain/nano.json",
+          "firmwareChip": "atmega328p"
+        }
+      ]
+    },
     "crisplib-avr-max7219/ack-basic.hex": {
       "bytes": 69020,
       "sha256": "3fc59a7d4e7c6bcd18b0fa44aaf3c066a548cefb78ed4d05a66928a12404fb3d",
@@ -30859,6 +30954,14 @@
     "crisplib-avr-lcd20/uno.json": {
       "bytes": 7887,
       "sha256": "aef15e0c8971ccf0480a8b6c378fd4c135ba1df52fef3cb46a54afb84db2bb1d"
+    },
+    "crisplib-avr-max7219-chain/nano.json": {
+      "bytes": 3923,
+      "sha256": "8f60aeeaedf87914d2bce4256e130d55a298c229d0c212ba3f16ead4fe0a7257"
+    },
+    "crisplib-avr-max7219-chain/uno.json": {
+      "bytes": 3922,
+      "sha256": "fbd172820c5c0f03fa362e029281bf24f8b936c6231ffca361ebdf69780ecb8c"
     },
     "crisplib-avr-max7219/nano.json": {
       "bytes": 2735,

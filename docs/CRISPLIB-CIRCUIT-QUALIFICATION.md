@@ -4496,3 +4496,41 @@ This completes the build inventory for the five native CrispLib
 consumers. Each language has 414 images and 470 wired gallery routes
 across the ten profiled boards and machines. The inventory records
 the actual compiler and SDK used for every image.
+
+## Two MAX7219 matrices on Uno and Nano
+
+[PR #2814](https://github.com/CrispStrobe/brickwright/pull/2814) landed
+on the [December app integration branch](https://github.com/CrispStrobe/brickwright/commit/bd179937db37bd4d82ec5380d4ff559ab5bfdd1e).
+The Circuit qualification branch carries the five original prebuilt
+HEX images and both authored schematics from `eefb4a0b2`. It uses
+bw-board `af6f28ca1` for the cascade timing and bw-circuit-ui
+`38a6d81e3` for the gallery. The board pin had [passing upstream
+qualification](https://github.com/CrispStrobe/bw-board/actions/runs/49651546652)
+before adoption.
+
+Open **Circuit → Examples** and search for **Two MAX7219 matrices**.
+Choose **Arduino Uno** or **Arduino Nano**, then choose ACK EM BASIC,
+CrispBASIC, CrispLogo, Cowgol, or ACK Pascal. In Sim mode, the first
+panel shows one pixel in its last row at intensity 4. The second panel
+shows two pixels in its first row and one in its last row at intensity 2.
+
+D11 feeds DIN on the first chip. Connect that chip's DOUT to the second
+chip's DIN. Both chips receive D13 on CLK and D10 on LOAD. The MAX7219
+shifts DOUT on CLK's falling edge so the next chip can sample it on the
+rising edge. Both chips latch their register words on LOAD's rising edge.
+[MAX7219 datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/MAX7219-MAX7221.pdf)
+
+The gallery replay passed all ten board and language routes. Ten more
+runs with DOUT disconnected verified that the first panel retained its
+output while the second stayed in shutdown. The 24 UART reports
+matched in both wiring states. Artwork regeneration found the five
+thumbnail entries current. Testing used wired simulation.
+
+```sh
+node scripts/verify-crisplib-avr-max7219-chain.mjs
+```
+
+The [native inventory](../overlay/scratch-gui/static/ack-circuit/native-gallery.json)
+records the five HEX hashes and their ten routes. Editable language
+sources and compiler build recipes for these five prebuilt images
+remain a separate roadmap task.

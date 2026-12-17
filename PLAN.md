@@ -188,8 +188,10 @@ Rules for this file (read before editing):
   *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#ack-em-basic-and-ack-pascal-rebuilds-for-pico-2-rp2350).
 - [x] Rebuild 92 ACK EM BASIC and ACK Pascal gallery images for STC89C52RC. All 94 wired routes passed, including Stop and I²C recovery. The records cover the Intel HEX load map, flash and RAM limits, compiler revisions, and image hashes.
   *Evidence:* [Build records and simulator replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#ack-em-basic-and-ack-pascal-rebuilds-for-stc89c52rc).
-- Integrate the two-panel MAX7219 Uno/Nano gallery card from [PR #2814](https://github.com/CrispStrobe/brickwright/pull/2814). The PR records ten passing wired routes and the expected contents on both displays.
-  *Done when:* the gallery card and required bw-board revision land in the integration branch.
+- [x] Integrate the two-panel MAX7219 Uno/Nano gallery card and its matching board pin. The ten wired routes and ten disconnected-DOUT cases passed.
+  *Evidence:* [Integration PR](https://github.com/CrispStrobe/brickwright/pull/2814) · [Qualification](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#two-max7219-matrices-on-uno-and-nano).
+- Add editable Code examples for the two-panel MAX7219 Uno/Nano card.
+  *Done when:* all five sources and build recipes are published, each generated HEX has a compiler and SDK build record, and both Circuit and Code load the correct wiring and run all ten wired routes.
 - Finish hosted gallery qualification: ESP32-S3 flash and S040 replays with provenance manifest; rerun the LLVM navigation job (run 49083618738 failed).
   *Done when:* both replays pass with recorded hashes and the job succeeds.
 - Qualify the next CrispLib driver batch (environmental sensor, buffered SSD1306, timed actuator) in five languages; make the three skipped STC cases run.

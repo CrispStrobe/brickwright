@@ -13804,6 +13804,136 @@
     }
   },
   {
+    "id": "crisplib-avr-max7219-chain-ack-basic",
+    "title": {
+      "en": "CrispLib AVR Two MAX7219 matrices · ACK EM BASIC",
+      "de": "CrispLib AVR Zwei MAX7219-Matrizen · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-max7219-chain/uno.json",
+      "rom": "crisplib-avr-max7219-chain/ack-basic.hex",
+      "intro": "crisplib-avr-max7219-chain/intro.md",
+      "introDE": "crisplib-avr-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-max7219-chain/uno.json",
+      "arduino-nano": "crisplib-avr-max7219-chain/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-max7219-chain-cowgol",
+    "title": {
+      "en": "CrispLib AVR Two MAX7219 matrices · Cowgol",
+      "de": "CrispLib AVR Zwei MAX7219-Matrizen · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-max7219-chain/uno.json",
+      "rom": "crisplib-avr-max7219-chain/cowgol.hex",
+      "intro": "crisplib-avr-max7219-chain/intro.md",
+      "introDE": "crisplib-avr-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-max7219-chain/uno.json",
+      "arduino-nano": "crisplib-avr-max7219-chain/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-max7219-chain-crispbasic",
+    "title": {
+      "en": "CrispLib AVR Two MAX7219 matrices · CrispBASIC",
+      "de": "CrispLib AVR Zwei MAX7219-Matrizen · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-max7219-chain/uno.json",
+      "rom": "crisplib-avr-max7219-chain/crispbasic.hex",
+      "intro": "crisplib-avr-max7219-chain/intro.md",
+      "introDE": "crisplib-avr-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-max7219-chain/uno.json",
+      "arduino-nano": "crisplib-avr-max7219-chain/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-max7219-chain-logo",
+    "title": {
+      "en": "CrispLib AVR Two MAX7219 matrices · CrispLogo",
+      "de": "CrispLib AVR Zwei MAX7219-Matrizen · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-max7219-chain/uno.json",
+      "rom": "crisplib-avr-max7219-chain/logo.hex",
+      "intro": "crisplib-avr-max7219-chain/intro.md",
+      "introDE": "crisplib-avr-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-max7219-chain/uno.json",
+      "arduino-nano": "crisplib-avr-max7219-chain/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-max7219-chain-pascal",
+    "title": {
+      "en": "CrispLib AVR Two MAX7219 matrices · ACK Pascal",
+      "de": "CrispLib AVR Zwei MAX7219-Matrizen · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "files": {
+      "circuit": "crisplib-avr-max7219-chain/uno.json",
+      "rom": "crisplib-avr-max7219-chain/pascal.hex",
+      "intro": "crisplib-avr-max7219-chain/intro.md",
+      "introDE": "crisplib-avr-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-max7219-chain/uno.json",
+      "arduino-nano": "crisplib-avr-max7219-chain/nano.json"
+    }
+  },
+  {
     "id": "crisplib-avr-max7219-ack-basic",
     "title": {
       "en": "CrispLib AVR MAX7219 LED matrix · ACK EM BASIC",
