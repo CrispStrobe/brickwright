@@ -1,6 +1,7 @@
 import {isDrawingOnlyExample} from '../../overlay/scratch-gui/src/lib/example-bench.js';
 import {exampleControllerNames, installControllerLayout, retireExampleController} from '../../overlay/scratch-gui/src/lib/controller-inputs.js';
 import {diagnosticErrorFields, recordDiagnostic} from '../../overlay/scratch-gui/src/lib/bw-diagnostic-log.js';
+import {ROBOT_LAB_EVENTS} from '../../overlay/scratch-gui/src/lib/robot-lab-events.js';
 // SPDX-License-Identifier: BSD-3-Clause
 // Source-method fixtures use the production document implementation and the
 // importer's actual adapter methods. Only their external VM/transport edges
@@ -142,7 +143,7 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
     const classifyConversionWarnings = classifier < 0 ? undefined : new Function(`return ${
         source.slice(source.indexOf('warnings =>', classifier), source.indexOf('\n};\n', classifier) + 2)};`)();
     const environment = {LLVM_PROFILES, llvmProfile, llvmSignatureAvailable, llvmNavigationAvailable, DEFAULT_LLVM_PROFILE, llvmPackRecord,
-        ...documentApi, CodeProblemsSession, captureCodeProblemContext, sameCodeProblemContext,
+        ...documentApi, CodeProblemsSession, captureCodeProblemContext, sameCodeProblemContext, ROBOT_LAB_EVENTS,
         NO_CODE_PROBLEMS: Object.freeze([]),
         isDrawingOnlyExample, exampleControllerNames, installControllerLayout, retireExampleController, LANG_LABEL: codeDocumentLabels, basicProfileFor, basicProfilesFor,
         basicProfileChoices, basicProfileAvailable, compiledBoardBasicCanRun, ACK_BASIC_PROFILE,

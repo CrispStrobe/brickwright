@@ -1118,7 +1118,7 @@ test('All machines cannot open a refused authored variant as a Stage program', a
 });
 
 for (const outcome of ['success', 'failure', 'cancelled', 'missing loader']) {
-    test(`the Code picker ${outcome === 'success' ? 'opens Robot Lab after its receipt' : `stays put on Robot Lab ${outcome}`}`, async () => {
+    test(`the Code picker ${outcome === 'success' ? 'keeps the Code tab and docks Robots after selecting the example' : `stays put on Robot Lab ${outcome}`}`, async () => {
         const {editor, window} = fixture();
         editor.state.codeExampleLibrary = codeExampleLibrary;
         editor.state.libraryTarget = 'z80';
@@ -1138,6 +1138,7 @@ for (const outcome of ['success', 'failure', 'cancelled', 'missing loader']) {
             id: 'driving-base.ldr', origin: 'robots', language: 'pseudocode', machine: 'spike'
         }, 'spike', undefined, true);
         const detail = await requested.promise;
+        assert.equal(detail.dock, 'robots');
         assert.equal(navigations, 0);
         assert.equal(editor.state.buffers, previous);
         if (outcome === 'missing loader') {
@@ -1160,7 +1161,8 @@ for (const outcome of ['success', 'failure', 'cancelled', 'missing loader']) {
             detail.onResult({ok: true});
             assert.equal(await loading, true);
         }
-        assert.equal(navigations, outcome === 'success' ? 1 : 0);
+        assert.equal(navigations, 0);
+        assert.equal(editor._robotLabCodeExample?.id, outcome === 'success' ? 'driving-base.ldr' : undefined);
         if (outcome !== 'success') assert.equal(editor.state.buffers, previous);
     });
 }
