@@ -1631,12 +1631,22 @@ const SUPPORTED = {
 };
 
 // ── CodeMirror 6 editor (lazy-loaded) ──────────────────────────────
-// The CM chunk (~600 KB) loads when this tab is first SHOWN — not when it
-// mounts. gui.jsx force-renders every TabPanel, so this component mounts on
-// every first paint; `isVisible` (the tab is selected) is what gates the
-// editor and the example sources. Until then the FallbackEditor textarea
-// stands in, so the tab's DOM exists for anything that looks for it.
+// The CM chunk (~600 KB with its shared core) loads when this tab is first
+// SHOWN — not when it mounts. gui.jsx force-renders every TabPanel, so this
+// component mounts on every first paint; `isVisible` (the tab is selected) is
+// what gates the editor and the example sources. Until then the FallbackEditor
+// textarea stands in, so the tab's DOM exists for anything that looks for it.
 // Blocks-only users never download either chunk.
+//
+// Even when shown, CodeMirror is an upgrade of the first paint, not part of it.
+// Measured on Linux (P21, 2026-12-15): requesting it together with the importer
+// put its evaluation (~35 ms) ahead of the importer's and its mount (~30 ms)
+// right behind the first commit, so the editable textarea appeared ~35 ms later
+// and the main thread stayed busy through the frames after it. The textarea is
+// therefore committed and painted first; CodeMirror is requested once the tab
+// has painted and settled (scheduleCodeEditor). The buffer lives in state, so
+// the swap keeps the text.
+const CODE_EDITOR_SETTLE_MS = 250;
 const CMEditor = React.lazy(() =>
     import(/* webpackChunkName: "bw-codemirror" */ '../../lib/codemirror-editor.jsx')
 );
@@ -1712,7 +1722,7 @@ class PseudocodeImporter extends React.Component {
         // One buffer per language tab. Editing the active tab clears the others so
         // switching tabs always re-derives them from the latest edit — you can never
         // end up with (say) pseudocode sitting in the Python tab.
-        this.state = {revealed: props.isVisible !== false, lang: 'pseudocode', importedPython: false,
+        this.state = {revealed: props.isVisible !== false, codeEditorReady: false, lang: 'pseudocode', importedPython: false,
             extraLangs: readExtraLangs(), langMenuOpen: false,
             kim1PartId: typeof window !== 'undefined' && window.__bwMachineExtracted?.kind === 'kim1'
                 ? window.__bwMachineExtracted.config.partId : null,
@@ -2553,6 +2563,23 @@ class PseudocodeImporter extends React.Component {
         if (this._revealing) return;
         this._revealing = true;
         if (!this.state.revealed) this.setState({revealed: true});
+        this.scheduleCodeEditor();
+    }
+
+    /**
+     * Mount CodeMirror after the tab has painted with its textarea: one frame
+     * for the paint, a short settle for the work that follows a first commit,
+     * then the next idle period (bounded, so a busy page still gets it).
+     */
+    scheduleCodeEditor () {
+        if (this.state.codeEditorReady || this._codeEditorScheduled) return;
+        this._codeEditorScheduled = true;
+        const mount = () => {
+            if (!this._unmounted) this.setState({codeEditorReady: true});
+        };
+        const whenIdle = () => (typeof window.requestIdleCallback === 'function' ?
+            window.requestIdleCallback(mount, {timeout: 1000}) : mount());
+        requestAnimationFrame(() => setTimeout(whenIdle, CODE_EDITOR_SETTLE_MS));
     }
 
     static getDerivedStateFromProps (props, state) {
@@ -11987,7 +12014,7 @@ class PseudocodeImporter extends React.Component {
                         ) : null}
                     </div>;
                 })() : null}
-                {this.state.revealed ? (
+                {this.state.revealed && this.state.codeEditorReady ? (
                     <React.Suspense fallback={
                         <FallbackEditor
                         value={editorText}
