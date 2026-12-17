@@ -1069,6 +1069,41 @@ node scripts/probes/arcade-linux-aot/verify-action-animations.mjs /tmp/arcade-ac
 
 The audit and replay receipts are at `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-17-arcade-action-animation-qualification/` on the VPS.
 
+### Cycle 112 after mutable runtime images
+
+`image.create` allocates a transparent runtime image with dimensions
+from 0 through 160 pixels. Runtime images support `fill`, clipped
+`fillRect` and `setPixel`, and independent copies through `clone`.
+Use a clone to edit a literal or gallery image. The native palette
+accepts color indices 0 through 15.
+
+Image aliases observe the same edits. Sprites that use an edited image
+refresh their opaque bounds. Frame-boundary collection keeps references
+from globals, suspended scripts, live sprites, backdrops, HUD icons and
+legacy animation frames. A bounded heap reports a source diagnostic if
+allocation within one frame exceeds its capacity.
+
+The MakeCode replays compare 70 frames covering aliasing, independent
+clones, clipping, hitbox updates, suspended local images, legacy frame
+ownership, and a zero-height sprite. A 360-frame replacement run
+allocates 723 images and keeps at most three allocated at once.
+AddressSanitizer and UndefinedBehaviorSanitizer produced the same
+replay and allocation receipts with leak checking disabled.
+
+All 214 probe tests passed. Seven Falling Duck snapshots now pass
+native smoke execution and compile in pinned MakeCode, including the
+variant that creates a zero-height obstacle image. A separate
+106-frame native run of `Alim12586/falling-duck` observes the hidden
+gap sprite at startup and again when the interval fires at 1,500 ms.
+The full corpus is at **315 headless smoke passes out of 1,199**, up
+from 308. All 308 continuing passes retained their sampled RGB hashes.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-mutable-images.mjs /tmp/arcade-mutable-images
+```
+
+The audit and replay receipts are at `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-17-arcade-mutable-image-qualification/` on the VPS.
+
 ### Next Linux Arcade capabilities
 
 - **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
@@ -1101,17 +1136,18 @@ The audit and replay receipts are at `/mnt/storage/brickwright-corpora/native-li
   `sprites.allOfKind`, and ordered `for...of` iteration. Test how lists
   behave when sprites are destroyed or replaced during iteration.
   Compare against PXT and re-audit each original snapshot.
-- **Image allocation and mutation.** Start with
-  `thrashman2015/blocky-boss-battle` and the Falling Duck gap image.
-  First qualify `image.create(2, scene.screenHeight())` and `fill` in
-  the repeating Falling Duck obstacle callback. Define ownership for
-  aliases, sprite and backdrop references, and suspended scripts. The
-  replay must cover visible edits, hitbox updates, and repeated allocation
-  and destruction with bounded memory. Then qualify `clone` and
-  `setPixel` with independent clone storage and out-of-bounds clipping.
-  Re-audit all seven Falling Duck snapshots. Qualify
-  `image.ofBuffer(hex…)` separately against `BioShrimpCoding/duckie`,
-  including malformed constant data.
+- **Constant image buffers.** Use `BioShrimpCoding/duckie` to qualify
+  `image.ofBuffer(hex…)` for a literal Arcade image buffer. Reuse the
+  resource decoder where its format matches pinned PXT. Test the archived
+  header, row padding, palette indices, and transparent pixels. Compare
+  the resulting sprite against PXT and reject malformed lengths and
+  unsupported formats with an authored diagnostic.
+- **Procedure parameter scope.** Use `thrashman2015/blocky-boss-battle`
+  to qualify a parameter that shares its name with a global value.
+  Confirm the emitted procedure reads and writes its parameter while
+  the caller's global retains its own binding. Exercise two calls,
+  mutation inside the procedure, and a reference within a nested block.
+  Re-audit the original snapshot and record the next blocker.
 - **Boolean generation buffers.** Use `jwunderl/arcade-conways` to
   qualify `buffers = [[], []]` and indexed column and row initialization.
   Preserve the aliases created by indexing the two generation buffers,
