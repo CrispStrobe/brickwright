@@ -1007,6 +1007,36 @@ node scripts/probes/arcade-linux-aot/verify-image-procedures.mjs /tmp/arcade-ima
 
 The audit and replay receipts are at `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-17-arcade-image-procedure-qualification/` on the VPS.
 
+### Cycle 112 after nullable Image values
+
+An `Image` binding can start empty, hold a read-only image, and return
+to an empty value. Required Image parameters and image results can
+carry either `null` or `undefined`. Strict comparisons distinguish the
+two values, while loose comparisons and Boolean guards treat both as
+empty. Image selection with `||` evaluates its first operand once.
+Empty backdrops clear the current image. Reading dimensions or pixels
+through an empty reference reports the authored source position.
+
+All 212 probe tests passed. A 26-frame MakeCode replay covers local and
+namespace bindings, strict and loose comparisons, guarded image reads,
+short-circuit fallback, and backdrop replacement and clearing.
+
+All 23 snapshots in the nullable-image cohort passed their previous
+declaration. Seven now reach legacy action animations and 11 reach
+typed image or sprite lists. The focused run included Conway's and
+Inventory for 25 snapshots total.
+
+The full corpus has **308 headless smoke passes out of 1,199**.
+All continuing passes retained their sampled RGB hashes. In 33 other
+snapshots, type validation now reports an unsupported annotation
+before reaching that declaration's initializer.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-nullable-images.mjs /tmp/arcade-nullable-images
+```
+
+The audit and replay receipts are at `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-17-arcade-nullable-image-qualification/` on the VPS.
+
 ### Next Linux Arcade capabilities
 
 - **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
@@ -1032,14 +1062,28 @@ The audit and replay receipts are at `/mnt/storage/brickwright-corpora/native-li
   and ordering of sprite references returned from a procedure, and check
   callbacks that capture those references before supporting timed pickup.
   Re-audit Inventory and record any remaining arithmetic or timer gaps.
-- **Nullable and mutable images.** Start with the `Image = null`
-  declarations in the Falling Duck snapshots and
-  `jwunderl/arcade-github-pages-messages`. Qualify guarded reads and
-  assignment into an empty slot. Then trace the live users of
-  `image.create`, `clone`, `fill`, and `setPixel`. Define ownership
-  for images held by variables and the renderer, and compare aliasing,
-  copying, out-of-bounds writes, and repeated replacement against PXT.
-  Re-audit the affected snapshots after each increment.
+- **Legacy action animations.** Start with the seven Falling Duck
+  snapshots that now reach `animation.createAnimation`. Trace
+  `addAnimationFrame`, `attachAnimation`, and `setAction` in pinned PXT.
+  Determine when the first frame draws and how the scheduler handles
+  repeated actions, switching actions, unmatched actions, and sprite
+  destruction. Qualify those behaviors with a differential replay and
+  re-audit the seven original snapshots.
+- **Image and sprite lists.** Use `League-Microbit/bunny-hop` to qualify
+  an empty `Image[]`, assignment of a literal list, `length`, and
+  indexed selection in a projectile call. Use the seven archived wire
+  projects to qualify an initially empty `Sprite[]`, assignment from
+  `sprites.allOfKind`, and ordered `for...of` iteration. Test how lists
+  behave when sprites are destroyed or replaced during iteration.
+  Compare against PXT and re-audit each original snapshot.
+- **Image allocation and mutation.** Start with
+  `thrashman2015/blocky-boss-battle` and the Falling Duck gap image.
+  Qualify `image.create`, `clone`, `fill`, and `setPixel`. Define
+  ownership for aliases, sprite and backdrop references, and suspended
+  scripts. Compare aliasing, independent clones, clipping, and repeated
+  replacement against PXT. Prove that replacement has bounded memory
+  use. Qualify the constant `image.ofBuffer(hex…)` path separately
+  against `BioShrimpCoding/duckie`, including malformed data.
 - **Boolean generation buffers.** Use `jwunderl/arcade-conways` to
   qualify `buffers = [[], []]` and indexed column and row initialization.
   Preserve the aliases created by indexing the two generation buffers,
