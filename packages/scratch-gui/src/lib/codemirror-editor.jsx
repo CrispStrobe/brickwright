@@ -18,6 +18,7 @@
  * - Auto-indent rule: increase indent after lines ending with a colon
  *   (pseudocode structural pattern).
  */
+import {createPortal} from 'react-dom';
 import React from 'react';
 import PropTypes from 'prop-types';
 
@@ -760,8 +761,9 @@ class CodeMirrorEditor extends React.Component {
             borderRadius: 8,
             overflow: 'hidden'
         };
+        const tools = this.renderLanguageTools();
         return <div style={style} data-testid="bw-codemirror" onPointerDown={() => activateUndoSurface('code')}>
-            {this.renderLanguageTools()}
+            {tools && (this.props.languageToolsHost ? createPortal(tools, this.props.languageToolsHost, 'language-tools') : tools)}
             {/* auto basis, not 0: inside a parent whose height comes from content (the
                 Microtronic and KIM-1 Code panels) a zero basis collapsed the editor to nothing.
                 In a fixed-height pane it still grows to fill and minHeight 0 lets it shrink. */}
@@ -779,6 +781,7 @@ CodeMirrorEditor.propTypes = {
     highlightedLine: PropTypes.number,
     sourceIdentity: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
     languageServiceContext: PropTypes.object,
+    languageToolsHost: PropTypes.object,
     locale: PropTypes.string,
     onCursorChange: PropTypes.func,
     /** Normalized problems belonging to the current source identity. */
