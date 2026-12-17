@@ -507,7 +507,7 @@ const OperandEditor = ({source, snapshot, onApply, t}) => {
 
 const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
     {snapshot, busy, locale, cpuLabel = 'NMOS 6502', machine, source, exampleInput, lessons, checkpoint, localCheckpoint, compilerAvailable,
-        onWorkshop, onResume, onStop, onLine, onBackendChange, starterState, savedStarter, onStarter}, ref
+        onWorkshop, onResume, onStop, onLine, onBackendChange, starterState, savedStarter, onStarter, liveDisplay}, ref
 ) {
     const t = LABELS[/^de/i.test(locale || '') ? 'de' : 'en'];
     const electron = machine === 'electron';
@@ -611,7 +611,7 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
         }
         // Compiled frames also support checkpoints during an ordinary trace.
         // Keep Continue in the debugger unless that run entered the live display.
-        const resumeDisplay = livePause && (!compiled || snapshot.liveDisplay);
+        const resumeDisplay = livePause && (!compiled || liveDisplay);
         if (command === 'live' || (resumeDisplay && command === 'continue')) {
             if (!electron || (paused && !livePause)) return;
             if (!player.current) player.current = createLiveDisplay(setLiveStop);
@@ -773,6 +773,7 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
 
 Basic6502Debugger.propTypes = {
     snapshot: PropTypes.object,
+    liveDisplay: PropTypes.bool,
     busy: PropTypes.bool.isRequired,
     locale: PropTypes.string,
     cpuLabel: PropTypes.string,

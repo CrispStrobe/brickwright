@@ -634,7 +634,7 @@ for (const backend of ['wasm32-wasi', 'wasm32-brickwright']) {
         assert.deepEqual(restored.memory, patched.memory);
         click('continue');
         assert.equal(requests.pop()[0], 'continue');
-        update({snapshot: {...frame, live: true, liveDisplay: true, backend}});
+        update({liveDisplay: true, snapshot: {...frame, live: true, backend}});
         await act(async () => { await ref.current.resume('continue'); });
         const [resume, options] = requests.pop();
         assert.equal(resume, 'live');

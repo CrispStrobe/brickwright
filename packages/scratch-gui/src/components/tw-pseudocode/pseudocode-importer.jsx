@@ -7813,7 +7813,6 @@ class PseudocodeImporter extends React.Component {
                     ...(command === 'patch' && {source: run.starter?.adapt(patch) ?? patch})});
             if (!current()) return;
             if (run.live) stop.live = true;
-            if (run.player) stop.liveDisplay = true;
             if (stop.reason === 'end' && run.seed) this._electronStarterState = run.starter.finish(stop);
             const line = stop.event?.kind === 'basic' ? stop.event.line : stop.event?.step?.source?.line;
             // Keep raw bytes in the snapshot. When the cursor moves via VDU,
@@ -12203,6 +12202,7 @@ class PseudocodeImporter extends React.Component {
                             snapshot={this.state.ideHighlightIdentity === this.ideEditorIdentity() ?
                                 this.state.assemblySnapshot || null : null}
                             onLine={line => this.setHighlightedLine(line)}
+                            liveDisplay={Boolean(this._assemblyRun?.player)}
                             onResume={(command, options) => this.resumeBasic6502(command, options)}
                             onStop={() => this.stopBasic6502()} />
                     </React.Suspense>))}
