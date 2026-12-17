@@ -39,3 +39,17 @@ all eight CPU data bits to AY `da0-da7` and VDP/VIA `d0-d7`, resolves BDIR/BC1/
 BC2/A8/RESET/CLOCK, VDP MODE/both strobes, and VIA selects/CS pins, with a
 negative mutation swapping MODE for a strobe. All six workstation sidecars are
 seated on breadboard footprints.
+
+
+ENG-12 is complete in `bw-board`: the Z80 terminal test now also runs the
+redistributable rtrussell BBC BASIC (Z80) COM over its CP/M BDOS shim, adds
+`10 PRINT 6*7`, and checks `42` appears in the CRTC shared-RAM screen under
+the 40-column terminal geometry (skips only when no BBCBASIC.COM sibling is
+present; present here).
+
+
+MUSIC-02 engine proof added to `bw-board/test/m6502-music-workstation.test.mjs`:
+a hand-assembled VIA PA0-PA3 active-low piano scans four keys, emits VIA B
+note-on/off events without retrigger while held, prioritises simultaneous
+keys, falls back on release, retunes AY R0 per row, silences on all-up, and
+shows a broken key row leaves the other rows working.

@@ -64,7 +64,7 @@ const suites = [
         setup(circuitOperation('MatrixPairRow', []).service, 8, 2, 1)
     ]},
     {id: '74hc595', comment: '74HC595 output shift register',
-        observe: 'Observe complementary output patterns: 165 is binary 10100101 and 90 is 01011010.', checks: [
+        observe: 'Watch Q1 change from low to high while the other outputs keep their levels.', checks: [
         [48, [11, 13, 11, 165], -1, 'check'], setup(48, 11, 13, 10, 165), setup(4, 600),
         setup(48, 11, 13, 10, 90), setup(4, 600)
     ]},
@@ -80,7 +80,7 @@ const suites = [
         setup(50, 11, 13, 10, 16), setup(4, 600), setup(50, 11, 13, 10, 10), setup(4, 600)
     ]},
     {id: 'keypad-4x4', comment: 'Matrix keypad',
-        observe: 'The scan finds a closed switch at the intersection of one row and one column.', checks: [
+        observe: 'Press a single key. The scanner finds its row and column, then the program prints its ASCII character code.', checks: [
         [51, [2, 4], -1, 'check'], [51, [2, 6], 10, 'sample'], setup(4, 10), [51, [2, 6], 0, 'check']
     ]},
     {id: 'tmp36', comment: 'TMP36 sensor voltage in millivolts',
@@ -273,13 +273,48 @@ const cowgol = {
 // The Designer paints at 10 Hz and averages LED current over 20 ms.
 // Keep the 20 ms waveform in qualification, and give the gallery demo
 // enough time in each phase for the on and off states to be seen.
+const previousReading = Symbol('previous reading');
+
 const presentationChecks = (bench, checks, verify, repeat, device) => {
     if (verify) return checks;
     if (bench === 'pwm') return [setup(1, 13, 1),
         repeat ? setup(6, 13, 25, 800, 1) : setup(6, 13, 25, 3200, 3)];
-    if (bench === 'keypad-4x4') return [[51, [2, 6], 10, 'sample'], setup(4, 100)];
     const referenceMv = crispLibCircuitSupplyMv(device);
     const namedStep = (name, args, expected = 0, label) => [null, args, expected, label ? 'sample' : undefined, label, name];
+    if (bench === 'gpio' && !repeat) {
+        const [button] = remapCrispLibArguments(device, 3, [2]);
+        return [checks[0], checks[1],
+            namedStep('ButtonPoll', [button, 0, 1, 0], 0, 'Initial button state'),
+            checks[3], checks[4],
+            namedStep('ButtonPoll', [button, 0, 1, previousReading], 1, 'New button state'),
+            namedStep('ButtonEvent', [0, previousReading], 1, 'Button press event'), checks[6]];
+    }
+    if (bench === 'pcf8574' && !repeat) {
+        const [scl, sda] = remapCrispLibArguments(device, 9, [19, 18]);
+        return [checks[0],
+            namedStep('Pcf8574Read', [scl, sda, 32], 254, 'Actual pin levels'),
+            namedStep('Pcf8574Pin', [previousReading, 0], 0, 'Button input P0'),
+            namedStep('Pcf8574SetLatchPin', [255, 2, 0], 251, 'New output latch'),
+            namedStep('Pcf8574Write', [scl, sda, 32, previousReading]),
+            namedStep('Pcf8574Read', [scl, sda, 32], 250, 'Updated pin levels')];
+    }
+    if (bench === '74hc595') {
+        const pins = remapCrispLibArguments(device, 48, [11, 13, 10]);
+        return [checks[1], checks[2],
+            namedStep('Shift595SetOutput', [165, 1, 1], 167, 'Output byte with Q1 high'),
+            namedStep('Shift595Write', [...pins, previousReading]), checks[4]];
+    }
+    if (bench === '74hc165') {
+        const pins = remapCrispLibArguments(device, 49, [12, 13, 10]);
+        return [namedStep('Shift165Read', pins, 165, 'Captured input byte'),
+            namedStep('Shift165Input', [previousReading, 0], 1, 'Input bit zero')];
+    }
+    if (bench === 'keypad-4x4') {
+        const pins = remapCrispLibArguments(device, 51, [2, 6]);
+        return [[null, pins, 10, 'capture', null, 'Keypad4Scan'],
+            namedStep('Keypad4Debounce', [0, previousReading, 1], 10, 'Key position'),
+            namedStep('Keypad4KeyAscii', [previousReading], 56, 'Key character code'), setup(4, 100)];
+    }
     if (bench === 'mcp4725') {
         const [scl, sda] = remapCrispLibArguments(device, 18, [19, 18]);
         return [0.5, 0.75].flatMap(fraction => [
@@ -398,7 +433,7 @@ function lcdTextExample (language, device) {
 }
 
 function describeOperands ({params, values}) {
-    return params.map((param, index) => `${param.replaceAll('_', ' ')} = ${values[index]}`).join(', ');
+    return params.map((param, index) => `${param.replaceAll('_', ' ')} = ${values[index] === previousReading ? 'previous reading' : values[index]}`).join(', ');
 }
 
 const measurementBenches = new Set([
@@ -460,10 +495,14 @@ export function emCircuitBenchSource (language, bench, verify = false, repeat = 
                 lines.push(format.comment(describeOperands(named)));
                 described.add(named.name);
             }
+            if (name) {
+                const reading = {'ack-basic': 'RESULT%', pascal: 'result', logo: ':result', cowgol: 'measuredValue'}[language];
+                named.values = named.values.map(value => value === previousReading ? reading : value);
+            }
             if (language === 'pascal') declarations.add(named ? pascalDeclaration(named) :
                 'function clcircuit(service, a, b, c, d: integer): integer; extern;');
             const operation = format.lines(input, expected, mode === 'sample' && (!verify || bench === 'tmp36'), named);
-            if (!label) lines.push(...operation);
+            if (!label && mode !== 'capture') lines.push(...operation);
             else {
                 if (language === 'cowgol') {
                     const expression = `Cl${named.name}(${named.values.join(', ')})`;
@@ -475,7 +514,7 @@ export function emCircuitBenchSource (language, bench, verify = false, repeat = 
                 } else {
                     lines.push(...operation.slice(0, -1));
                 }
-                lines.push(...measurementOutput(language, name, label));
+                if (label) lines.push(...measurementOutput(language, name, label));
             }
         }
     }
@@ -588,6 +627,7 @@ ENDPROC
             const named = name ? circuitOperation(name, args) : service === 6 && expected < 0 ? null :
                 namedCircuitOperation(library, service, [...values, ...Array(4 - values.length).fill(0)]);
             const callArgs = named?.values.map((value, index) => {
+                if (value === previousReading) return 'result%';
                 const param = named.params[index];
                 if (verify || !['scl', 'sda', 'address', 'code', 'target_mv', 'reference_mv', 'shunt_milliohms', 'zero_code'].includes(param)) return value;
                 const variable = `${param.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase())}%`;
@@ -610,7 +650,7 @@ ENDPROC
                 continue;
             }
             lines.push(operation);
-            if (!hasResult) continue;
+            if (!hasResult || mode === 'capture') continue;
             if (label) {
                 lines.push(...measurementOutput('basic', name, label));
                 continue;
