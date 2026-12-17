@@ -61,6 +61,8 @@ jobs:
   # Build the web bundle once (it is identical across OSes) and share it, so the
   # per-platform Tauri jobs don't each rebuild scratch-gui (and hit its OOM 3×).
   build-web:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
