@@ -461,6 +461,10 @@ commits. A boot attempt preserves the running guest unless the operator
 explicitly allows discarding the active write.
 [Portable 386 player disks](https://github.com/CrispStrobe/bw-board/blob/3381291881fe558eb547f543682606efeb6bec12/packages/pc-emulator/README.md#browser-player)
 
+Version 0.36.6 restores the guest's prior run or pause state when a floppy
+or ATA export is refused. A successful export still leaves the guest paused.
+[Portable 386 player disks](https://github.com/CrispStrobe/bw-board/blob/c783832239f7eb59d446f4eb2e601e3aedcb448d/packages/pc-emulator/README.md#browser-player)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions

@@ -17,13 +17,18 @@ const REPO = 'CrispStrobe/CrispLLVM';
 const origin = `https://crispstrobe.github.io/CrispLLVM/packs/${version}/`;
 const INVENTORY = new URL('../overlay/scratch-gui/src/lib/runtime-package-inventory.json', import.meta.url);
 
-const fromPages = new Uint8Array(await (await fetch(new URL('manifest.json', origin))).arrayBuffer());
+const response = await fetch(new URL('manifest.json', origin));
+if (!response.ok) throw new Error(`the Pages mirror returned HTTP ${response.status} for ${tag}`);
+const fromPages = new Uint8Array(await response.arrayBuffer());
 const fromRelease = execFileSync('gh', ['release', 'download', tag, '-R', REPO, '-p', 'manifest.json', '-O', '-'], {maxBuffer: 1 << 26});
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 if (sha(fromPages) !== sha(fromRelease)) throw new Error('the Pages mirror and the GitHub release disagree on manifest.json');
 const manifest = JSON.parse(new TextDecoder().decode(fromPages));
 const commit = execFileSync('git', ['ls-remote', `https://github.com/${REPO}`, `refs/tags/${tag}^{}`], {encoding: 'utf8'}).split(/\s/)[0];
 if (!/^[a-f0-9]{40}$/.test(commit)) throw new Error(`cannot resolve ${tag} to a commit`);
+if (manifest.version !== version || manifest.inputs?.sourceRevision !== commit) {
+    throw new Error(`manifest version or source revision does not match ${tag}`);
+}
 
 const record = {
     id: 'crispllvm-wasm',
@@ -65,7 +70,9 @@ const record = {
     buildExclusions: {directories: ['crispllvm'], filenames: ['clang.wasm', 'lld.wasm', 'crispllvm-adapter.js']}
 };
 const inventory = JSON.parse(readFileSync(INVENTORY, 'utf8'));
-inventory.packages = [...inventory.packages.filter(p => p.id !== record.id), record];
+const previous = inventory.packages.findIndex(pkg => pkg.id === record.id);
+if (previous < 0) inventory.packages.push(record);
+else inventory.packages[previous] = record;
 validateRuntimePackageInventory(inventory);
 if (process.argv.includes('--write')) {
     writeFileSync(INVENTORY, `${JSON.stringify(inventory, null, 2)}\n`);

@@ -22,6 +22,9 @@ use std::time::{Duration, Instant};
 
 const MAX_OUTPUT_BYTES: usize = 1024 * 1024;
 const MAX_SESSION_TIME: Duration = Duration::from_secs(120);
+/// The published macOS runtime took 135 seconds to deliver its first NuttX
+/// snapshot on a busy host. Allow three minutes for the packaged guest to boot.
+pub(crate) const NUTTX_STARTUP_TIMEOUT: Duration = Duration::from_secs(180);
 /// Robot Lab lockstep (docs/ROBOT-LAB-SPIKE-EMULATION.md §2.7, R13a): the emulator then
 /// advances only in quanta at a real-time factor far below 1, so 120 s of wall time is a
 /// few seconds of simulated time. A session that BEGAN lockstep gets this bound instead;
@@ -492,7 +495,7 @@ impl RenodeSupervisor {
         arguments: &[String],
         working_directory: &Path,
     ) -> Result<RenodeEndpoint, String> {
-        self.start_with_checkpoint(arguments, working_directory, None)
+        self.start_with_checkpoint(arguments, working_directory, None, MAX_SESSION_TIME)
     }
 
     fn start_with_checkpoint(
@@ -500,6 +503,7 @@ impl RenodeSupervisor {
         arguments: &[String],
         working_directory: &Path,
         checkpoint: Option<FlashCheckpointLaunch>,
+        timeout: Duration,
     ) -> Result<RenodeEndpoint, String> {
         let executable = self.packaged_executable()?;
         let digest = option_env!("BW_RENODE_SHA256")
@@ -510,7 +514,7 @@ impl RenodeSupervisor {
             arguments,
             working_directory,
             LaunchBounds {
-                timeout: MAX_SESSION_TIME,
+                timeout,
                 output_limit: MAX_OUTPUT_BYTES,
                 capture_uart: false,
             },
@@ -677,7 +681,10 @@ impl RenodeSupervisor {
         if std::env::var("BW_NUTTX_PRIVATE_PROCESS_DIAGNOSTICS").as_deref() == Ok("1") {
             arguments.retain(|argument| argument != "--hide-log");
         }
-        self.start_with_checkpoint(&arguments, &root, checkpoint)
+        // The worker's wall clock starts at spawn. Leave time to use the
+        // session after a cold boot consumes most of the startup allowance.
+        let timeout = if nuttx { NUTTX_STARTUP_TIMEOUT + MAX_SESSION_TIME } else { MAX_SESSION_TIME };
+        self.start_with_checkpoint(&arguments, &root, checkpoint, timeout)
     }
 
     /// Launch the exact public AM1808 model and source-built permissive smoke
