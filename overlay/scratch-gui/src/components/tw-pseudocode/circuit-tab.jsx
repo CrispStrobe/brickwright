@@ -470,8 +470,13 @@ class CircuitTab extends React.Component {
                     // published a model to be stale — leave it to seed on mount.
                     return false;
                 }
-                if (data.nets?.length) model.syncWithExternalNets(data.nets);
-                else if (typeof model._syncNetlist === 'function') model._syncNetlist();
+                // Every caller is a LOAD (project bundle, example bench,
+                // firmware circuit, FPGA demo, Cardiac example), never an
+                // in-place edit: the new circuit starts at time 0 with no
+                // engine state carried from the previous bench (bw-circuit-ui
+                // #240). Edits go through the Designer and keep their state.
+                if (data.nets?.length) model.syncWithExternalNets(data.nets, {fresh: true});
+                else if (typeof model._syncNetlist === 'function') model._syncNetlist({fresh: true});
                 // Publish hidden replacements through the same authority/event
                 // as Designer.onBoardReady, so runtime widget bindings follow.
                 rt.circuitBoard = model.board;
@@ -2246,7 +2251,10 @@ class CircuitTab extends React.Component {
 
     _cancelPendingExamples = (galleryRequest = null) => {
         this._cancelMicrotronicExample?.();
-        if (this._galleryExampleRequest !== galleryRequest) this._galleryExampleRequest = null;
+        if (this._galleryExampleRequest !== galleryRequest) {
+            this._galleryExampleRequest = null;
+            this._pendingExampleProgram = null;
+        }
         const pending = this._wiredExample;
         this._wiredExample = null;
         pending?.media?.bootCompletion?.cancel?.();
@@ -2407,6 +2415,7 @@ class CircuitTab extends React.Component {
             if (!isCurrent()) return false;
             const result = installControllerLayout(runtime, layout, {example, required: opts.required});
             if (result.warning) opts.onWarning?.(result.warning);
+            if (result.applied && layout.startProgram === true) opts.onStartProgram?.();
             return result.applied;
         } catch (error) {
             if (!isCurrent()) return false;
@@ -2926,9 +2935,11 @@ class CircuitTab extends React.Component {
             // behind a toggle nobody knows to press.
             let controllerError = null;
             let controllerWarning = null;
+            let controllerStartsProgram = false;
             try {
                 const applied = await this.applyControllerLayout(ex, {isCurrent, signal: opts?.signal,
-                    onWarning: warning => { controllerWarning = warning; }});
+                    onWarning: warning => { controllerWarning = warning; },
+                    onStartProgram: () => { controllerStartsProgram = true; }});
                 if (!isCurrent()) return cancelled;
                 if (kim1Part) {
                     const panel = this.props.vm?.runtime?.controllerPanel;
@@ -3080,6 +3091,10 @@ class CircuitTab extends React.Component {
                     controllerWarning
                 ].filter(Boolean).join(' ') || null
             };
+            this._pendingExampleProgram = prog && controllerStartsProgram && !opts?.keepCircuitView ? {
+                data: circuitData, previousBoard: this.props.vm?.runtime?.circuitBoard, isCurrent,
+                runToken: this.state.runToken, stopToken: this.state.stopToken
+            } : null;
             if (kim1Tape) {
                 if (!(await this.loadKim1TapeCircuit(circuitData, kim1Part.id, kim1Tape, nextState,
                     {signal: opts?.signal, isCurrent}))) return cancelled;
@@ -3651,6 +3666,16 @@ class CircuitTab extends React.Component {
                             // epoch — announce it, since the circuit-ready
                             // event fires before the board exists.
                             window.dispatchEvent(new CustomEvent('bw-board-ready'));
+                            const program = this._pendingExampleProgram;
+                            if (program?.data === this.state.circuitData && program.previousBoard !== board) {
+                                this._pendingExampleProgram = null;
+                                // Let the Designer finish switching from the previous board's mode.
+                                queueMicrotask(() => {
+                                    if (program.isCurrent() && program.data === this.state.circuitData &&
+                                        program.runToken === this.state.runToken && program.stopToken === this.state.stopToken &&
+                                        vm.runtime.circuitBoard === board && board.getParts().length) this.handleSimulationStart();
+                                });
+                            }
                             const pending = this._wiredExample;
                             // The Designer rebuilds its Board while loading a file.
                             // Attach only after it publishes the new solved board.

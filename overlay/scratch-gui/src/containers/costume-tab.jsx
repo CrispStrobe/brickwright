@@ -207,18 +207,20 @@ class CostumeTab extends React.Component {
         const blob = new Blob([item.asset.data], {type: item.asset.assetType.contentType});
         downloadBlob(`${item.name}.${item.asset.dataFormat}`, blob);
     }
-    handleNewCostume (costume, fromCostumeLibrary, targetId) {
+    async handleNewCostume (costume, fromCostumeLibrary, targetId) {
         const costumes = Array.isArray(costume) ? costume : [costume];
-
-        return Promise.all(costumes.map(c => {
+        const added = [];
+        // The VM appends each costume after its skin loads. Wait for each
+        // frame so that an animated GIF stays in playback order.
+        for (const c of costumes) {
             if (fromCostumeLibrary) {
-                return this.props.vm.addCostumeFromLibrary(c.md5, c);
+                added.push(await this.props.vm.addCostumeFromLibrary(c.md5, c));
+            } else {
+                // Uploads capture the target before reading the file (#5876).
+                added.push(await this.props.vm.addCostume(c.md5, c, targetId));
             }
-            // If targetId is falsy, VM should default it to editingTarget.id
-            // However, targetId should be provided to prevent #5876,
-            // if making new costume takes a while
-            return this.props.vm.addCostume(c.md5, c, targetId);
-        }));
+        }
+        return added;
     }
     handleNewBlankCostume () {
         if (!this.savePixelBeforeSwitch()) return;

@@ -21,24 +21,8 @@
 
 import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
-import {CATALOGUE_ONLY, vendoredLDraw, buildCatalogueFixture} from './ldraw-catalogue-fixture.mjs';
+import {CATALOGUE_ONLY, vendoredLDraw, routeCatalogueFixture} from './ldraw-catalogue-fixture.mjs';
 import {openRobotLabTab} from './sim-lab-toolbar-gate.mjs';
-
-const MIRROR = 'https://crispstrobe.github.io/ldraw-stl/library/';
-
-const routeMirror = async (page, served, log) => {
-    await page.route(`${MIRROR}**`, async route => {
-        const file = route.request().url().slice(MIRROR.length);
-        const body = served.get(file);
-        log.push(file);
-        const cors = {'Access-Control-Allow-Origin': '*'};
-        if (!body) return route.fulfill({status: 404, headers: cors, body: ''});
-        const range = /bytes=(\d+)-(\d+)/.exec(route.request().headers().range || '');
-        if (!range) return route.fulfill({status: 200, headers: cors, body});
-        const [s, e] = [Number(range[1]), Number(range[2])];
-        return route.fulfill({status: 206, headers: {...cors, 'Content-Range': `bytes ${s}-${e}/${body.length}`}, body: body.subarray(s, e + 1)});
-    });
-};
 
 const lab = (page, fn, arg) => page.evaluate(fn, arg);
 
@@ -71,11 +55,10 @@ export const catalogueInteractions = async (page, {root, shotsDir}) => {
 const checks = async (page, {root, shotsDir}) => {
     const out = {};
     const all = new Map([...vendoredLDraw(resolve(root, 'overlay/scratch-gui/static/ldraw')), ...Object.entries(CATALOGUE_ONLY)]);
-    const {served} = buildCatalogueFixture(all);
     const mirrorLog = [];
     const localAsks = [];
     page.on('request', r => { if (/\/static\/ldraw\/(parts|p)\//.test(r.url())) localAsks.push(r.url()); });
-    await routeMirror(page, served, mirrorLog);
+    await routeCatalogueFixture(page, all, mirrorLog);
     await enterBuild(page);
     await lab(page, () => {
         const ed = window.__bwSimLab.editor;
