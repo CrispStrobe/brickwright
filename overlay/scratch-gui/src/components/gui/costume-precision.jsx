@@ -57,7 +57,7 @@ export default function CostumePrecision ({getCostume, locale, buttonClass, icon
     const dialog = React.useRef(null), button = React.useRef(null), active = React.useRef(null);
     const [snapshot, setSnapshot] = React.useState(null), [error, setError] = React.useState('');
     const [selected, select] = React.useState(0), [width, setWidth] = React.useState('40');
-    const [plane, setPlane] = React.useState('XY'), [busy, setBusy] = React.useState(false);
+    const [plane, setPlane] = React.useState('XY'), [facePlanes, setFacePlanes] = React.useState([]), [busy, setBusy] = React.useState(false);
     const [anchor, setAnchor] = React.useState('lower-left');
     const [horizontal, setHorizontal] = React.useState('0'), [vertical, setVertical] = React.useState('0');
     const [saved, setSaved] = React.useState(false);
@@ -125,7 +125,7 @@ export default function CostumePrecision ({getCostume, locale, buttonClass, icon
         const request = new AbortController();
         active.current = request;
         setCreatedSketch(null);
-        setSnapshot(null); setError(''); setSaved(false); select(0); setWidth('40'); setPlane('XY'); setBusy(true);
+        setSnapshot(null); setError(''); setSaved(false); select(0); setWidth('40'); setPlane('XY'); setFacePlanes([]); setBusy(true);
         setApproximate(false); setTolerance('0.2'); setCloseGaps(false); setMaxGap('0.5'); setProfileSource('fill');
         setAnchor('lower-left'); setHorizontal('0'); setVertical('0');
         setRefresh(null); setUpdateId(''); setReview(null); setLinkArtwork(false); requireRegionChoice(false);
@@ -145,6 +145,22 @@ export default function CostumePrecision ({getCostume, locale, buttonClass, icon
                 select(null);
             }
             setSnapshot({...result, costume, source, generation, sdk});
+            // P14: offer flat body faces from the mounted CAD editor through the SDK.
+            const liveEditor = window.__bwCad?.editor;
+            if (liveEditor) {
+                const tapped = liveEditor.sketchFaceTarget?.();
+                if (tapped) {
+                    setFacePlanes([tapped]);
+                    setPlane(`face:${tapped.plane.face}`);
+                }
+                liveEditor.sketchFaces?.().then(list => {
+                    if (request.signal.aborted || !Array.isArray(list) || !list.length) return;
+                    setFacePlanes(prev => {
+                        const seen = new Set(prev.map(f => f.plane.face));
+                        return [...prev, ...list.filter(f => !seen.has(f.plane.face))];
+                    });
+                }).catch(() => {});
+            }
         } catch (e) {
             if (!request.signal.aborted) setError(e.message);
         } finally {
@@ -300,7 +316,8 @@ export default function CostumePrecision ({getCostume, locale, buttonClass, icon
             assertArtworkCurrent();
             const name = String(costume.name || 'Artwork').trim().slice(0, 80) || 'Artwork';
             const sourceId = linkArtwork ? proposeCostumeSourceId(snapshot.costume) : undefined;
-            const id = editor.session.addSketch(shape, {name, plane, artworkSourceId: sourceId,
+            const sketchPlane = plane.startsWith('face:') ? {face: plane.slice(5)} : plane;
+            const id = editor.session.addSketch(shape, {name, plane: sketchPlane, artworkSourceId: sourceId,
                 artworkProfile: sourceId ? profile.artworkProfile : undefined});
             if (sourceId) setCostumeSourceId(snapshot.costume, sourceId);
             if (shape.kind !== 'path') setCreatedSketch({editor, id});
@@ -447,6 +464,11 @@ export default function CostumePrecision ({getCostume, locale, buttonClass, icon
                     <label>{text('Sketch plane', 'Skizzenebene')}
                         <select aria-label={text('Sketch plane', 'Skizzenebene')} value={plane} disabled={busy || Boolean(matchingTarget)} onChange={event => setPlane(event.target.value)}>
                             {['XY', 'XZ', 'YZ'].map(value => <option key={value}>{value}</option>)}
+                            {facePlanes.length > 0 && <optgroup label={text('Body faces', 'Körperflächen')}>
+                                {facePlanes.map(item => <option key={item.plane.face} value={`face:${item.plane.face}`}>
+                                    {`${item.bodyName}: ${item.label}`}
+                                </option>)}
+                            </optgroup>}
                         </select>
                     </label>
                     {profile.approximated && <p>{text('Approximated curves use the straight segments shown in the preview.',
@@ -463,12 +485,12 @@ export default function CostumePrecision ({getCostume, locale, buttonClass, icon
                             </select>
                         </label>
                         <div className={layout.inputs}>
-                            <label>{`${plane[0]} (mm)`}
+                            <label>{`${plane.startsWith('face:') ? 'X' : plane[0]} (mm)`}
                                 <input type="number" min="-100000" max="100000" step="any" value={horizontal} disabled={busy}
                                     aria-invalid={!validCoordinate(placement.position[0])}
                                     onChange={event => setHorizontal(event.target.value)} />
                             </label>
-                            <label>{`${plane[1]} (mm)`}
+                            <label>{`${plane.startsWith('face:') ? 'Y' : plane[1]} (mm)`}
                                 <input type="number" min="-100000" max="100000" step="any" value={vertical} disabled={busy}
                                     aria-invalid={!validCoordinate(placement.position[1])}
                                     onChange={event => setVertical(event.target.value)} />
@@ -477,7 +499,7 @@ export default function CostumePrecision ({getCostume, locale, buttonClass, icon
                     </details>
                     {placementError && <p role="status">{placementError}</p>}
                     {validWidth && <p>{`${displayedSize} mm`}
-                        {!placementError && ` · ${anchorLabel} ${plane[0]} ${placement.position[0]}, ${plane[1]} ${placement.position[1]} mm`}</p>}
+                        {!placementError && ` · ${anchorLabel} ${plane.startsWith('face:') ? 'X' : plane[0]} ${placement.position[0]}, ${plane.startsWith('face:') ? 'Y' : plane[1]} ${placement.position[1]} mm`}</p>}
                 </>}
                 {refresh ? <>
                     <label>{text('Target sketch', 'Zielskizze')}

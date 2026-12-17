@@ -4139,7 +4139,12 @@ Optionen: --locale en|de. Die Ausgabe ist JSON auf stdout. measure, blends, evid
   "Drag along X": "Entlang X ziehen",
   "Drag along Y": "Entlang Y ziehen",
   "Drag along Z": "Entlang Z ziehen",
-  "Scale ring": "Ring skalieren"
+  "Scale ring": "Ring skalieren",
+  "From selection": "Aus Auswahl",
+  "Fit a freeform cage around the selected body or surface": "Einen Freiform-Käfig um den gewählten Körper oder die gewählte Fläche legen",
+  Reach: "Reichweite",
+  Curvature: "Krümmung",
+  "Show cage": "Käfig zeigen"
 }, $8 = {
   // Model and validation
   "exact-feature": "Exaktes Feature",
@@ -7322,10 +7327,10 @@ Nicht unterstützt: fillet, chamfer, shell und andere exakte Operationen.`,
   "{0} is required.": "{0} fehlt.",
   "{0} has more than {1} characters.": "{0} hat mehr als {1} Zeichen.",
   "The question": "Die Frage",
-  "pick is bodies, edges or faces.": "pick ist bodies, edges oder faces.",
+  "pick is bodies, edges, faces, points or sketch.": "pick ist bodies, edges, faces, points oder sketch.",
   "min and max are whole numbers from 1 to {0}, min not above max.": "min und max sind ganze Zahlen von 1 bis {0}, min nicht größer als max.",
   "There is no top-level body {0}.": "Es gibt keinen obersten Körper {0}.",
-  "body only goes with pick edges or faces.": "body gibt es nur mit pick edges oder faces.",
+  "body only goes with pick edges, faces or points.": "body gibt es nur mit pick edges, faces oder points.",
   "Offer 2 or {0} variants.": "Biete 2 oder {0} Varianten an.",
   "The label of variant {0}": "Die Bezeichnung von Variante {0}",
   "Give each variant its own label.": "Gib jeder Variante eine eigene Bezeichnung.",
@@ -7344,6 +7349,15 @@ Nicht unterstützt: fillet, chamfer, shell und andere exakte Operationen.`,
   "Choose {0} {1}": "{0} {1} wählen",
   "Choose {0} to {1} {2}": "{0} bis {1} {2} wählen",
   "Tap them in the view.": "In der Ansicht antippen.",
+  "Tap points on the model or workplane.": "Punkte am Modell oder auf der Arbeitsebene antippen.",
+  "Tap points on {0}.": "Punkte auf {0} antippen.",
+  "Choose from the sketches below.": "Aus den Skizzen unten wählen.",
+  "No sketches in the model yet.": "Noch keine Skizzen im Modell.",
+  point: "Punkt",
+  points: "Punkte",
+  sketch: "Skizze",
+  sketches: "Skizzen",
+  Clear: "Leeren",
   "Tap {0}, then tap it again to reach its {1}.": "{0} antippen, dann noch einmal, um an die {1} zu kommen.",
   "Tap the body, then tap it again to reach its {0}.": "Den Körper antippen, dann noch einmal, um an die {0} zu kommen.",
   Send: "Senden",
@@ -7364,10 +7378,11 @@ Nicht unterstützt: fillet, chamfer, shell und andere exakte Operationen.`,
   "No editor is connected. Start cad_live_session and let the user connect first.": "Kein Editor ist verbunden. Starte cad_live_session und lass zuerst verbinden.",
   "Give either pick or variants.": "Gib entweder pick oder variants an.",
   "Variant {0} ({1}): {2}": "Variante {0} ({1}): {2}",
+  "Variant {0} ({1}): give either commands or script.": "Variante {0} ({1}): gib entweder commands oder script an.",
   "Variant {0} ({1}) changes nothing.": "Variante {0} ({1}) ändert nichts.",
   "The editor did not answer.": "Der Editor hat nicht geantwortet.",
   "In a live session (cad_live_session): what the user has selected in the editor now, as stable names you can use in commands: bodies (id, name), and when they chose edges or faces of a body, the body, its edges (number and reference faceA+faceB, as fillet, chamfer and mates take them) and faces (stable name and description).": "In einer Live-Sitzung (cad_live_session): was im Editor gerade ausgewählt ist, mit stabilen Namen für Befehle: Körper (id, Name), und wenn Kanten oder Flächen eines Körpers gewählt sind, der Körper, seine Kanten (Nummer und Verweis FlächeA+FlächeB, wie fillet, chamfer und Mates sie nehmen) und Flächen (stabiler Name und Beschreibung).",
-  "In a live session: ask the user by pointing, instead of guessing. With pick (bodies, edges or faces; min and max, 1 to 64; body to keep it to one body) the user taps them in the view and the answer has them as stable names, as cad_get_selection gives. With variants (2 or 3, each a label and CAD terminal commands as cad_run_commands takes them, built on a copy of the model) the user sees a picture of each and chooses one; the chosen variant is then applied as one Undo step and the answer says which. The call waits for the answer (up to 10 minutes; not counted against the time limit). A user who declines gives a reason, which the error carries.": "In einer Live-Sitzung: durch Zeigen fragen statt raten. Mit pick (bodies, edges oder faces; min und max, 1 bis 64; body für nur einen Körper) werden sie in der Ansicht angetippt, und die Antwort enthält sie mit stabilen Namen wie cad_get_selection. Mit variants (2 oder 3, je eine Bezeichnung und CAD-Terminalbefehle wie für cad_run_commands, auf einer Kopie des Modells gebaut) erscheint ein Bild jeder Variante, und eine wird gewählt; die gewählte wird dann als ein Rückgängig-Schritt übernommen, und die Antwort sagt, welche. Der Aufruf wartet auf die Antwort (bis zu 10 Minuten; das zählt nicht zum Zeitlimit). Wer nicht antwortet, gibt eine Begründung, die der Fehler enthält."
+  "In a live session: ask the user by pointing, instead of guessing. With pick (bodies, edges, faces, points or sketch; min and max, 1 to 64; body to keep edges, faces or points to one body) the user taps them in the view (or chooses sketches) and the answer has them as stable names or coordinates. With variants (2 or 3, each a label and either CAD terminal commands or a CAD Script, optionally updating objectId, built on a copy of the model) the user sees a picture of each and chooses one; the chosen variant is then applied as one Undo step and the answer says which. The call waits for the answer (up to 10 minutes; not counted against the time limit). A user who declines gives a reason, which the error carries.": "In einer Live-Sitzung: durch Zeigen fragen statt raten. Mit pick (bodies, edges, faces, points oder sketch; min und max, 1 bis 64; body für Kanten, Flächen oder Punkte eines Körpers) werden sie in der Ansicht angetippt (oder Skizzen gewählt), und die Antwort enthält sie mit stabilen Namen oder Koordinaten. Mit variants (2 oder 3, je eine Bezeichnung und entweder CAD-Terminalbefehle oder ein CAD-Script, optional für objectId, auf einer Kopie des Modells gebaut) erscheint ein Bild jeder Variante, und eine wird gewählt; die gewählte wird dann als ein Rückgängig-Schritt übernommen, und die Antwort sagt, welche. Der Aufruf wartet auf die Antwort (bis zu 10 Minuten; das zählt nicht zum Zeitlimit). Wer nicht antwortet, gibt eine Begründung, die der Fehler enthält."
 }, A7 = {
   // Kinds, values and plays.
   "Printed joint": "Druckverbindung",
@@ -24542,7 +24557,7 @@ self.onmessage = async (e) => {
       const a = performance.now(), s = e.data.exactLimits;
       A2 ?? (A2 = v0({ wasmURL: t }));
       const l = A2;
-      Pr ?? (Pr = import("./exact/index-DxJOU5Nb.js").then(function(q) {
+      Pr ?? (Pr = import("./exact/index-cZuPtlQk.js").then(function(q) {
         return q.d;
       }).then(async (q) => ({ module: q, backend: await q.createExactBackend({ ...s ? q.exactKernelOptions(s) : {}, mesh: l }) })).catch((q) => {
         throw Pr = null, q;
@@ -24562,7 +24577,7 @@ self.onmessage = async (e) => {
     A2 ?? (A2 = v0({ wasmURL: t }));
     const i = await A2;
     if ("meshRepair" in e.data) {
-      const { repairMesh: a } = await import("./mesh-repair-B4hnjKLK.js").then(function(d) {
+      const { repairMesh: a } = await import("./mesh-repair-kS8MxgEh.js").then(function(d) {
         return d.d;
       }), { positions: s, indices: l, settings: o } = e.data.meshRepair;
       self.postMessage({ request: n, result: a(s, l, { ...o, union: (d) => i.unionShells(d) }) });
@@ -24579,13 +24594,13 @@ self.onmessage = async (e) => {
       return;
     }
     if ("blends" in e.data) {
-      const { inspectSurfaceBlends: a } = await import("./blends-DG9SvL4z.js"), { document: s, exact: l, bodies: o, kernel: d, marks: q } = e.data.blends;
+      const { inspectSurfaceBlends: a } = await import("./blends-Bz5LTkAt.js"), { document: s, exact: l, bodies: o, kernel: d, marks: q } = e.data.blends;
       self.postMessage({ request: n, result: a({ document: s, exact: l, bodies: o, ...d ? { kernel: d } : {}, marks: !!q }) });
       return;
     }
     const r = i.evaluate(e.data.document);
     if (e.data.instructions) {
-      const { bookletPdf: a } = await import("./booklet-BPcQ-rJI.js").then(function(l) {
+      const { bookletPdf: a } = await import("./booklet-CtpWIJki.js").then(function(l) {
         return l.a;
       }), s = a(e.data.document, r.bodies, { ...e.data.instructions, progress: (l, o) => self.postMessage({ request: n, progress: { phase: "body", done: l, total: o } }) });
       self.postMessage({ request: n, result: { pdf: s.pdf, pages: s.pages } }, { transfer: [s.pdf.buffer] });
@@ -24601,12 +24616,12 @@ self.onmessage = async (e) => {
       return;
     }
     if (e.data.inspect) {
-      const { inspectBodies: a } = await import("./inspect-DZjDB4C7.js");
+      const { inspectBodies: a } = await import("./inspect-UoM7tGf8.js");
       self.postMessage({ request: n, result: a(r.bodies) });
       return;
     }
     if (e.data.measure) {
-      const { measureDesign: a } = await import("./design-measure-BBuKdd10.js");
+      const { measureDesign: a } = await import("./design-measure-BGAxv4eu.js");
       self.postMessage({ request: n, result: a(r.bodies, e.data.measure, (s, l) => i.interference(s, l), (s, l) => i.clipBody(s, l)) });
       return;
     }
@@ -24615,17 +24630,17 @@ self.onmessage = async (e) => {
       return;
     }
     if (e.data.mechanism) {
-      const { checkMechanism: a } = await import("./mechanism-BwKO03eg.js");
+      const { checkMechanism: a } = await import("./mechanism-Cb4egadE.js");
       self.postMessage({ request: n, result: a((s, l) => i.interference(s, l), e.data.document, r, e.data.mechanism) });
       return;
     }
     if (e.data.manufacturing) {
-      const { checkManufacturing: a } = await import("./manufacturing-C6kbpSAw.js"), { settings: s, bodies: l, exact: o, exactUnavailable: d, kernel: q } = e.data.manufacturing;
+      const { checkManufacturing: a } = await import("./manufacturing-GUN7JZya.js"), { settings: s, bodies: l, exact: o, exactUnavailable: d, kernel: q } = e.data.manufacturing;
       self.postMessage({ request: n, result: a({ meshes: r.bodies, bodies: l, ...o ? { exact: o } : {}, ...d ? { exactUnavailable: d } : {}, ...q ? { kernel: q } : {} }, s) });
       return;
     }
     if (e.data.printability) {
-      const { checkPrintability: a } = await import("./printability-BKNLerdY.js").then(function(s) {
+      const { checkPrintability: a } = await import("./printability-BxL9XMeM.js").then(function(s) {
         return s.p;
       });
       self.postMessage({ request: n, result: a(r.bodies, e.data.printability) });
