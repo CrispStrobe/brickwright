@@ -89,16 +89,16 @@ const suites = [
         setup(4, 10), [52, [0, 5000], 400, 'check']
     ]},
     {id: 'tcs34725', comment: 'TCS34725 color sensor',
-        observe: 'Read clear, red, green and blue raw counts from one light sample.', checks: sensorChecks(1, 0x29, [50000, 256, 30219, 65535])},
+        observe: 'For each channel, multiply thousands by 1000 and add the remainder.', checks: sensorChecks(1, 0x29, [50000, 256, 30219, 65535])},
     {id: 'ina219', comment: 'INA219 shunt and bus voltage',
         observe: 'This fixture has a 100 milliohm shunt. The program reports voltage, current and power.', checks: sensorChecks(2, 0x40, [-1250, 9602])},
     {id: 'mpu6050', comment: 'MPU6050 motion sample',
-        observe: 'The snapshot supplies three acceleration axes, three angular-rate axes and temperature codes.', checks: [
+        observe: 'The snapshot reports acceleration in thousandths of g, rotation rate and sensor temperature.', checks: [
         ...sensorChecks(3, 0x68, [4096, -8192, 16384, 20400, -2620, 6550, 0]),
         [37, [2450, 0x69, 3], -3, 'check'], [38, [0, 0], -1, 'check']
     ]},
     {id: 'veml7700', comment: 'VEML7700 light sensor',
-        observe: 'The ambient and white results are raw counts at the configured gain and integration time.', checks: sensorChecks(4, 0x10, [40000, 25600])},
+        observe: 'The default 1x gain and 100 ms integration convert 40000 counts to 2688 nominal lux.', checks: sensorChecks(4, 0x10, [40000, 25600])},
     {id: 'sgp30', comment: 'SGP30 raw gas readings',
         observe: 'The two readings are raw hydrogen and ethanol signals from one sample.', checks: sensorChecks(5, 0x58, [0x2600, 0x1a00])},
     {id: 'gpio', comment: 'Button and GPIO',
@@ -189,7 +189,7 @@ const suites = [
         [27, [19, 18, 35], -3, 'check'], [28, [0], -1, 'check']
     ]},
     {id: 'as5600', comment: 'AS5600 magnetic angle sensor',
-        observe: 'Raw angle code 3072 represents 270 degrees. Other results report position, status, gain and magnitude.', checks: [
+        observe: 'The same raw position reads 270 degrees from raw zero and 180 degrees from code 1024.', checks: [
         [29, [19, 18, 5], -1, 'check'],
         ...[3072, 3072, 32, 128, 3000].map((value, selector) => [29, [19, 18, selector], value, 'sample'])
     ]},
@@ -201,7 +201,7 @@ const suites = [
         setup(31, 2450, 60, 1023, 165)
     ]},
     {id: 'bmp280', comment: 'BMP280 temperature and pressure',
-        observe: 'Temperature 2750 is 27.50 C. Pressure 9876 is 98760 Pa.', checks: [
+        observe: 'The fixture reads minus 12.5 degrees C and 987.6 hPa in one snapshot.', checks: [
         [32, [19, 18, 118], -3, 'check'], [34, [0], -1, 'check'],
         setup(32, 19, 18, 119), setup(33, 19, 18, 119),
         [34, [0], 2750, 'sample'], [34, [1], 9876, 'sample'],
@@ -308,6 +308,43 @@ const presentationChecks = (bench, checks, verify, repeat, device) => {
             namedStep('Ina219PowerMilliwatts', [100], -600, 'Bus power mW')
         ];
     }
+    if (!repeat && bench === 'as5600') {
+        const [scl, sda] = remapCrispLibArguments(device, 29, [19, 18]);
+        return [
+            namedStep('AngleMagnetPresent', [scl, sda], 1, 'Magnet present'),
+            namedStep('AngleDegreesTenths', [scl, sda, 0], 2700, 'Angle in tenths of a degree'),
+            namedStep('AngleDegreesTenths', [scl, sda, 1024], 1800, 'Angle from software zero in tenths')
+        ];
+    }
+    if (!repeat && bench === 'bmp280') {
+        return [...checks.slice(2, 4),
+            namedStep('Bmp280TemperatureTenthsC', [], -125, 'Temperature in tenths of a degree C'),
+            namedStep('Bmp280PressureTenthsHpa', [], 9876, 'Pressure in tenths of a hPa')
+        ];
+    }
+    if (bench === 'tcs34725') {
+        return [...checks.slice(1, 3),
+            ...['Clear', 'Red', 'Green', 'Blue'].flatMap((channel, index) => {
+                const expected = [50000, 256, 30219, 65535][index];
+                return [
+                    namedStep('Tcs34725CountThousands', [index], Math.floor(expected / 1000), channel + ' thousands'),
+                    namedStep('Tcs34725CountRemainder', [index], expected % 1000, channel + ' remainder')
+                ];
+            })
+        ];
+    }
+    if (bench === 'veml7700') {
+        return [...checks.slice(1, 3), namedStep('Veml7700Lux', [], 2688, 'Ambient light lux')];
+    }
+    if (bench === 'mpu6050') {
+        return [...checks.slice(1, 3),
+            ...['X', 'Y', 'Z'].map((axis, index) =>
+                namedStep('Mpu6050AccelerationMg', [index], [250, -500, 1000][index], axis + ' acceleration mg')),
+            ...['X', 'Y', 'Z'].map((axis, index) =>
+                namedStep('Mpu6050GyroTenthsDps', [index], [-200, 500, 0][index], axis + ' gyro in tenths of a degree per second')),
+            namedStep('Mpu6050TemperatureTenthsC', [], 965, 'Sensor temperature in tenths of a degree C')
+        ];
+    }
     return checks;
 };
 
@@ -364,10 +401,13 @@ function describeOperands ({params, values}) {
     return params.map((param, index) => `${param.replaceAll('_', ' ')} = ${values[index]}`).join(', ');
 }
 
-const measurementBenches = new Set(['mcp4725', 'mcp3008', 'tmp36', 'bh1750', 'ina219']);
+const measurementBenches = new Set([
+    'mcp4725', 'mcp3008', 'tmp36', 'bh1750', 'ina219', 'as5600', 'bmp280', 'tcs34725', 'veml7700', 'mpu6050'
+]);
 
 const signedMeasurements = new Set([
-    'Tmp36Temperature', 'Ina219ShuntTenthsMv', 'Ina219CurrentMilliamps', 'Ina219PowerMilliwatts'
+    'Tmp36Temperature', 'Ina219ShuntTenthsMv', 'Ina219CurrentMilliamps', 'Ina219PowerMilliwatts',
+    'Bmp280TemperatureTenthsC', 'Mpu6050AccelerationMg', 'Mpu6050GyroTenthsDps', 'Mpu6050TemperatureTenthsC'
 ]);
 
 function measurementOutput (language, name, label) {
@@ -549,7 +589,7 @@ ENDPROC
                 namedCircuitOperation(library, service, [...values, ...Array(4 - values.length).fill(0)]);
             const callArgs = named?.values.map((value, index) => {
                 const param = named.params[index];
-                if (verify || !['scl', 'sda', 'address', 'code', 'target_mv', 'reference_mv', 'shunt_milliohms'].includes(param)) return value;
+                if (verify || !['scl', 'sda', 'address', 'code', 'target_mv', 'reference_mv', 'shunt_milliohms', 'zero_code'].includes(param)) return value;
                 const variable = `${param.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase())}%`;
                 if (argumentValues.get(variable) !== value) {
                     const literal = param === 'address' ? `&${value.toString(16).toUpperCase()}` : value;

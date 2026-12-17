@@ -299,7 +299,13 @@ if (process.env.CRISPLIB_CHECK_MEASUREMENTS) {
         tmp36: [/Temperature in tenths of a degree C:?\s*(247|251)/],
         bh1750: [/Thousands of lux:?\s*40/, /Remaining lux:?\s*0/],
         ina219: [/Bus voltage mV:?\s*4800/, /Shunt voltage in tenths of a mV:?\s*-125/,
-            /Current mA:?\s*-125/, /Bus power mW:?\s*-600/]
+            /Current mA:?\s*-125/, /Bus power mW:?\s*-600/],
+        as5600: [/Magnet present:?\s*1/, /Angle in tenths of a degree:?\s*2700/, /Angle from software zero in tenths:?\s*1800/],
+        bmp280: [/Temperature in tenths of a degree C:?\s*-125/, /Pressure in tenths of a hPa:?\s*9876/],
+        tcs34725: [/Clear thousands:?\s*50/, /Clear remainder:?\s*0/, /Blue thousands:?\s*65/, /Blue remainder:?\s*535/],
+        veml7700: [/Ambient light lux:?\s*2688/],
+        mpu6050: [/X acceleration mg:?\s*250/, /Y acceleration mg:?\s*-500/, /Z acceleration mg:?\s*1000/,
+            /X gyro in tenths of a degree per second:?\s*-200/, /Sensor temperature in tenths of a degree C:?\s*965/]
     };
     for (const language of languages) {
         for (const board of ['arduino-uno', 'pico']) {
@@ -354,8 +360,8 @@ if (process.env.CRISPLIB_CHECK_API_DOCS && process.env.CRISPLIB_SDK_DIR) {
     const expectedConsole = {
         gpio: 0, pwm: 0, motor: 0, pcf8574: 254, hd44780: 0, ds3231: 0,
         mcp4725: 2048, at24c02: 91, max7219: 0, mcp3008: 2500, bh1750: 156,
-        as5600: 32, ssd1306: 0, bmp280: 9876, servo: 0, tcs34725: 195,
-        ina219: 4800, mpu6050: 16, veml7700: 156, sgp30: 38,
+        as5600: 2700, ssd1306: 0, bmp280: 9876, servo: 0, tcs34725: 195,
+        ina219: 4800, mpu6050: 1000, veml7700: 2688, sgp30: 38,
         '74hc595': 0, '74hc165': 165, 'seven-segment': 0, 'keypad-4x4': 10, tmp36: 247
     };
     const fence = String.fromCharCode(96).repeat(3);
