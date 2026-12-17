@@ -108,3 +108,19 @@ with its flat twin and enrolment/partition fixtures. Brickwright synced the
 example and now supplies the reversed FUNSCII charset to wired Z80 CRTC port
 configs in `debug-runner.js`, so the app renders real glyphs rather than the
 fallback table. Commits: sb3-creator `5c863fe4`, Brickwright `f819b36ac3`.
+
+
+App-side UI-03 progress: `sb3-creator` now publishes the seated
+`w65c02-music-workstation` example (W65C02 + RAM/ROM + AY-3-8912 at
+$4000/$4001 + TMS9918A at $6000/$6001 + W65C22 VIA at $7000-$700F), with a
+generated ROM that draws a 13-pixel note, drives VIA B $55 at rest, scans
+PA0-PA3 active-low keys, reports $10|key, retunes AY tone A and returns to
+$55/silence on release; a VDP screen + hint controller widget exposes arrow/
+WASD button input and the debug panel's audio path plays the AY voices.
+Covered by `test/machine-roms-boot.test.mjs` and enrolled with flat twin.
+
+Also fixed `bw-board` extraction to ignore board-hole `genPower` wires when
+building the net union: the seated examples' generated rail wires had been
+unioned into one bogus `[object Object]` net that made VCC/GND disagree and
+hid VIA `cs1` pulls on seated circuits. Regression added in
+`test/m6502-music-workstation.test.mjs`.
