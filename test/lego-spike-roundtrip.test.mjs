@@ -416,9 +416,10 @@ test('vendored SPIKE compiler emits a canonical executable round-trip artifact',
     // -> 03acb7ea (2026-12-16): adopt the speaker seats and flat circuit metadata; src/ is unchanged.
     // -> ed82a3da (2026-12-17): sync the MAX7219 example source; src/ is unchanged.
     // -> 8858c8e6 (2026-12-17): add two seated stack examples; src/ is unchanged.
+    // -> 70f4ade6 (2026-12-17): update the Z80 port-select assertion; src/ is unchanged.
     // Keep the exact supplier identity gate and every SPIKE artifact assertion below.
     assert.equal(JSON.parse(readFileSync(new URL('../vendor-pins.json', import.meta.url)))['sb3-creator'],
-        '8858c8e6e7b71ba2ff099d6c434faafbc04f5e6a');
+        '70f4ade6f26c2518aae7800ed84060c368d3b5c0');
 
     const creator = new SB3Creator();
     creator.parse(PROGRAM);
