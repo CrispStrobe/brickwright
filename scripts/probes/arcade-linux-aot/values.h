@@ -44,7 +44,7 @@ static inline const struct arcade_image *arcade_checked_image(const struct arcad
         fprintf(stderr, "%s:%d: Read an empty Arcade image.\n", source, line);
         exit(EXIT_FAILURE);
     }
-    if (image->width <= 0 || image->height <= 0 ||
+    if (image->width < 0 || image->height < 0 ||
             image->width > max_width || image->height > max_height) {
         fprintf(stderr, "%s:%d: Expected an Arcade image up to %d x %d pixels.\n", source, line, max_width, max_height);
         exit(EXIT_FAILURE);

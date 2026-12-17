@@ -339,8 +339,8 @@ scene.setBackgroundColor(shade(chosen))
 
 test('Arcade Image arguments and results enforce read-only storage and typing', () => {
     const cases = [
-        ['function mutate(art: Image) { art.setPixel(0, 0, 7) }', /read-only Arcade image/],
-        ['function copy(art: Image): Image { return art.clone() }', /read-only Arcade image/],
+        ['const art = img`2`\nart.setPixel(0, 0, 7)', /read-only Arcade image/],
+        ['function copy(art: Image): Image { return art.clone(1) }', /Expected an Arcade call with 0 argument/],
         ['function equal(one: Image, two: Image) { return one === two }', /instead of image identity/],
         ['function take(art: Image) {}\ntake(7)', /Expected an Arcade Image value/],
         ['function choose(flag: boolean, art: Image): Image { if (flag) return art }',
@@ -348,6 +348,38 @@ test('Arcade Image arguments and results enforce read-only storage and typing', 
         ['function choose(art: Image): Image { pause(1); return art }', /completes without waiting/]
     ];
     for (const [source, expected] of cases) assert.throws(() => lowerArcadeProbe(source, 'images.ts'), expected);
+});
+
+test('Arcade allocates and clones images and tracks roots across frames', () => {
+    const source = `
+let shared: Image = null
+namespace Art {
+    export let retained: Image = null
+    export function copy(source: Image) { return source.clone() }
+}
+shared = image.create(4, scene.screenHeight())
+Art.retained = Art.copy(shared)
+shared.fill(2)
+function readLocalImage() {
+    const image = shared.clone()
+    return image.getPixel(0, 0)
+}
+scene.setBackgroundColor(readLocalImage())
+shared.fillRect(-1, 0, 2, 3, 5)
+controller.A.onEvent(ControllerButtonEvent.Pressed, () => {
+    const saved = Art.retained.clone()
+    pause(40)
+    saved.setPixel(0, 1, 10)
+    scene.setBackgroundImage(saved)
+})
+`;
+    const c = lowerArcadeProbe(source, 'mutable.ts');
+    assert.match(c, /game_create_image\(4, game_screen_dimension\(false\)/);
+    assert.match(c, /game_clone_image\(value_\d+/);
+    assert.match(c, /game_fill_image_rect\(value_\d+, -1, 0, 2, 3, 5,/);
+    assert.match(c, /game_set_image_pixel\(locals->value_\d+, 0, 1, 10,/);
+    assert.match(c, /offsetof\(struct \w+_locals, value_\d+\)[\s\S]*game_track_fiber_images\(fiber, image_offsets, 1\)/);
+    assert.match(c, /image_bindings\[\] = \{&arcade_namespace_value_\d+, &value_\d+\};/);
 });
 
 test('Arcade nullable Image bindings preserve null, undefined and ordered fallback', () => {
@@ -703,7 +735,7 @@ test('Arcade composition lowers backdrop changes, layer values and independent f
 });
 
 for (const [label, before, after, diagnostic] of [
-    ['computed backdrop images', 'scene.setBackgroundImage(null)', 'scene.setBackgroundImage(image.create(8, 8))', /literal Arcade img image/],
+    ['unsupported backdrop constructors', 'scene.setBackgroundImage(null)', 'scene.setBackgroundImage(image.unknownFactory())', /literal Arcade img image/],
     ['non-Boolean visibility', 'SpriteFlag.Invisible, hidden', 'SpriteFlag.Invisible, 1', /Expected an Arcade boolean value/],
     ['Boolean z assignment', 'rear.z = layer', 'rear.z = hidden', /Expected an Arcade number value/],
     ['palette indices above 15', 'scene.setBackgroundColor(12)', 'scene.setBackgroundColor(16)', /Integer must be between 0 and 15/]

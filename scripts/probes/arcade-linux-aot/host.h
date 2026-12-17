@@ -36,6 +36,15 @@ struct arcade_image {
     const unsigned char *pixels;
 };
 
+const struct arcade_image *game_create_image(int32_t width, int32_t height, const char *source, int line);
+const struct arcade_image *game_clone_image(const struct arcade_image *image, const char *source, int line);
+void game_fill_image(const struct arcade_image *image, int32_t color, const char *source, int line);
+void game_set_image_pixel(const struct arcade_image *image, int32_t x, int32_t y, int32_t color,
+    const char *source, int line);
+void game_fill_image_rect(const struct arcade_image *image, int32_t x, int32_t y, int32_t width,
+    int32_t height, int32_t color, const char *source, int line);
+void game_track_image_bindings(const struct arcade_image *const *const *bindings, size_t count);
+
 enum { ARCADE_TILE_LIMIT = 256, ARCADE_TILEMAP_CELLS = 16384 };
 
 struct arcade_tilemap {
@@ -348,6 +357,7 @@ void game_schedule_timer(void (*run)(struct arcade_fiber *), size_t size, int32_
     struct arcade_fiber **pending);
 void game_throttle_timer(void (*run)(struct arcade_fiber *), size_t size, int32_t delay, uint64_t *until);
 void *game_fiber_locals(const struct arcade_fiber *fiber);
+void game_track_fiber_images(struct arcade_fiber *fiber, const size_t *offsets, size_t count);
 void game_track_fiber_sprites(struct arcade_fiber *fiber, const size_t *offsets, size_t count);
 unsigned game_fiber_step(const struct arcade_fiber *fiber);
 bool game_fiber_wait_for_dialog(struct arcade_fiber *fiber, unsigned step);

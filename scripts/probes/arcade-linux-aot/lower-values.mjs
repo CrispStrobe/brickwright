@@ -259,8 +259,10 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
                 infer(node.expression) === IMAGE_REFERENCE) return 'number';
             if (ts.isCallExpression(node)) {
                 const target = node.expression;
-                if (ts.isPropertyAccessExpression(target) && target.name.text === 'getPixel' &&
-                    infer(target.expression) === IMAGE_REFERENCE) return 'number';
+                if (ts.isPropertyAccessExpression(target) && infer(target.expression) === IMAGE_REFERENCE) {
+                    if (target.name.text === 'getPixel') return 'number';
+                    if (target.name.text === 'clone') return IMAGE_REFERENCE;
+                }
                 return callType(node);
             }
             if (ts.isPrefixUnaryExpression(node)) {

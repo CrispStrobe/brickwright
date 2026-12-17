@@ -287,6 +287,7 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
     const emittedImages = new Map();
     const animationFrames = [];
     const movementPaths = [];
+    const namespaceImageRoots = [];
     const namedAnimations = new Map();
     const actionAnimations = new Map();
     const emittedAnimations = new Map();
@@ -303,7 +304,9 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         return randomness.get(node);
     };
     const hasEvaluationEffect = node => values.isUpdate(node) ||
-        (ts.isCallExpression(node) && functions.get(procedureId(node))?.resultType) ||
+        (ts.isCallExpression(node) && (functions.get(procedureId(node))?.resultType ||
+            name(node.expression) === 'image.create' ||
+            ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'clone')) ||
         Boolean(ts.forEachChild(node, child => hasEvaluationEffect(child) || undefined));
     const temporary = type => {
         const slot = 'arcade_argument_' + sequenceSlots.length;
@@ -591,6 +594,7 @@ game_continue_after_tile_move(${resume});`));
             const callee = functions.get(procedureId(operation));
             if (callee) return callee.resultType;
             const api = name(operation.expression);
+            if (api === 'image.create') return IMAGE_REFERENCE;
             const member = operation.expression;
             if (ts.isPropertyAccessExpression(member) && ts.isIdentifier(member.expression) &&
                 actionAnimationNames.has(member.expression.text)) {
@@ -1051,8 +1055,10 @@ game_continue_after_tile_move(${resume});`));
         if (namespaceBinding(node, scope)?.type === IMAGE_REFERENCE ||
             ts.isIdentifier(node) && scope.get(node.text)?.type === IMAGE_REFERENCE) return true;
         if (ts.isCallExpression(node)) {
-            return functions.get(procedureId(node))?.resultType === IMAGE_REFERENCE ||
-                actionAnimationMember(node.expression, scope) !== undefined && node.expression.name.text === 'getImage';
+            const member = node.expression;
+            return name(member) === 'image.create' || functions.get(procedureId(node))?.resultType === IMAGE_REFERENCE ||
+                ts.isPropertyAccessExpression(member) && member.name.text === 'clone' && hasImageValue(member.expression, scope) ||
+                actionAnimationMember(member, scope) !== undefined && member.name.text === 'getImage';
         }
         if (ts.isConditionalExpression(node)) return hasImageValue(node.whenTrue, scope) || hasImageValue(node.whenFalse, scope);
         if (ts.isBinaryExpression(node) && [ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken].includes(node.operatorToken.kind)) {
@@ -1259,8 +1265,20 @@ game_continue_after_tile_move(${resume});`));
         }
         const api = name(form.expression);
         const member = form.expression;
+        if (api === 'image.create' && !functions.has(api) && !scope.has('image') && !sprites.has('image') &&
+            !callbackSprites.has('image') && !namespaceBinding(member.expression, scope) && !imageAssets.has('image')) {
+            const code = orderedIntegers(call(form, 2), scope, ([width, height]) =>
+                `game_create_image(${width}, ${height}, __FILE__, __LINE__)`);
+            return {type: IMAGE_REFERENCE, code};
+        }
         if (ts.isPropertyAccessExpression(member) && hasImageValue(member.expression, scope)) {
-            if (member.questionDotToken || member.name.text !== 'getPixel') refuse(member, 'Read pixels using getPixel on a read-only Arcade image.');
+            if (member.questionDotToken) refuse(member, 'Access an Arcade image directly.');
+            if (member.name.text === 'clone') {
+                call(form, 0);
+                const image = values.requireType(member.expression, values.expression(member.expression, scope), IMAGE_REFERENCE);
+                return {type: IMAGE_REFERENCE, code: `game_clone_image(${image}, __FILE__, __LINE__)`};
+            }
+            if (member.name.text !== 'getPixel') refuse(member, 'Use getPixel or clone as an Arcade image expression.');
             const [x, y] = call(form, 2);
             const code = sequence([member.expression, x, y], [
                 {type: IMAGE_REFERENCE, code: checkedImage(member.expression, scope)},
@@ -1736,10 +1754,26 @@ game_continue_after_tile_move(${resume});`));
         return `${entry.symbol}_schedule(${delay}, ${state ? '&' + state : 'NULL'});`;
     }
 
+    const imageWriters = new Map([
+        ['fill', ['game_fill_image', 1]],
+        ['setPixel', ['game_set_image_pixel', 3]],
+        ['fillRect', ['game_fill_image_rect', 5]]
+    ]);
     const visualCall = (form, scope) => {
         const member = form.expression;
         if (ts.isPropertyAccessExpression(member) && hasImageValue(member.expression, scope)) {
-            return `(void)(${arcadeExpression(form, scope).code});`;
+            const writer = imageWriters.get(member.name.text);
+            if (!writer) return `(void)(${arcadeExpression(form, scope).code});`;
+            if (member.questionDotToken) refuse(member, 'Update an Arcade image directly.');
+            const image = member.expression;
+            if (constantImage(image, scope)) refuse(image, 'Clone the read-only Arcade image before changing its pixels.');
+            const [method, arity] = writer;
+            const args = call(form, arity);
+            const art = values.requireType(image, values.expression(image, scope), IMAGE_REFERENCE);
+            const operands = [{type: IMAGE_REFERENCE, code: art},
+                ...args.map(node => ({type: 'number', code: integerExpression(node, scope)}))];
+            return sequence([image, ...args], operands, ordered =>
+                `${method}(${ordered.join(', ')}, __FILE__, __LINE__);`);
         }
         const api = name(form.expression);
         const timer = timerCall(form, scope, api);
@@ -2193,6 +2227,7 @@ game_continue_after_tile_move(${resume});`));
             publicNamespaceState.set(qualified, value);
             reserved.add(qualified);
         } else privateMembers.set(value.name, value);
+        if (value.type === IMAGE_REFERENCE) namespaceImageRoots.push(symbol);
         if (value.type === NUMBER_PAIR_HANDLER) handlerSlots.push(value);
         else namespaceStates.push(value.type === IMAGE_REFERENCE ? `static ${values.cType(value.type)} ${symbol};` :
             `static struct arcade_scalar_state ${symbol};`);
@@ -2971,6 +3006,7 @@ ${located(statement.expression, `while (${test});`)}`);
     function persistFiberValue (fiber, value, type = values.cType(value.type)) {
         fiber.fields.push(`${type} ${value.symbol};`);
         if (type === 'struct arcade_sprite_ref') (fiber.spriteFields ||= []).push(value.symbol);
+        if (value.type === IMAGE_REFERENCE) (fiber.imageFields ||= []).push(value.symbol);
         value.symbol = 'locals->' + value.symbol;
     }
 
@@ -3285,6 +3321,10 @@ arcade_resume_${step}:;`);
                     `static const size_t sprite_offsets[] = {${fiber.spriteFields.map(field => `offsetof(struct ${locals}, ${field})`).join(', ')}};`,
                     `game_track_fiber_sprites(fiber, sprite_offsets, ${fiber.spriteFields.length});`
                 ] : []),
+                ...(fiber.imageFields ? [
+                    `static const size_t image_offsets[] = {${fiber.imageFields.map(field => `offsetof(struct ${locals}, ${field})`).join(', ')}};`,
+                    `game_track_fiber_images(fiber, image_offsets, ${fiber.imageFields.length});`
+                ] : []),
                 'if (arcade_script_depth++ == 0) arcade_loop_budget = ARCADE_LOOP_LIMIT;',
                 ...(steps.length ? [`switch (game_fiber_step(fiber)) ${body([...steps, 'default: break;'])}`] : []),
                 ...effects,
@@ -3577,9 +3617,15 @@ arcade_resume_${step}:;`);
     const trackSpriteBindings = spriteBindingRoots.length ?
         [`static const struct arcade_sprite_ref *const sprite_bindings[] = {${spriteBindingRoots.join(', ')}};`,
             `game_track_sprite_bindings(sprite_bindings, ${spriteBindingRoots.length});`] : [];
+    const imageRoots = [...namespaceImageRoots,
+        ...[...globals.values()].filter(value => value.type === IMAGE_REFERENCE).map(value => value.symbol)];
+    const trackImageBindings = imageRoots.length ? [
+        `static const struct arcade_image *const *const image_bindings[] = {${imageRoots.map(symbol => '&' + symbol).join(', ')}};`,
+        `game_track_image_bindings(image_bindings, ${imageRoots.length});`
+    ] : [];
     const finishDefaults = authoredFinish || hasImplicitFinish(file) ? music.finishDefaults(file) : [];
     startup.push(functionCode('arcade_start', dispatch([
-        ...trackSpriteBindings, ...registerGlyphs, ...finishDefaults, ...start.slice(0, startupWaits[0]?.next)
+        ...trackSpriteBindings, ...trackImageBindings, ...registerGlyphs, ...finishDefaults, ...start.slice(0, startupWaits[0]?.next)
     ])));
     const hasEntryPoint = Boolean(start.length > inertNamespaceStores || handlers.size || intervals.length || updates.length ||
         overlaps.length || wallHits.length || tileOverlaps.length || statusEvents.length || infoEvents.length);

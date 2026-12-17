@@ -4733,14 +4733,16 @@ struct arcade_fiber {
     struct arcade_fiber **pending_timer;
     struct arcade_sprite_ref overlap[2];
     size_t local_size;
-    const size_t *sprite_offsets;
-    size_t sprite_offset_count;
+    const size_t *sprite_offsets, *image_offsets;
+    size_t sprite_offset_count, image_offset_count;
     uint64_t due, order, timeout;
     unsigned step;
     struct arcade_button_queue queue;
     bool repeat, after_frame, controller, continue_under_dialog, timer;
 };
 static struct arcade_fiber fibers[MAX_FIBERS], frame_script, startup_script;
+#include "mutable-image-host.inc"
+
 static bool frame_callbacks_pending, frame_music_ready;
 static void (*blocked_startup_resume)(void);
 static uint64_t fiber_order;
@@ -5009,6 +5011,11 @@ unsigned game_overlap_actor(const struct arcade_fiber *fiber, unsigned index) {
 
 void *game_fiber_locals(const struct arcade_fiber *fiber) {
     return fiber->locals;
+}
+
+void game_track_fiber_images(struct arcade_fiber *fiber, const size_t *offsets, size_t count) {
+    fiber->image_offsets = offsets;
+    fiber->image_offset_count = count;
 }
 
 void game_track_fiber_sprites(struct arcade_fiber *fiber, const size_t *offsets, size_t count) {
@@ -5704,6 +5711,7 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
     if (fwrite(rgb, 1, sizeof(rgb), file) != sizeof(rgb) || fclose(file) != 0) fail("Write Arcade frame");
     if (!hud.game_over) memcpy(last_frame, rgb, sizeof(rgb));
     present_arcade_frame(renderer);
+    collect_images();
     printf("{\"frame\":%u,\"ms\":%llu,\"x\":%.8f,\"y\":%.8f,\"tones\":%u,"
         "\"pitch\":%d,\"samples\":%u,\"crossings\":%u,\"peak\":%u,\"queuedBytes\":%u,"
         "\"cameraX\":%lld,\"cameraY\":%lld,\"sprites\":[",
@@ -5738,6 +5746,10 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
         if (finish_show_best) printf(",\"bestScore\":%" PRId32 ",\"newBest\":%s",
             best_score, finish_new_best ? "true" : "false");
         if (restart_requested) fputs(",\"restartRequested\":true", stdout);
+    }
+    if (owned_image_allocations) {
+        printf(",\"images\":{\"allocated\":%" PRIu64 ",\"live\":%u,\"peak\":%u}",
+            owned_image_allocations, owned_image_count, owned_image_peak);
     }
     if (music_used) {
         printf(",\"music\":{\"starts\":%u,\"completions\":%u,\"stops\":%u,\"peak\":%u,"
@@ -5917,12 +5929,18 @@ int main(int argc, char **argv) {
             else remember_frame(renderer);
             render_music(clock_millis);
             present_arcade_frame(renderer);
+            collect_images();
             const uint64_t spent = SDL_GetTicks64() - frame_start;
             SDL_Delay(spent < FRAME_PERIOD_MS ? (Uint32)(FRAME_PERIOD_MS - spent) : 1);
         }
     }
 
     for (unsigned index = 0; index < MAX_FIBERS; index++) release_fiber(&fibers[index]);
+    while (owned_images) {
+        struct owned_image *image = owned_images;
+        owned_images = image->next;
+        free(image);
+    }
     for (unsigned index = 0; index < ARCADE_PLAYERS; index++) {
         disconnect_probe_gamepad(index);
         if (gamepads[index].device) SDL_GameControllerClose(gamepads[index].device);

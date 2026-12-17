@@ -1,0 +1,191 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+// The frame boundary runs with no generated C expressions on the stack.
+// Only program bindings, resumable locals and host-owned references can
+// keep an image across that boundary.
+enum { MAX_OWNED_IMAGES = 256 };
+struct owned_image {
+    struct arcade_image image;
+    struct owned_image *next;
+    bool marked;
+    unsigned char pixels[];
+};
+
+static struct owned_image *owned_images;
+static unsigned owned_image_count, owned_image_peak;
+static uint64_t owned_image_allocations;
+static const struct arcade_image *const *const *global_image_bindings;
+static size_t global_image_binding_count;
+
+void game_track_image_bindings(const struct arcade_image *const *const *bindings, size_t count) {
+    global_image_bindings = bindings;
+    global_image_binding_count = count;
+}
+
+static struct owned_image *find_owned_image(const struct arcade_image *image) {
+    for (struct owned_image *item = owned_images; item; item = item->next) {
+        if (&item->image == image) return item;
+    }
+    return NULL;
+}
+
+static struct owned_image *allocate_image(int32_t width, int32_t height, const char *source, int line) {
+    if (width < 0 || height < 0 || width > ARCADE_MAX_SPRITE_IMAGE || height > ARCADE_MAX_SPRITE_IMAGE) {
+        SDL_SetError("%s:%d: Arcade runtime image dimensions must be from 0 to %d",
+            source, line, ARCADE_MAX_SPRITE_IMAGE);
+        fail("Allocate Arcade image");
+    }
+    if (owned_image_count >= MAX_OWNED_IMAGES) {
+        SDL_SetError("%s:%d: Arcade runtime image limit reached before the next frame boundary", source, line);
+        fail("Allocate Arcade image");
+    }
+    const size_t area = (size_t)width * height;
+    struct owned_image *item = calloc(1, sizeof(*item) + (area ? area : 1));
+    if (!item) fail("Allocate Arcade image");
+    item->image = (struct arcade_image){width, height, item->pixels};
+    item->next = owned_images;
+    owned_images = item;
+    owned_image_count++;
+    owned_image_allocations++;
+    if (owned_image_count > owned_image_peak) owned_image_peak = owned_image_count;
+    return item;
+}
+
+const struct arcade_image *game_create_image(int32_t width, int32_t height, const char *source, int line) {
+    return &allocate_image(width, height, source, line)->image;
+}
+
+const struct arcade_image *game_clone_image(const struct arcade_image *image, const char *source, int line) {
+    image = arcade_checked_image(image, ARCADE_MAX_SPRITE_IMAGE, ARCADE_MAX_SPRITE_IMAGE, source, line);
+    struct owned_image *copy = allocate_image(image->width, image->height, source, line);
+    memcpy(copy->pixels, image->pixels, (size_t)image->width * image->height);
+    return &copy->image;
+}
+
+static struct owned_image *writable_image(const struct arcade_image *image, const char *source, int line) {
+    image = arcade_checked_image(image, ARCADE_MAX_SPRITE_IMAGE, ARCADE_MAX_SPRITE_IMAGE, source, line);
+    struct owned_image *item = find_owned_image(image);
+    if (!item) {
+        SDL_SetError("%s:%d: Clone the read-only Arcade image before changing its pixels", source, line);
+        fail("Write Arcade image");
+    }
+    return item;
+}
+
+static unsigned char palette_color(int32_t value, const char *source, int line) {
+    if (value < 0 || value > 15) {
+        SDL_SetError("%s:%d: Arcade image color must be between 0 and 15", source, line);
+        fail("Write Arcade image");
+    }
+    return (unsigned char)value;
+}
+
+static void refresh_image_sprites(const struct owned_image *image) {
+    for (unsigned slot = 0; slot < MAX_SPRITES; slot++) {
+        const struct arcade_sprite *sprite = &sprites[slot];
+        if (sprite->alive && sprite->pixels == image->pixels) {
+            game_image(slot, image->image.width, image->image.height, image->pixels);
+        }
+    }
+}
+
+void game_fill_image(const struct arcade_image *image, int32_t color, const char *source, int line) {
+    struct owned_image *item = writable_image(image, source, line);
+    memset(item->pixels, palette_color(color, source, line), (size_t)image->width * image->height);
+    refresh_image_sprites(item);
+}
+
+void game_set_image_pixel(const struct arcade_image *image, int32_t x, int32_t y, int32_t color,
+        const char *source, int line) {
+    struct owned_image *item = writable_image(image, source, line);
+    if (x < 0 || y < 0 || x >= image->width || y >= image->height) return;
+    item->pixels[y * image->width + x] = palette_color(color, source, line);
+    refresh_image_sprites(item);
+}
+
+void game_fill_image_rect(const struct arcade_image *image, int32_t x, int32_t y, int32_t width,
+        int32_t height, int32_t color, const char *source, int line) {
+    struct owned_image *item = writable_image(image, source, line);
+    if (width <= 0 || height <= 0) return;
+    const int64_t right = (int64_t)x + width;
+    const int64_t bottom = (int64_t)y + height;
+    const int left = x < 0 ? 0 : x;
+    const int top = y < 0 ? 0 : y;
+    const int end_x = right > image->width ? image->width : (int)right;
+    const int end_y = bottom > image->height ? image->height : (int)bottom;
+    if (left >= end_x || top >= end_y) return;
+    const unsigned char ink = palette_color(color, source, line);
+    for (int row = top; row < end_y; row++) {
+        memset(item->pixels + row * image->width + left, ink, (size_t)(end_x - left));
+    }
+    refresh_image_sprites(item);
+}
+
+static void mark_image(const struct arcade_image *image) {
+    struct owned_image *item = find_owned_image(image);
+    if (item) item->marked = true;
+}
+
+static void mark_image_pixels(const unsigned char *pixels) {
+    if (!pixels) return;
+    for (struct owned_image *item = owned_images; item; item = item->next) {
+        if (item->pixels == pixels) {
+            item->marked = true;
+            return;
+        }
+    }
+}
+
+static void mark_image_fiber(const struct arcade_fiber *fiber) {
+    const unsigned char *locals = fiber->locals;
+    if (!locals) return;
+    for (size_t index = 0; index < fiber->image_offset_count; index++) {
+        const struct arcade_image *const *binding = (const void *)(locals + fiber->image_offsets[index]);
+        mark_image(*binding);
+    }
+}
+
+static void mark_background_images(const struct arcade_scene_background *background) {
+    mark_image_pixels(background->backdrop.pixels);
+    for (unsigned index = 0; index < background->layer_count; index++) {
+        mark_image_pixels(background->layers[index].pixels);
+    }
+}
+
+static void collect_images(void) {
+    if (!owned_images) return;
+
+    for (size_t index = 0; index < global_image_binding_count; index++) mark_image(*global_image_bindings[index]);
+    mark_image_fiber(&startup_script);
+    mark_image_fiber(&frame_script);
+    for (unsigned index = 0; index < MAX_FIBERS; index++) mark_image_fiber(&fibers[index]);
+
+    for (unsigned slot = 0; slot < MAX_SPRITES; slot++) {
+        const struct arcade_sprite *sprite = &sprites[slot];
+        if (!sprite->alive) continue;
+        mark_image_pixels(sprite->pixels);
+        if (sprite->text) mark_image(sprite->text->icon);
+    }
+
+    mark_background_images(&root_background);
+    if (dialog.active) mark_background_images(&dialog.background);
+    for (unsigned index = 0; index < dialog_parent_count; index++) mark_background_images(&dialog_parents[index].background);
+    mark_image(hud.heart);
+    for (unsigned index = 0; index < ARCADE_LEGACY_ANIMATION_LIMIT; index++) {
+        const struct action_animation *animation = &action_animations[index];
+        for (unsigned frame = 0; frame < animation->count; frame++) mark_image(animation->frames[frame]);
+    }
+
+    struct owned_image **link = &owned_images;
+    while (*link) {
+        struct owned_image *item = *link;
+        if (item->marked) {
+            item->marked = false;
+            link = &item->next;
+        } else {
+            *link = item->next;
+            free(item);
+            owned_image_count--;
+        }
+    }
+}
