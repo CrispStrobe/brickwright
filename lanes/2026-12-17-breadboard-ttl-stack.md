@@ -32,3 +32,10 @@ redistributable FUNSCII font, keeps serial alive, and a PS/2-scanned key lands
 in RAM and replaces the glyph. Removing CRTC /CS refuses by pin name. The
 shared-RAM rendering approximation and the remaining BBC BASIC fixture are
 called out in the test/lane.
+
+
+`bw-parts` PART-03 is now checked: `test/w65c02-workstation-pinouts.js` maps
+all eight CPU data bits to AY `da0-da7` and VDP/VIA `d0-d7`, resolves BDIR/BC1/
+BC2/A8/RESET/CLOCK, VDP MODE/both strobes, and VIA selects/CS pins, with a
+negative mutation swapping MODE for a strobe. All six workstation sidecars are
+seated on breadboard footprints.
