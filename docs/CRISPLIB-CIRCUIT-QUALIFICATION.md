@@ -2261,3 +2261,37 @@ The board runtime, ROMs, and WASM are identical to the rendering test pin.
 | ACK Pascal | `9d377c85` | `1fe59be2d8a19809805601a1388335381f51b9b7a991213f222ae3bb520caa0d` |
 
 [Engine change and timing tests](https://github.com/CrispStrobe/bw-board/pull/892)
+
+## Two MAX7219 matrices on Pico and Pico 2
+
+The same **Two MAX7219 matrices** card offers **Pico** and **Pico 2** for
+ACK EM BASIC, CrispBASIC, CrispLogo, Cowgol, and ACK Pascal. Choosing Pico
+loads a native UF2 in the RP2040 simulator. Choosing Pico 2 loads an ARM ELF
+in LabWired. The app pairs each image with its own board and schematic.
+Editable examples remain available through the Code library on its supported
+wired targets.
+
+The circuit drives LOAD, CLK, and DIN from GP17, GP18, and GP19 through a
+74HCT245. Both panels share the 5 V supply and buffered LOAD and CLK.
+The wired replay loads each image through the gallery's chip and language
+resolver, then verifies each panel's pixel rows, brightness, and shutdown.
+In the ten extra runs with DOUT open, the near panel keeps its pixels and
+the far panel stays in shutdown. The MAX7219 has no register readback.
+
+    node scripts/sync-labwired-wasm.mjs
+    node scripts/verify-crisplib-pico-max7219-chain.mjs
+
+The ten gallery images reproduced byte-for-byte in two builds using CrispLib
+`875d5285`, Pico SDK `a1438dff`, CrispBASIC `73240a94`,
+CrispLogo `c45a2d4`, Cowgol `c73d0ef5`, and ACK `d5360da3`.
+The replays use bw-board `32e0b1a2` and the pinned LabWired `2edfa4d6` WASM.
+
+| Language | Pico UF2 SHA-256 | Pico 2 ELF SHA-256 |
+| --- | --- | --- |
+| ACK EM BASIC | `320b684a7ad2290ef383f50527cd2ed280ceea66ded88dc75f34460b1926d924` | `e4be3284b3707f72aec1f232f25bec1c0d3e5f58068f865afa4556917ffed8bb` |
+| CrispBASIC | `45c085c0b9bdaaf6ac53d3a5117fa07d656551dfbb0bfc9afa279df9f3759358` | `36735e738f050000fc761af3ba20f49e78f46b1d03376f886841d1c1075b216b` |
+| CrispLogo | `91ae01b4f3515d3886eda396004d52c0fca4758d4be8bdb4abe8a5d28db34415` | `08a0635899f7959ce9d08677da89eb42169662f4faf59f1f72bc49b576fcb460` |
+| Cowgol | `f4251db1623dfb60da304a43f607aaf4a272c04e9d09556e70c27ec9d4c40d0d` | `794d31890315387a204b713ee787dc6bd2186bdd94e19ca6eacb087a968eaadc` |
+| ACK Pascal | `829e5acf5034b8d670f783c71a3c462aaca88b658919db3919aa5e80fb3688cc` | `4bf8c9a3962a0f5214c8e2cbfa105774e69e72dcfb511fec7262d0434c1acb7f` |
+
+[Wiring, complete programs, build commands, and firmware sizes](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-spi-device-cards.md#two-max7219-matrices)

@@ -28,7 +28,7 @@ const assets = new URL('../packages/scratch-gui/static/crispbasic/', import.meta
 const buildRequired = existsSync(new URL('manifest.json', assets)) ? false : 'Build and package the CrispBASIC runtime first';
 const finiteLessons = codeExampleStage.filter(example =>
     example.crispLibCircuit && example.language === 'basic' && !example.crispLibCircuitRepeat);
-const fixtureURL = new URL('../overlay/scratch-gui/static/code-examples/', import.meta.url);
+const fixtureRoot = new URL('../overlay/scratch-gui/', import.meta.url);
 
 test('the simulated-board BASIC profile and Code gallery share the supported targets', () => {
     for (const lesson of finiteLessons) {
@@ -55,11 +55,15 @@ for (const machine of CIRCUIT_BASIC_DEVICES) {
         for (const lesson of finiteLessons) {
             const bench = lesson.crispLibCircuitBench;
             await t.test(bench, async () => {
-                const data = JSON.parse(await readFile(new URL(lesson.circuitPath, fixtureURL), 'utf8'));
+                const fixture = lesson.circuitPath.startsWith('examples/') ?
+                    lesson.circuitPath.replace(/^examples\//, 'native-examples/') :
+                    `static/code-examples/${lesson.circuitPath}`;
+                const data = JSON.parse(await readFile(new URL(fixture, fixtureRoot), 'utf8'));
                 const model = Circuit.fromJSON(reseatCrispLibCircuit(data, bench, machine));
                 assert.equal(model.netlistError, null);
                 const board = model.board;
-                assert.equal(resolvePortableGpioController(board).controller.id, 'uno');
+                const controllerId = bench === 'max7219-chain' ? 'avr' : 'uno';
+                assert.equal(resolvePortableGpioController(board).controller.id, controllerId);
                 board.setPower(false);
                 if (bench === 'pcf8574') board.setControl('expButton', 1);
                 if (bench === 'gpio') board.onChange(event => {

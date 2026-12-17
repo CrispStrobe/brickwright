@@ -10003,5 +10003,185 @@
       "arduino-uno": "crisplib-avr-max7219-chain/uno.json",
       "arduino-nano": "crisplib-avr-max7219-chain/nano.json"
     }
+  },
+  {
+    "id": "crisplib-pico-max7219-chain-ack-basic",
+    "title": {
+      "en": "CrispLib Pico Two MAX7219 matrices · ACK EM BASIC",
+      "de": "CrispLib Pico Zwei MAX7219-Matrizen · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-max7219-chain/circuit.json",
+      "rom": "crisplib-pico-max7219-chain/ack-basic.uf2",
+      "intro": "crisplib-pico-max7219-chain/intro.md",
+      "introDE": "crisplib-pico-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2040"
+  },
+  {
+    "id": "crisplib-pico-max7219-chain-crispbasic",
+    "title": {
+      "en": "CrispLib Pico Two MAX7219 matrices · CrispBASIC",
+      "de": "CrispLib Pico Zwei MAX7219-Matrizen · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-max7219-chain/circuit.json",
+      "rom": "crisplib-pico-max7219-chain/crispbasic.uf2",
+      "intro": "crisplib-pico-max7219-chain/intro.md",
+      "introDE": "crisplib-pico-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2040"
+  },
+  {
+    "id": "crisplib-pico-max7219-chain-logo",
+    "title": {
+      "en": "CrispLib Pico Two MAX7219 matrices · CrispLogo",
+      "de": "CrispLib Pico Zwei MAX7219-Matrizen · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-max7219-chain/circuit.json",
+      "rom": "crisplib-pico-max7219-chain/logo.uf2",
+      "intro": "crisplib-pico-max7219-chain/intro.md",
+      "introDE": "crisplib-pico-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2040"
+  },
+  {
+    "id": "crisplib-pico-max7219-chain-cowgol",
+    "title": {
+      "en": "CrispLib Pico Two MAX7219 matrices · Cowgol",
+      "de": "CrispLib Pico Zwei MAX7219-Matrizen · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-max7219-chain/circuit.json",
+      "rom": "crisplib-pico-max7219-chain/cowgol.uf2",
+      "intro": "crisplib-pico-max7219-chain/intro.md",
+      "introDE": "crisplib-pico-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2040"
+  },
+  {
+    "id": "crisplib-pico-max7219-chain-pascal",
+    "title": {
+      "en": "CrispLib Pico Two MAX7219 matrices · ACK Pascal",
+      "de": "CrispLib Pico Zwei MAX7219-Matrizen · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-max7219-chain/circuit.json",
+      "rom": "crisplib-pico-max7219-chain/pascal.uf2",
+      "intro": "crisplib-pico-max7219-chain/intro.md",
+      "introDE": "crisplib-pico-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2040"
+  },
+  {
+    "id": "crisplib-pico2-max7219-chain-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 2 Two MAX7219 matrices · ACK EM BASIC",
+      "de": "CrispLib Pico 2 Zwei MAX7219-Matrizen · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-max7219-chain/circuit.json",
+      "rom": "crisplib-pico2-max7219-chain/ack-basic.elf",
+      "intro": "crisplib-pico2-max7219-chain/intro.md",
+      "introDE": "crisplib-pico2-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-max7219-chain-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 2 Two MAX7219 matrices · CrispBASIC",
+      "de": "CrispLib Pico 2 Zwei MAX7219-Matrizen · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-max7219-chain/circuit.json",
+      "rom": "crisplib-pico2-max7219-chain/crispbasic.elf",
+      "intro": "crisplib-pico2-max7219-chain/intro.md",
+      "introDE": "crisplib-pico2-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-max7219-chain-logo",
+    "title": {
+      "en": "CrispLib Pico 2 Two MAX7219 matrices · CrispLogo",
+      "de": "CrispLib Pico 2 Zwei MAX7219-Matrizen · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-max7219-chain/circuit.json",
+      "rom": "crisplib-pico2-max7219-chain/logo.elf",
+      "intro": "crisplib-pico2-max7219-chain/intro.md",
+      "introDE": "crisplib-pico2-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-max7219-chain-cowgol",
+    "title": {
+      "en": "CrispLib Pico 2 Two MAX7219 matrices · Cowgol",
+      "de": "CrispLib Pico 2 Zwei MAX7219-Matrizen · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-max7219-chain/circuit.json",
+      "rom": "crisplib-pico2-max7219-chain/cowgol.elf",
+      "intro": "crisplib-pico2-max7219-chain/intro.md",
+      "introDE": "crisplib-pico2-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-pico2-max7219-chain-pascal",
+    "title": {
+      "en": "CrispLib Pico 2 Two MAX7219 matrices · ACK Pascal",
+      "de": "CrispLib Pico 2 Zwei MAX7219-Matrizen · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico2",
+    "files": {
+      "circuit": "crisplib-pico2-max7219-chain/circuit.json",
+      "rom": "crisplib-pico2-max7219-chain/pascal.elf",
+      "intro": "crisplib-pico2-max7219-chain/intro.md",
+      "introDE": "crisplib-pico2-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "rp2350"
   }
 ]
