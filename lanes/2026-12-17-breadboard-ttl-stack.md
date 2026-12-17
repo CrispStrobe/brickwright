@@ -53,3 +53,13 @@ a hand-assembled VIA PA0-PA3 active-low piano scans four keys, emits VIA B
 note-on/off events without retrigger while held, prioritises simultaneous
 keys, falls back on release, retunes AY R0 per row, silences on all-up, and
 shows a broken key row leaves the other rows working.
+
+
+MUSIC-03 engine proof added to `bw-board/test/m6502-music-workstation.test.mjs`:
+the workstation ROM silences the AY on reset and waits for a VIA key, then
+starts three independent tone voices (440/521/651 Hz); each voice solos and
+mutes independently with matching rendered pitch, noise-only channel C with
+continuing-decay envelope is checked tick-by-tick against the datasheet
+LEVELS/LFSR reference and a same-state reference trace, and system reset
+returns to silence and can restart. `AY38912.reset()` also implements hardware
+reset.
