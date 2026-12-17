@@ -31,6 +31,21 @@ static inline void arcade_call_number_pair_handler(arcade_number_pair_handler ha
     active = false;
 }
 
+static inline const struct arcade_image *arcade_checked_image(const struct arcade_image *image,
+        int max_width, int max_height, const char *source, int line) {
+    if (!image || image->width <= 0 || image->height <= 0 ||
+            image->width > max_width || image->height > max_height) {
+        fprintf(stderr, "%s:%d: Expected an Arcade image up to %d x %d pixels.\n", source, line, max_width, max_height);
+        exit(EXIT_FAILURE);
+    }
+    return image;
+}
+
+static inline int32_t arcade_image_pixel(const struct arcade_image *image, int32_t x, int32_t y) {
+    if (x < 0 || y < 0 || x >= image->width || y >= image->height) return 0;
+    return image->pixels[y * image->width + x];
+}
+
 struct arcade_scalar_state {
     int32_t value;
     bool defined;

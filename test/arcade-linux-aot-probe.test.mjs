@@ -308,6 +308,48 @@ test('Arcade inferred results retain path, type and suspension checks', () => {
         'inferred.ts'));
 });
 
+test('Arcade procedures pass and infer read-only Image references', () => {
+    const source = `
+namespace Life {
+    export const badge = img\`2 3\`
+    export function identity(art: Image) { return art }
+    export function preset() { return Life.badge }
+}
+function select(flag: boolean): Image {
+    return flag ? Life.identity(Life.preset()) : img\`4\`
+}
+function shade(art: Image) {
+    return art.getPixel(1, 0) + art.height
+}
+const chosen = select(true)
+const actor = sprites.create(chosen)
+actor.setImage(select(false))
+scene.setBackgroundImage(select(true))
+scene.setBackgroundColor(shade(chosen))
+`;
+    const c = lowerArcadeProbe(source, 'images.ts');
+    assert.match(c, /const struct arcade_image \* arcade_procedure_0\(const struct arcade_image \* value_/);
+    assert.match(c, /const struct arcade_image \* arcade_procedure_1\(void\)/);
+    assert.match(c, /const struct arcade_image \* arcade_procedure_2\(bool value_/);
+    assert.match(c, /int32_t arcade_procedure_3\(const struct arcade_image \* value_/);
+    assert.match(c, /game_capture_sprite[^\n]*[\s\S]*game_image\(game_resolve_sprite\(image_target/);
+    assert.match(c, /game_backdrop\(art->width, art->height, art->pixels\)/);
+    assert.match(c, /arcade_image_pixel\(arcade_checked_image/);
+});
+
+test('Arcade Image arguments and results enforce read-only storage and typing', () => {
+    const cases = [
+        ['function mutate(art: Image) { art.setPixel(0, 0, 7) }', /read-only Arcade image/],
+        ['function copy(art: Image): Image { return art.clone() }', /read-only Arcade image/],
+        ['function equal(one: Image, two: Image) { return one === two }', /instead of image identity/],
+        ['function take(art: Image) {}\ntake(7)', /Expected an Arcade Image value/],
+        ['function choose(flag: boolean, art: Image): Image { if (flag) return art }',
+            /Return a result on every Arcade procedure path/],
+        ['function choose(art: Image): Image { pause(1); return art }', /completes without waiting/]
+    ];
+    for (const [source, expected] of cases) assert.throws(() => lowerArcadeProbe(source, 'images.ts'), expected);
+});
+
 test('Arcade namespace handlers pass through typed parameters and select fallbacks before arguments', () => {
     const source = `
 namespace Life {
@@ -424,7 +466,7 @@ test('Arcade scalar procedures reject invalid result paths, unsupported types an
         ['function choose(flag: boolean): number { if (flag) return 1 }', /Return a result on every Arcade procedure path/],
         ['function choose(): number { return true }', /Expected an Arcade number value/],
         ['function choose(): boolean { return }', /Return a value from this Arcade result procedure/],
-        ['function choose(): string { return "one" }', /Use a void, number or boolean Arcade procedure result/],
+        ['function choose(): string { return "one" }', /Use a void, number, boolean or read-only Image Arcade procedure result/],
         ['function wait() { pause(10) }\nfunction choose(): number { wait(); return 1 }',
             /Use an Arcade result procedure that completes without waiting/],
         ['function choose(): number { game.gameOver(true); return 1 }',
