@@ -914,6 +914,34 @@ node scripts/probes/arcade-linux-aot/verify-namespace-state.mjs /tmp/arcade-name
 
 The audit and replay receipts are at `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-17-arcade-namespace-state-qualification/` on the VPS.
 
+### Cycle 112 after inferred scalar procedure results
+
+A procedure can omit its result annotation when its return expressions
+resolve to one supported scalar type. Inference follows authored calls
+before lowering startup and the callers. Result procedures still require
+a value on every path and use the existing signed 32-bit and Boolean
+checks. A return inside a nested callback belongs to that callback.
+
+A 24-frame MakeCode replay covers a lazy namespace counter called from a
+constant initializer, a nested inferred call, Boolean results and an
+argument that reads the counter before a later argument updates it.
+The earlier scalar and namespace replays matched another 143 frames.
+All 206 tests in the Linux Arcade probe suite passed.
+
+Inventory now lowers `ItemKind.Thing = create()`. Its next blocker is
+`getSpritesWithin`, which returns a filtered sprite array or an empty
+array. Six targeted archive snapshots still stop during lowering.
+
+The full corpus has **308 headless smoke passes out of 1,199**.
+All continuing passes retained their sampled RGB hashes. First blocker
+messages changed for 20 archives.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-inferred-procedures.mjs /tmp/arcade-inferred-procedures
+```
+
+The audit and replay receipts are at `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-17-arcade-inferred-procedure-qualification/` on the VPS.
+
 ### Next Linux Arcade capabilities
 
 - **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
@@ -932,18 +960,24 @@ The audit and replay receipts are at `/mnt/storage/brickwright-corpora/native-li
   fixtures for the supported API. Keep other versions outside the
   allowlist. Re-audit the projects that use the version and confirm PXT
   compilation for each new Linux pass.
-- **Inferred scalar results.** Use `darzu/arcade-inventory` as a
-  fixture for an unannotated procedure that returns `nextKind++` and is
-  invoked from a namespace initializer. Infer compatible scalar results
-  before emitting callers and distinguish a function with no result
-  from an unsupported result type. Preserve declaration order and
-  signed integer checks. Compare at least one initializer and one later
-  call against pinned MakeCode, then re-audit the Inventory snapshot.
-- **Namespace handler state.** Use `jwunderl/arcade-conways` to trace
-  assignment of a callback into its private state slot and later
-  invocation at a generation update. Validate arity and argument types
-  at every assignment and call. Compare first registration, replacement,
-  and callback order against pinned MakeCode before re-auditing Conway's.
+- **Sprite list procedure results.** Use `darzu/arcade-inventory` to
+  qualify `getSpritesWithin`. Trace the scene's per-kind sprite lookup
+  and list order in pinned PXT. Compare an absent kind, a populated kind,
+  distance filtering, and destruction between reads. Define the lifetime
+  and ordering of sprite references returned from a procedure, and check
+  callbacks that capture those references before supporting timed pickup.
+  Re-audit Inventory and record any remaining arithmetic or timer gaps.
+- **Namespace handler state.** Use `jwunderl/arcade-conways` to qualify
+  a private `(number, number) => void` slot and a registration procedure
+  that assigns to it. Lower `(updateHandler || applyRules)(col, row)` so
+  an unassigned slot uses the fallback and each argument evaluates once
+  in source order. Retain the current callback for the duration of a call
+  if that callback installs a replacement. Preserve private scope across
+  reopened namespaces. Validate signature and lifetime at registration
+  and invocation. Compare fallback, first registration, replacement, and
+  captured state across generation updates against pinned MakeCode. Add
+  rejection tests for unsupported signatures or captures and report the
+  next diagnostic from the original Conway's snapshot.
 - **Legacy resource galleries.** Six projects were refused at a declared
   `.jres` file outside the existing `.g.jres` convention. Resolve an archived
   gallery and its matching authored helper in pinned PXT. Compare resource
