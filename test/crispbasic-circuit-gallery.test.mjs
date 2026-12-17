@@ -81,6 +81,12 @@ for (const machine of CIRCUIT_BASIC_DEVICES) {
                     const result = await runner.run(source);
                     assert.equal(result.status, 'completed', JSON.stringify(result.error));
                     assert.match(result.text, /CIRCUIT OK/);
+                    if (bench === 'mcp4725') {
+                        assert.match(source, /FNCircuitDacWrite\(scl%, sda%, address%, code%\)/);
+                        assert.match(source, /address% = &61/);
+                        assert.match(result.text, /DAC code read back:\s*2048/);
+                        assert.match(result.text, /DAC code read back:\s*3072/);
+                    }
                     assert.equal(board.powered, false);
                     assert.ok(board.getPinStates().every(pin => pin.mode === 'input'));
                 } finally {
