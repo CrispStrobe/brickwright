@@ -2235,10 +2235,14 @@ pixel masks and brightness settings on both panels, as well as GPIO release.
 The existing five single-panel examples passed the same browser regression.
 Both Uno and Nano CrispBASIC firmware exports also rebuilt from edited
 library source and displayed the edited mask on the far panel.
+The installed browser build opened all ten native choices from the
+Circuit gallery and verified each lit pixel on both displays. All five
+editable Nano programs also opened from the Code library.
 All checks used simulation.
 
 ```sh
 node scripts/verify-crisplib-avr-max7219-chain.mjs
+node scripts/verify-crisplib-avr-max7219-chain-gallery.mjs APP_URL
 node --test --test-name-pattern='drives two MAX7219|exercises max7219 through' scripts/verify-crisplib-circuit.mjs
 ```
 

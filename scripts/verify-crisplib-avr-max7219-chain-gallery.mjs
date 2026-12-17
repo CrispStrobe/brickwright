@@ -7,7 +7,11 @@ const [url] = process.argv.slice(2);
 assert.ok(url, 'Usage: node scripts/verify-crisplib-avr-max7219-chain-gallery.mjs APP_URL');
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
 assert.ok(executablePath, 'Set PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH to the shared Chromium');
-const browser = await chromium.launch({executablePath});
+const browser = await chromium.launch({executablePath,
+    ...(process.platform === 'linux' ? {
+        args: ['--use-angle=swiftshader', '--in-process-gpu', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+    } : {})
+});
 try {
     const page = await browser.newPage({locale: 'en-US', viewport: {width: 1440, height: 980}, serviceWorkers: 'block'});
     page.setDefaultTimeout(45000);
