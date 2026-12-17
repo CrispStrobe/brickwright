@@ -3,6 +3,20 @@
 **14 December 2026 — owner-requested planning checkpoint; all new implementation gates open.**
 This is the canonical cross-repository task index for the two new retro targets, not a claim that either machine or a new compiler route is shipped. The [existing native-app roadmap](NATIVE-APP-COMPILATION-ROADMAP.md) (NA), [CrispBASIC compiled apps](https://github.com/CrispStrobe/crispbasic/blob/main/COMPILED-APP-ROADMAP.md) (CBAPP), [LLVM roadmap](LLVM-WASM-ROADMAP.md) and [ACK shared toolchain plan](https://github.com/CrispStrobe/ack/blob/main/doc/SHARED-TOOLCHAIN-ROADMAP.md) retain their owners and gates. Neither this lane nor the modern graphical application lane waits for the other to finish. Claim non-overlapping implementation lanes under each repository's existing rules; use upstream changes and reviewed immutable supplier pins, not edits to generated/vendor copies.
 
+## Related strict permissive breadboard lane — 17 December 2026
+
+See [retrocomputer and console breadboards](BREADBOARD-ROADMAP.md#retrocomputer-and-console-breadboards),
+particularly RB-LIC-05/06 and RB-MACH-08/16/17. Share the existing compiler,
+artifact and debugger work; qualify wired CPU, PPU/chipset, DMA and
+cartridge/Chip RAM paths separately. The strict profile excludes MPL, GPL
+and other non-permissive required components, including the MPL vAmiga
+Core candidate under its current license. Audit exact TetaNES core/asset
+provenance and dependencies separately from its frontend, and use only
+qualified permissive replacements or independently authored alternatives
+if an input fails. Original bare images and NES NROM cartridges supply
+initial tests. The functional target and compiler tasks below retain
+their existing scope.
+
 ## 1. Baseline to reuse, not reimplement
 
 | Supplier | Observed baseline | Boundary |

@@ -475,6 +475,11 @@ Shift+Esc returns focus to the full-screen toggle. A normal mouse click
 preserves the position used to calculate the next movement packet.
 [Portable 386 player input](https://github.com/CrispStrobe/bw-board/blob/02282840c92c542537aa20c10d4c3fb58919062d/packages/pc-emulator/README.md#browser-player)
 
+Version 0.36.9 keeps covered controls out of the tab order in full screen.
+The controls below the display scroll independently when needed.
+Escape exits full screen when focus is on the full-screen toggle.
+[Portable 386 player input](https://github.com/CrispStrobe/bw-board/blob/7f1520ef5241373dd1053b2cbbf06edc0ccca537/packages/pc-emulator/README.md#browser-player)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
