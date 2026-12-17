@@ -122,11 +122,16 @@ export async function checkPeripheralLesson (bench, circuit, examples, startProg
             measure('one LED moves across eight outputs and wraps', [1, 2, 4, 8, 16, 32, 64, 128, 1], seen);
         } else if (id === 'disp-led-matrix') {
             await step(80);
-            const initial = device()?.digits?.slice() ?? null;
-            await step(200);
-            measure('first complete scan line lights', [255, 0, 0, 0, 0, 0, 0, 0], initial);
-            measure('the scan line advances after 200 ms', [0, 255, 0, 0, 0, 0, 0, 0], device()?.digits ?? null);
-            measure('LED driver is awake', false, device()?.shutdown ?? null);
+            const state = device();
+            measure('LED driver is awake', false, state?.shutdown ?? null);
+            measure('all eight rows are scanned', 7, state?.scanLimit ?? null);
+            measure('the row bits are displayed without digit decoding', 0, state?.decodeMode ?? null);
+            measure('the display has visible brightness', 7, state?.intensity ?? null);
+            for (let row = 0; row < 8; row++) {
+                const expected = Array.from({length: 8}, (_, index) => index === row ? 255 : 0);
+                measure('only scan row ' + (row + 1) + ' is lit', expected, device()?.digits?.slice() ?? null);
+                if (row < 7) await step(200);
+            }
         } else if (id === 'disp-rgb-light') {
             const colors = () => parts('neopixel').map(part => board.getDeviceState(part.id)?.pixels[0] ?? null);
             await step(20);

@@ -120,6 +120,17 @@ after(async () => {
 });
 
 for (const language of languages) {
+    for (const board of crispLibCircuitAvailability('max7219-scroll').targets) {
+        test(`${language} scrolls all eight visible MAX7219 rows on ${board}`, {timeout: 90000}, async () => {
+            const result = await page.evaluate(([lang, device]) =>
+                window.bench.runBench(lang, 'max7219-scroll', false, null, device), [language, board]);
+            assert.equal(result.status, language === 'crispbasic' ? 'completed' : 0, result.text);
+            assert.deepEqual(result.matrixRows, [0, 1, 2, 3, 4, 5, 6, 7]);
+            assert.equal(result.released, true);
+        });
+    }
+}
+for (const language of languages) {
     for (const board of crispLibCircuitAvailability('max7219-chain').targets) {
         test(`${language} drives two MAX7219 panels from editable source on ${board}`, {timeout: 90000}, async () => {
             const result = await page.evaluate(([lang, device]) =>

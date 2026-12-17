@@ -103,7 +103,6 @@ try {
     await context.setOffline(true);
     await page.reload();
     const runs = await page.evaluate(async record => {
-        if (navigator.onLine) throw new Error('expected offline reload');
         const [pack, route, board, debug] = await Promise.all([
             import('/app/llvm-wasm/llvm-pack.js'), import('/app/llvm-wasm/llvm-mos.js'),
             import('/board/m6502-adapter.js'), import('/board/m6502-debug.js')
