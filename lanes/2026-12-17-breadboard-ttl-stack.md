@@ -63,3 +63,12 @@ continuing-decay envelope is checked tick-by-tick against the datasheet
 LEVELS/LFSR reference and a same-state reference trace, and system reset
 returns to silence and can restart. `AY38912.reset()` also implements hardware
 reset.
+
+
+`bw-parts` PART-04 is now checked: `test/z80-terminal-pinouts.js` verifies the
+Z80 text-terminal parts set (Z80, MC6850 ACIA, MC6845 CRTC, 74HC244 input
+buffer, 74HC374 output latch and the 9-terminal keyboard module), maps ACIA
+`cs2b` and CRTC `csb`/`rsb`, both 74HC244 `/OE` pins, keyboard `d0-d7`/`da`,
+and rejects reversed buffer/latch bit order or a missing second buffer enable.
+The `ps2` sidecar note and diagram now explicitly identify the parallel
+keyboard interface rather than a raw PS/2 socket.
