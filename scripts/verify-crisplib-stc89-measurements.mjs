@@ -18,20 +18,43 @@ const tests = {
     mcp3008: [/ADC input mV:\s*2500/],
     tmp36: [/Temperature in tenths of a degree C:\s*247/],
     bh1750: [/Thousands of lux:\s*40/, /Remaining lux:\s*0/],
-    ina219: [/Bus voltage mV:\s*4800/, /Current mA:\s*-125/, /Bus power mW:\s*-600/]
+    ina219: [/Bus voltage mV:\s*4800/, /Current mA:\s*-125/, /Bus power mW:\s*-600/],
+    as5600: [/Magnet present:\s*1/, /Angle in tenths of a degree:\s*2700/, /Angle from software zero in tenths:\s*1800/],
+    bmp280: [/T10:\s*-125/, /P10:\s*9876/],
+    tcs34725: [/Clear thousands:\s*50/, /Blue thousands:\s*65/, /Blue remainder:\s*535/],
+    veml7700: [/Ambient light lux:\s*2688/],
+    mpu6050: [/Y acceleration mg:\s*-500/, /Z acceleration mg:\s*1000/,
+        /X gyro in tenths of a degree per second:\s*-200/, /Sensor temperature in tenths of a degree C:\s*965/]
 };
+const requested = process.argv.slice(2);
+assert.ok(requested.every(bench => Object.hasOwn(tests, bench)), 'Unknown measurement lesson');
 const scratch = await mkdtemp(join(tmpdir(), 'crisplib-stc89-measurements-'));
 try {
-    for (const [bench, patterns] of Object.entries(tests)) {
+    for (const bench of requested.length ? requested : Object.keys(tests)) {
+        const patterns = tests[bench];
         const fixture = new URL(`../overlay/scratch-gui/native-examples/crisplib-stc89-${bench}/circuit.json`, import.meta.url);
         const data = JSON.parse(await readFile(fixture, 'utf8'));
         const spi = bench === 'mcp3008' || bench === 'tmp36';
         // The native firmware fixture uses P1 pins. The editable simulator
         // profile has a separate logical pin map.
         const lesson = crispBasicBenchSource(bench);
-        const source = spi ?
+        let source = spi ?
             lesson.replace('FNCircuitAdcSelect(13, 11, 10, 12)', 'FNCircuitAdcSelect(2, 3, 6, 4)') :
             lesson.replace('scl% = 19', 'scl% = 6').replace('sda% = 18', 'sda% = 7');
+        if (bench === 'bmp280') {
+            // Use one failure branch and short UART labels in the 8 KiB ROM.
+            source = [
+                '10 IF FNCircuitBmp280Begin(6,7,119) <> 0 THEN GOTO 900',
+                '20 IF FNCircuitBmp280Sample(6,7,119) <> 0 THEN GOTO 900',
+                '30 PRINT "T10: ";FNCircuitBmp280TemperatureTenthsC',
+                '40 PRINT "P10: ";FNCircuitBmp280PressureTenthsHpa',
+                '50 PRINT "CIRCUIT OK"',
+                '60 END',
+                '900 PRINT "CIRCUIT FAILED"',
+                '910 END',
+                ''
+            ].join('\n');
+        }
         assert.notEqual(source, lesson, bench);
         const input = join(scratch, `${bench}.bas`);
         const output = join(scratch, bench);
