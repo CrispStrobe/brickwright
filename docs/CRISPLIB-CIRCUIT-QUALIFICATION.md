@@ -69,6 +69,11 @@ CRISPLIB_SDK_DIR=/path/to/CrispLib node scripts/verify-crisplib-native-digital.m
 Set `CRISPLIB_DIGITAL_BOARD` to `stc89c52rc`, `stm32f030` or `stm32g030`
 to run on one target.
 
+The new PCF8574 latch and bit calls also passed in native ACK EM BASIC
+and ACK Pascal programs on both Uno and Nano. The verified firmware
+updated P2 while P0 was held low, read the pins separately from the
+output latch, and confirmed the expected NACK at the unused address.
+
 ## Named peripheral APIs
 
 The 20 editable peripheral suites use named calls in the five Circuit
