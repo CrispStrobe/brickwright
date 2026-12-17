@@ -4160,7 +4160,12 @@ Optionen: --locale en|de. Die Ausgabe ist JSON auf stdout. measure, blends, evid
   "Drag along X": "Entlang X ziehen",
   "Drag along Y": "Entlang Y ziehen",
   "Drag along Z": "Entlang Z ziehen",
-  "Scale ring": "Ring skalieren"
+  "Scale ring": "Ring skalieren",
+  "From selection": "Aus Auswahl",
+  "Fit a freeform cage around the selected body or surface": "Einen Freiform-Käfig um den gewählten Körper oder die gewählte Fläche legen",
+  Reach: "Reichweite",
+  Curvature: "Krümmung",
+  "Show cage": "Käfig zeigen"
 }, es = {
   // Model and validation
   "exact-feature": "Exaktes Feature",
@@ -7343,10 +7348,10 @@ Nicht unterstützt: fillet, chamfer, shell und andere exakte Operationen.`,
   "{0} is required.": "{0} fehlt.",
   "{0} has more than {1} characters.": "{0} hat mehr als {1} Zeichen.",
   "The question": "Die Frage",
-  "pick is bodies, edges or faces.": "pick ist bodies, edges oder faces.",
+  "pick is bodies, edges, faces, points or sketch.": "pick ist bodies, edges, faces, points oder sketch.",
   "min and max are whole numbers from 1 to {0}, min not above max.": "min und max sind ganze Zahlen von 1 bis {0}, min nicht größer als max.",
   "There is no top-level body {0}.": "Es gibt keinen obersten Körper {0}.",
-  "body only goes with pick edges or faces.": "body gibt es nur mit pick edges oder faces.",
+  "body only goes with pick edges, faces or points.": "body gibt es nur mit pick edges, faces oder points.",
   "Offer 2 or {0} variants.": "Biete 2 oder {0} Varianten an.",
   "The label of variant {0}": "Die Bezeichnung von Variante {0}",
   "Give each variant its own label.": "Gib jeder Variante eine eigene Bezeichnung.",
@@ -7365,6 +7370,15 @@ Nicht unterstützt: fillet, chamfer, shell und andere exakte Operationen.`,
   "Choose {0} {1}": "{0} {1} wählen",
   "Choose {0} to {1} {2}": "{0} bis {1} {2} wählen",
   "Tap them in the view.": "In der Ansicht antippen.",
+  "Tap points on the model or workplane.": "Punkte am Modell oder auf der Arbeitsebene antippen.",
+  "Tap points on {0}.": "Punkte auf {0} antippen.",
+  "Choose from the sketches below.": "Aus den Skizzen unten wählen.",
+  "No sketches in the model yet.": "Noch keine Skizzen im Modell.",
+  point: "Punkt",
+  points: "Punkte",
+  sketch: "Skizze",
+  sketches: "Skizzen",
+  Clear: "Leeren",
   "Tap {0}, then tap it again to reach its {1}.": "{0} antippen, dann noch einmal, um an die {1} zu kommen.",
   "Tap the body, then tap it again to reach its {0}.": "Den Körper antippen, dann noch einmal, um an die {0} zu kommen.",
   Send: "Senden",
@@ -7385,10 +7399,11 @@ Nicht unterstützt: fillet, chamfer, shell und andere exakte Operationen.`,
   "No editor is connected. Start cad_live_session and let the user connect first.": "Kein Editor ist verbunden. Starte cad_live_session und lass zuerst verbinden.",
   "Give either pick or variants.": "Gib entweder pick oder variants an.",
   "Variant {0} ({1}): {2}": "Variante {0} ({1}): {2}",
+  "Variant {0} ({1}): give either commands or script.": "Variante {0} ({1}): gib entweder commands oder script an.",
   "Variant {0} ({1}) changes nothing.": "Variante {0} ({1}) ändert nichts.",
   "The editor did not answer.": "Der Editor hat nicht geantwortet.",
   "In a live session (cad_live_session): what the user has selected in the editor now, as stable names you can use in commands: bodies (id, name), and when they chose edges or faces of a body, the body, its edges (number and reference faceA+faceB, as fillet, chamfer and mates take them) and faces (stable name and description).": "In einer Live-Sitzung (cad_live_session): was im Editor gerade ausgewählt ist, mit stabilen Namen für Befehle: Körper (id, Name), und wenn Kanten oder Flächen eines Körpers gewählt sind, der Körper, seine Kanten (Nummer und Verweis FlächeA+FlächeB, wie fillet, chamfer und Mates sie nehmen) und Flächen (stabiler Name und Beschreibung).",
-  "In a live session: ask the user by pointing, instead of guessing. With pick (bodies, edges or faces; min and max, 1 to 64; body to keep it to one body) the user taps them in the view and the answer has them as stable names, as cad_get_selection gives. With variants (2 or 3, each a label and CAD terminal commands as cad_run_commands takes them, built on a copy of the model) the user sees a picture of each and chooses one; the chosen variant is then applied as one Undo step and the answer says which. The call waits for the answer (up to 10 minutes; not counted against the time limit). A user who declines gives a reason, which the error carries.": "In einer Live-Sitzung: durch Zeigen fragen statt raten. Mit pick (bodies, edges oder faces; min und max, 1 bis 64; body für nur einen Körper) werden sie in der Ansicht angetippt, und die Antwort enthält sie mit stabilen Namen wie cad_get_selection. Mit variants (2 oder 3, je eine Bezeichnung und CAD-Terminalbefehle wie für cad_run_commands, auf einer Kopie des Modells gebaut) erscheint ein Bild jeder Variante, und eine wird gewählt; die gewählte wird dann als ein Rückgängig-Schritt übernommen, und die Antwort sagt, welche. Der Aufruf wartet auf die Antwort (bis zu 10 Minuten; das zählt nicht zum Zeitlimit). Wer nicht antwortet, gibt eine Begründung, die der Fehler enthält."
+  "In a live session: ask the user by pointing, instead of guessing. With pick (bodies, edges, faces, points or sketch; min and max, 1 to 64; body to keep edges, faces or points to one body) the user taps them in the view (or chooses sketches) and the answer has them as stable names or coordinates. With variants (2 or 3, each a label and either CAD terminal commands or a CAD Script, optionally updating objectId, built on a copy of the model) the user sees a picture of each and chooses one; the chosen variant is then applied as one Undo step and the answer says which. The call waits for the answer (up to 10 minutes; not counted against the time limit). A user who declines gives a reason, which the error carries.": "In einer Live-Sitzung: durch Zeigen fragen statt raten. Mit pick (bodies, edges, faces, points oder sketch; min und max, 1 bis 64; body für Kanten, Flächen oder Punkte eines Körpers) werden sie in der Ansicht angetippt (oder Skizzen gewählt), und die Antwort enthält sie mit stabilen Namen oder Koordinaten. Mit variants (2 oder 3, je eine Bezeichnung und entweder CAD-Terminalbefehle oder ein CAD-Script, optional für objectId, auf einer Kopie des Modells gebaut) erscheint ein Bild jeder Variante, und eine wird gewählt; die gewählte wird dann als ein Rückgängig-Schritt übernommen, und die Antwort sagt, welche. Der Aufruf wartet auf die Antwort (bis zu 10 Minuten; das zählt nicht zum Zeitlimit). Wer nicht antwortet, gibt eine Begründung, die der Fehler enthält."
 }, Ks = {
   // Kinds, values and plays.
   "Printed joint": "Druckverbindung",
@@ -19010,14 +19025,14 @@ function bd(e, n, t, i, r, a = 0.25, s = 2e6) {
   return !0;
 }
 let C4, t5;
-const i5 = () => C4 ?? (C4 = import("./jolt-physics.wasm-compat-CauwSBuR.js").then((e) => e.default()));
+const i5 = () => C4 ?? (C4 = import("./jolt-physics.wasm-compat-DTXmEEim.js").then((e) => e.default()));
 function e0(e) {
   if (!e)
     return i5();
   if (t5)
     return t5;
   const n = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 10, 9, 1, 7, 0, 65, 0, 253, 15, 26, 11]);
-  return t5 = WebAssembly.validate(n) ? import("./jolt-physics.simd.wasm-compat-D-AM1Prs.js").then((t) => t.default()).catch(i5) : i5();
+  return t5 = WebAssembly.validate(n) ? import("./jolt-physics.simd.wasm-compat-C-MyJcUk.js").then((t) => t.default()).catch(i5) : i5();
 }
 const n0 = /* @__PURE__ */ new WeakMap(), t0 = /* @__PURE__ */ new WeakMap();
 function xd(e) {
@@ -20176,7 +20191,7 @@ function zd(e, n, t, i, r) {
   try {
     d = new Worker(new URL(
       /* @vite-ignore */
-      "" + new URL("collision-measurement.worker-CM9jh9QA.js", import.meta.url).href,
+      "" + new URL("collision-measurement.worker-6pugy8m8.js", import.meta.url).href,
       import.meta.url
     ), { type: "module" });
   } catch {
