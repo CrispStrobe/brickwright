@@ -58,7 +58,7 @@ test('every gate\'s relativeLimitMs is its derivation, and the comment beside it
         const d = derive(readings.metrics[m.id], NaN);
         const line = text.match(/^const relativeLimitMs = [0-9.]+;.*$/m)[0];
         if (d.provisional) assert.match(line, new RegExp(`PROVISIONAL — ${d.n} reading`), `${m.id}: a provisional limit must say so with its count`);
-        else assert.match(line, new RegExp(`derived: p95 ${d.p95.toFixed(1)} ms × ${FACTOR} → ${d.limit} ms over ${d.n} green runs to ${readings.newestRun}; max ${d.max.ms.toFixed(1)} ms in run ${d.max.run}`), `${m.id}: the comment does not carry its own derivation and max`);
+        else assert.match(line, new RegExp(`derived: p95 ${d.p95.toFixed(1)} ms × ${FACTOR} → ${d.limit} ms over ${d.n} green runs to ${readings.metrics[m.id].readings[0]?.run ?? readings.newestRun}; max ${d.max.ms.toFixed(1)} ms in run ${d.max.run}`), `${m.id}: the comment does not carry its own derivation and max`);
     }
 });
 

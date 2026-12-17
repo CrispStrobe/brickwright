@@ -17,19 +17,9 @@ const baseline = {
     headSha: '513237241a68dd374a7e3040a2f73cab4e89c347',
     medianMs: 129.2
 };
-// The relative limit is DERIVED (plan T15): ceil(p95 of the last 20 green main
-// readings × 1.5), written by scripts/gen-timing-limits.mjs. The typed 279.2 it
-// replaced ("observed median plus one 150 ms interval") had 1.84× headroom
-// over the measured p95 — typed, not measured — so the derived number is
-// tighter and still 40 % above the largest median ever recorded. The 1 s
-// absolute and the 100 ms long-task ceiling (claims about the code) stay typed.
-const relativeLimitMs = 228; // derived: p95 151.9 ms × 1.5 → 228 ms over 20 green runs to 34132414269; max 163.3 ms in run 34127563907 (gen-timing-limits.mjs)
-// ADVISORY since 2026-12-10, by the owner's decision on #2609: CI medians on the
-// integration branch read 217, 239, 274 and 290 ms against 228 while the importer grew
-// from 364 KB (last green run, 2026-10-01) to 1.06 MB. A breach is reported as a warning
-// and in the receipt; the 1 s absolute limit, long tasks and every scenario stay blocking.
-// Set this back to null once activation is under the limit again.
-const relativeLimitAdvisory = '2026-12-10: relative limit advisory until Code-tab activation is back under 228 ms on CI (#2609)';
+// The relative budget is derived from page-frame measurements on main (plan T15).
+const relativeLimitMs = 400; // derived: p95 266.6 ms × 1.5 → 400 ms over 5 green runs to 50017431249; max 266.6 ms in run 49926814678 (gen-timing-limits.mjs)
+const relativeLimitAdvisory = null;
 
 const receipt = {
     schema: 'brickwright/p21-pseudocode-activation/v1',

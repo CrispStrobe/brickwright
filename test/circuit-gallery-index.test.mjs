@@ -42,7 +42,7 @@ test('CrispLib circuit cards group the same wired language variants used by the 
             assert.ok(example.devices.includes(codeExample.machine), codeExample.id);
             assert.ok(codeExample.source.trim(), codeExample.id);
             const circuit = JSON.parse(readFileSync(new URL(
-                `../overlay/scratch-gui/static/code-examples/${codeExample.circuitPath}`, import.meta.url)));
+                `../overlay/scratch-gui/${example.artworkSource}`, import.meta.url)));
             assert.ok(Array.isArray(circuit.parts) && circuit.parts.length > 0, codeExample.circuitPath);
         }
     }
