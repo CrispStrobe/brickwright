@@ -6,7 +6,7 @@ import Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
 import {conversionFailure} from '../overlay/scratch-gui/src/lib/bw-conversion-error.js';
 import {codeArtworkMatches} from '../overlay/scratch-gui/src/lib/bw-code-artwork.js';
 import {balancedFrom} from './helpers/js-scope.mjs';
-import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
+import {codeCompileSignature, codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {VM} from './helpers/bw-vm.mjs';
 import {importGuiDependency} from './helpers/bw-integrated.mjs';
 import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
@@ -31,7 +31,7 @@ test('serialized and object VM diagnostics retain every SB3 path and omit unrela
 test('actual Code compile catch displays a real VM serialized validation rejection and preserves the loaded project', async () => {
     const source = await readPseudocodeImporterSource();
     const Editor = codeDocumentEditorClass(source,
-        codeEditorMethod(source, 'async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false, sourceIsCurrent} = {}) {'), {
+        codeEditorMethod(source, codeCompileSignature), {
             TWO_WAY: new Set(['pseudocode']), LANG_LABEL: {pseudocode: 'Pseudocode'},
             codeArtworkMatches, conversionFailure, DOS_LANG: {}
         });

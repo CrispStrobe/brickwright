@@ -1,6 +1,6 @@
 import {addAceKimFace, addChip8Face, addCp1Face, addScreenFace, CODE_SCREEN_FACE, machineScreenFace, placeClear,
     placeMachineScreen, controllerDockForDevice, controllerRouteRetiresSession} from '../../lib/controller-machine-faces.js';
-import {ROBOT_LAB_EVENTS, queueRobotLabExample, takeRobotLabExample} from '../../lib/robot-lab-events.js';
+import {ROBOT_LAB_EVENTS, queueRobotLabExample, robotExampleIsCurrent, takeRobotLabExample} from '../../lib/robot-lab-events.js';
 import {createDisplayStore} from '../../lib/screen-session.js';
 import {createKim1PascalWorksheet, prepareKim1WorksheetTerminal} from '../../lib/bw-machines/kim1-pascal-worksheet.js';
 import {kim1T} from '../../lib/bw-machines/kim1-l10n.js';
@@ -436,7 +436,9 @@ const GUIComponent = props => {
                 if (!queueRobotLabExample(runtime, detail)) return;
             }
             setRobotLabWanted(true);
-            if (!detail?.onResult) props.onActivateTab?.(robotLabIndex);
+            if (detail?.dock === 'robots' && robotExampleIsCurrent(detail)) {
+                setCircuitView({fullWidth: true, dock: 'robots'});
+            } else if (!detail?.onResult) props.onActivateTab?.(robotLabIndex);
         };
         const onError = event => {
             if (event.detail?.name === 'Robots') {
@@ -462,7 +464,8 @@ const GUIComponent = props => {
             if (!options.signal?.aborted && options.isCurrent?.() !== false) {
                 setCadPreference(true);
                 setCadWanted(true);
-                props.onActivateTab(cadTabIndex);
+                if (options.dockInCode) setCircuitView({fullWidth: true, dock: 'cad'});
+                else props.onActivateTab(cadTabIndex);
             }
             return {ok: true};
         } catch (error) {
@@ -500,7 +503,7 @@ const GUIComponent = props => {
             const {id, signal, isCurrent, onCommit, onResult} = event.detail || {};
             if (!id) return;
             event.preventDefault?.();
-            openCadJourney(id, {signal, isCurrent, onCommit}).then(result => onResult?.(result));
+            openCadJourney(id, {signal, isCurrent, onCommit, dockInCode: true}).then(result => onResult?.(result));
         };
         window.addEventListener('bw-open-cad-code-example', open);
         return () => window.removeEventListener('bw-open-cad-code-example', open);

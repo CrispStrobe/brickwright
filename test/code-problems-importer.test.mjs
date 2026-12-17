@@ -6,7 +6,7 @@ import {CompileError, compileSource} from '../packages/crisp-basic/src/compiler/
 import {prepareCompiledBasic, crispBasicSourceTargets} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {createCodeDocument, editCodeDocument} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {conversionFailure} from '../overlay/scratch-gui/src/lib/bw-conversion-error.js';
-import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
+import {codeCompileSignature, codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const importer = readPseudocodeImporterSource();
@@ -258,7 +258,7 @@ test('editing and reverting during compiler target selection cannot start an obs
 /** Real conversion readers/parsers fail before any project loading is permitted. */
 function conversionFixture (language, source) {
     const conversionMethods = [
-        'async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false, sourceIsCurrent} = {}) {',
+        codeCompileSignature,
         'async lib () {', 'convertedSource ({pseudocode, warnings = []}) {', 'activeCode () {'
     ].map(signature => codeEditorMethod(importer, signature)).join('\n');
     const Editor = codeDocumentEditorClass(importer, conversionMethods, {conversionFailure, DOS_LANG: {}});

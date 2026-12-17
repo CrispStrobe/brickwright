@@ -6,11 +6,11 @@ import {readFileSync} from 'node:fs';
 import {conversionFailure} from '../overlay/scratch-gui/src/lib/bw-conversion-error.js';
 import {captureCodeArtwork, codeArtworkMatches} from '../overlay/scratch-gui/src/lib/bw-code-artwork.js';
 import {scopeAfter} from './helpers/js-scope.mjs';
-import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
+import {codeCompileSignature, codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {createCodeDocument, addCodeProjection, selectCodeDocumentLanguage} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 const source = readPseudocodeImporterSource();
-const methods = ['async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false, sourceIsCurrent} = {}) {',
+const methods = [codeCompileSignature,
     'publishAppliedDevice (stc) {',
     'async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false,\n' +
     '        keepPythonDraft = false} = {}) {']
