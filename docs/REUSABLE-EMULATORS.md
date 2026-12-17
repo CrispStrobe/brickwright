@@ -445,6 +445,11 @@ Version 0.36.2 supports PS/2 Wrap Mode for guest mouse diagnostics.
 The 8042 echoes bytes through the aux port until the guest exits Wrap Mode.
 [Portable 386 player pointer behavior](https://github.com/CrispStrobe/bw-board/blob/bf4691b20d6e919984fd24410d294632d3c2dce8/packages/pc-emulator/README.md#browser-player)
 
+Version 0.36.3 preserves PS/2 mouse motion for Read Data when the guest
+disables automatic reports in Stream Mode. Re-enabling reports clears pending
+motion before the next streamed packet.
+[Portable 386 player pointer behavior](https://github.com/CrispStrobe/bw-board/blob/f37dc935a3d393e5e3800f0a24d7a83482a307f2/packages/pc-emulator/README.md#browser-player)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
