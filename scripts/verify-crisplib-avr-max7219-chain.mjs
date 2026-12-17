@@ -15,7 +15,7 @@ const card = gallery.find(({id}) => id === 'crisplib-max7219-chain');
 assert.ok(card);
 const complete = /\bBUS[ -]OK\b/;
 
-const editableDevices = ['arduino-mega', 'microbit', 'esp8266', 'stm32f030', 'stc89c52rc'];
+const editableDevices = ['arduino-mega', 'esp8266', 'stc89c52rc'];
 assert.equal(card.variants.length, 5);
 for (const variant of card.variants) {
     for (const device of editableDevices) {

@@ -10183,5 +10183,275 @@
     },
     "kind": "circuit",
     "firmwareChip": "rp2350"
+  },
+  {
+    "id": "crisplib-stm32-max7219-chain-ack-basic",
+    "title": {
+      "en": "CrispLib STM32F030 Two MAX7219 matrices · ACK EM BASIC",
+      "de": "CrispLib STM32F030 Zwei MAX7219-Matrizen · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-max7219-chain/circuit.json",
+      "rom": "crisplib-stm32-max7219-chain/ack-basic.bin",
+      "intro": "crisplib-stm32-max7219-chain/intro.md",
+      "introDE": "crisplib-stm32-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "stm32f030"
+  },
+  {
+    "id": "crisplib-stm32-max7219-chain-crispbasic",
+    "title": {
+      "en": "CrispLib STM32F030 Two MAX7219 matrices · CrispBASIC",
+      "de": "CrispLib STM32F030 Zwei MAX7219-Matrizen · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-max7219-chain/circuit.json",
+      "rom": "crisplib-stm32-max7219-chain/crispbasic.bin",
+      "intro": "crisplib-stm32-max7219-chain/intro.md",
+      "introDE": "crisplib-stm32-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "stm32f030"
+  },
+  {
+    "id": "crisplib-stm32-max7219-chain-logo",
+    "title": {
+      "en": "CrispLib STM32F030 Two MAX7219 matrices · CrispLogo",
+      "de": "CrispLib STM32F030 Zwei MAX7219-Matrizen · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-max7219-chain/circuit.json",
+      "rom": "crisplib-stm32-max7219-chain/logo.bin",
+      "intro": "crisplib-stm32-max7219-chain/intro.md",
+      "introDE": "crisplib-stm32-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "stm32f030"
+  },
+  {
+    "id": "crisplib-stm32-max7219-chain-cowgol",
+    "title": {
+      "en": "CrispLib STM32F030 Two MAX7219 matrices · Cowgol",
+      "de": "CrispLib STM32F030 Zwei MAX7219-Matrizen · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-max7219-chain/circuit.json",
+      "rom": "crisplib-stm32-max7219-chain/cowgol.bin",
+      "intro": "crisplib-stm32-max7219-chain/intro.md",
+      "introDE": "crisplib-stm32-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "stm32f030"
+  },
+  {
+    "id": "crisplib-stm32-max7219-chain-pascal",
+    "title": {
+      "en": "CrispLib STM32F030 Two MAX7219 matrices · ACK Pascal",
+      "de": "CrispLib STM32F030 Zwei MAX7219-Matrizen · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-max7219-chain/circuit.json",
+      "rom": "crisplib-stm32-max7219-chain/pascal.bin",
+      "intro": "crisplib-stm32-max7219-chain/intro.md",
+      "introDE": "crisplib-stm32-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "stm32f030"
+  },
+  {
+    "id": "crisplib-stm32g030-max7219-chain-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 Two MAX7219 matrices · ACK EM BASIC",
+      "de": "CrispLib STM32G030 Zwei MAX7219-Matrizen · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-max7219-chain/circuit.json",
+      "rom": "crisplib-stm32g030-max7219-chain/ack-basic.bin",
+      "intro": "crisplib-stm32g030-max7219-chain/intro.md",
+      "introDE": "crisplib-stm32g030-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "stm32g030"
+  },
+  {
+    "id": "crisplib-stm32g030-max7219-chain-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 Two MAX7219 matrices · CrispBASIC",
+      "de": "CrispLib STM32G030 Zwei MAX7219-Matrizen · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-max7219-chain/circuit.json",
+      "rom": "crisplib-stm32g030-max7219-chain/crispbasic.bin",
+      "intro": "crisplib-stm32g030-max7219-chain/intro.md",
+      "introDE": "crisplib-stm32g030-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "stm32g030"
+  },
+  {
+    "id": "crisplib-stm32g030-max7219-chain-logo",
+    "title": {
+      "en": "CrispLib STM32G030 Two MAX7219 matrices · CrispLogo",
+      "de": "CrispLib STM32G030 Zwei MAX7219-Matrizen · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-max7219-chain/circuit.json",
+      "rom": "crisplib-stm32g030-max7219-chain/logo.bin",
+      "intro": "crisplib-stm32g030-max7219-chain/intro.md",
+      "introDE": "crisplib-stm32g030-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "stm32g030"
+  },
+  {
+    "id": "crisplib-stm32g030-max7219-chain-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 Two MAX7219 matrices · Cowgol",
+      "de": "CrispLib STM32G030 Zwei MAX7219-Matrizen · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-max7219-chain/circuit.json",
+      "rom": "crisplib-stm32g030-max7219-chain/cowgol.bin",
+      "intro": "crisplib-stm32g030-max7219-chain/intro.md",
+      "introDE": "crisplib-stm32g030-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "stm32g030"
+  },
+  {
+    "id": "crisplib-stm32g030-max7219-chain-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 Two MAX7219 matrices · ACK Pascal",
+      "de": "CrispLib STM32G030 Zwei MAX7219-Matrizen · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-max7219-chain/circuit.json",
+      "rom": "crisplib-stm32g030-max7219-chain/pascal.bin",
+      "intro": "crisplib-stm32g030-max7219-chain/intro.md",
+      "introDE": "crisplib-stm32g030-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "stm32g030"
+  },
+  {
+    "id": "crisplib-microbit-v2-max7219-chain-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 Two MAX7219 matrices · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 Zwei MAX7219-Matrizen · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-max7219-chain/circuit.json",
+      "rom": "crisplib-microbit-v2-max7219-chain/ack-basic.hex",
+      "intro": "crisplib-microbit-v2-max7219-chain/intro.md",
+      "introDE": "crisplib-microbit-v2-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-max7219-chain-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 Two MAX7219 matrices · CrispBASIC",
+      "de": "CrispLib micro:bit V2 Zwei MAX7219-Matrizen · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-max7219-chain/circuit.json",
+      "rom": "crisplib-microbit-v2-max7219-chain/crispbasic.hex",
+      "intro": "crisplib-microbit-v2-max7219-chain/intro.md",
+      "introDE": "crisplib-microbit-v2-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-max7219-chain-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 Two MAX7219 matrices · CrispLogo",
+      "de": "CrispLib micro:bit V2 Zwei MAX7219-Matrizen · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-max7219-chain/circuit.json",
+      "rom": "crisplib-microbit-v2-max7219-chain/logo.hex",
+      "intro": "crisplib-microbit-v2-max7219-chain/intro.md",
+      "introDE": "crisplib-microbit-v2-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-max7219-chain-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 Two MAX7219 matrices · Cowgol",
+      "de": "CrispLib micro:bit V2 Zwei MAX7219-Matrizen · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-max7219-chain/circuit.json",
+      "rom": "crisplib-microbit-v2-max7219-chain/cowgol.hex",
+      "intro": "crisplib-microbit-v2-max7219-chain/intro.md",
+      "introDE": "crisplib-microbit-v2-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
+  },
+  {
+    "id": "crisplib-microbit-v2-max7219-chain-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 Two MAX7219 matrices · ACK Pascal",
+      "de": "CrispLib micro:bit V2 Zwei MAX7219-Matrizen · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-max7219-chain/circuit.json",
+      "rom": "crisplib-microbit-v2-max7219-chain/pascal.hex",
+      "intro": "crisplib-microbit-v2-max7219-chain/intro.md",
+      "introDE": "crisplib-microbit-v2-max7219-chain/intro.de.md"
+    },
+    "kind": "circuit",
+    "firmwareChip": "nrf52833"
   }
 ]
