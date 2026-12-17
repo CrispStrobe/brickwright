@@ -74,6 +74,40 @@ and ACK Pascal programs on both Uno and Nano. The verified firmware
 updated P2 while P0 was held low, read the pins separately from the
 output latch, and confirmed the expected NACK at the unused address.
 
+## Named display controls
+
+The six editable Circuit benches cover the 74HC595-driven seven-segment digit,
+HD44780 16×2 and 20×4 backpack displays, one MAX7219 matrix, SSD1306 and SH1106.
+The Circuit gallery offers a controller choice and an editable example in
+ACK EM BASIC, CrispBASIC, CrispLogo, Cowgol and ACK Pascal.
+
+The wired replay checks both states of the decimal point, the LCD text and
+backlight, the MAX7219 row pattern after fill and clear, and the OLED pixels
+after sending a buffered frame. The five device quick starts also run from
+the source blocks published in CrispLib. On STM32F030 and STM32G030, the
+CrispBASIC toolchain compiled five new API exercises per controller. The
+wired native simulator checked the shift-register latch, the matrix rows,
+the LCD's last two cells and backpack output, and corner and clipped glyph
+pixels on both OLEDs.
+
+The hosted programs use the portable circuit provider. Native firmware
+qualification for the new display calls covers CrispBASIC on the two STM32
+profiles. The STC89 streaming OLED firmware uses page-aligned text to fit
+its memory. See the [CrispLib device pages](https://github.com/CrispStrobe/CrispLib/tree/6426f561b33882bb0a80e9d6d602426899f9dfe2/docs/circuit-api)
+for function arguments, return values and examples.
+
+```shell
+CRISPLIB_SDK_DIR=/path/to/CrispLib CRISPLIB_CHECK_DISPLAY_CONTROLS=1 \
+  CRISPLIB_CHECK_API_DOCS=1 node --test \
+  --test-name-pattern 'draws with named display controls|runs the (seven-segment|hd44780|max7219|ssd1306|sh1106) API quick start' \
+  scripts/verify-crisplib-circuit.mjs
+```
+Compile and replay the ten native exercises with ARM GCC and CrispBASIC installed.
+
+```shell
+CRISPLIB_SDK_DIR=/path/to/CrispLib node scripts/verify-crisplib-native-display.mjs
+```
+
 ## Named peripheral APIs
 
 The 20 editable peripheral suites use named calls in the five Circuit

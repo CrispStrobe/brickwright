@@ -4,18 +4,18 @@ import {CRISP_BASIC_CIRCUIT_API, CRISP_BASIC_CIRCUIT_MODULES} from './crisplib-b
 const dependencies = {
     gpio: ['digital-controls'], pcf8574: ['digital-controls'], 'gpio-peripherals': ['digital-controls'],
     hd44780: ['pcf8574'], servo: ['pwm'],
-    max7219: ['spi-transfer'], mcp3008: ['spi-transfer'],
+    max7219: ['spi-transfer', 'digital-controls'], mcp3008: ['spi-transfer'],
     ds3231: ['i2c-transfer'], mcp4725: ['i2c-transfer'], at24c02: ['i2c-transfer'],
-    bh1750: ['i2c-transfer'], as5600: ['i2c-transfer'], ssd1306: ['i2c-transfer'],
+    bh1750: ['i2c-transfer'], as5600: ['i2c-transfer'], ssd1306: ['i2c-transfer', 'oled-canvas', 'oled-data'],
     bmp280: ['i2c-transfer'], sensors: ['i2c-transfer']
 };
-const aliases = {l293d: 'motor', 'led-pwm': 'pwm', tcs34725: 'sensors', ina219: 'sensors',
+const aliases = {sh1106: 'ssd1306',l293d: 'motor', 'led-pwm': 'pwm', tcs34725: 'sensors', ina219: 'sensors',
     mpu6050: 'sensors', veml7700: 'sensors', sgp30: 'sensors',
     '74hc595': 'gpio-peripherals', '74hc165': 'gpio-peripherals',
     'seven-segment': 'gpio-peripherals', 'keypad-4x4': 'gpio-peripherals', tmp36: 'mcp3008'};
 const initialize = {
     bmp280: 'clBmpReady%=0', sensors: 'clSensorReady%=0:clSensorAllocated%=0:clSensorKind%=0',
-    hd44780: 'clLcdReady%=0', bh1750: 'clCircuitLuxReady%=0',
+    hd44780: 'clLcdReady%=0', ssd1306: 'clOledReady%=0:clOledAllocated%=0', bh1750: 'clCircuitLuxReady%=0',
     max7219: 'clCircuitSpiReady%=0', mcp3008: 'clCircuitSpiReady%=0'
 };
 

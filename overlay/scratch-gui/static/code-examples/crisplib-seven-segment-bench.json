@@ -368,6 +368,32 @@
           "cathode": "f36"
         }
       }
+    },
+    {
+      "id": "r7",
+      "kind": "resistor",
+      "x": 428,
+      "y": 419,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "led7",
+      "kind": "led",
+      "x": 512,
+      "y": 419,
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "params": {
+        "color": "red"
+      }
     }
   ],
   "wires": [
@@ -736,6 +762,39 @@
       },
       "color": "black",
       "genPower": true
+    },
+    {
+      "id": "decimal-w28",
+      "from": {
+        "part": "shift",
+        "terminal": "qh"
+      },
+      "to": {
+        "part": "r7",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "decimal-w29",
+      "from": {
+        "part": "r7",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "led7",
+        "terminal": "anode"
+      }
+    },
+    {
+      "id": "decimal-w30",
+      "from": {
+        "part": "led7",
+        "terminal": "cathode"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
     }
   ],
   "holeWires": [
