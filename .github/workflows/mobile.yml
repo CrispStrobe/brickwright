@@ -7,6 +7,10 @@ on:
         description: Skip the Android job for an iOS verification run.
         type: boolean
         default: false
+      ios_simulator_smoke:
+        description: Install and launch the unsigned app on a fresh iPad simulator.
+        type: boolean
+        default: false
       sign_ios:
         description: >-
           Also build a SIGNED iOS IPA. Off by default because it talks to
@@ -3049,6 +3053,32 @@ jobs:
           ls "$APP"/AppIcon*.png >/dev/null 2>&1 \
             || { echo "::error::no AppIcon*.png in the built app — actool compiled no icon"; exit 1; }
           echo "frameworks + Info.plist keys + robot app icon present in $APP"
+
+      - name: Launch Brickwright on an iPad simulator
+        if: inputs.ios_simulator_smoke
+        working-directory: apps/tauri
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          app=$(find src-tauri/gen/apple/build -type d -name '*.app' -print -quit)
+          bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
+          runtime=$(xcrun simctl list runtimes -j | python3 -c \
+            'import json,sys; print(max((r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and ".iOS-" in r["identifier"]), key=lambda r: tuple(map(int,r["version"].split("."))))["identifier"])')
+          sim=$(xcrun simctl create 'Brickwright rover check' com.apple.CoreSimulator.SimDeviceType.iPad-A16 "$runtime")
+          cleanup() {
+            xcrun simctl shutdown "$sim" || true
+            xcrun simctl delete "$sim"
+          }
+          trap cleanup EXIT
+          xcrun simctl boot "$sim"
+          xcrun simctl bootstatus "$sim" -b
+          xcrun simctl install "$sim" "$app"
+          launched=$(xcrun simctl launch "$sim" "$bundle")
+          printf '%s\n' "$launched"
+          pid=${launched##* }
+          [[ "$pid" =~ ^[0-9]+$ ]]
+          sleep 5
+          kill -0 "$pid"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

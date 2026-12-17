@@ -1,0 +1,52 @@
+name: STC servo rover
+
+on:
+  push:
+    paths:
+      - '.github/workflows/stc-servo-rover.yml'
+      - 'scripts/verify-stc-servo-rover.mjs'
+      - 'overlay/scratch-gui/examples/servo-rover/circuit.stc*.json'
+      - 'overlay/scratch-gui/src/lib/emu8051/**'
+      - 'package-lock.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stc-servo-rover-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: CrispStrobe/CrispLib
+          ref: a101deb5944131875ac47adfa8f3170f18277b8b
+          path: rover-fixtures/crisplib
+          sparse-checkout: examples/circuit/servo-rover
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Install locked circuit dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Fetch and verify the ACK compiler
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP"
+          gh release download brickwright-wasm-179fe09a784592477a0f47beec7431979ff30422 \
+            -R CrispStrobe/ack -p ack-wasm.zip
+          echo '7b39ba8a97f821a3cea95bc7f874f0a0e887b491db4943796f8e5cc646b1d0be  ack-wasm.zip' | sha256sum -c
+          unzip -q ack-wasm.zip -d ack-package
+      - name: Compile and run all six firmware images
+        run: |
+          node scripts/verify-stc-servo-rover.mjs "$RUNNER_TEMP/ack-package" \
+            rover-fixtures/crisplib/examples/circuit/servo-rover
