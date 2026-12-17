@@ -79,15 +79,14 @@ class StageSelector extends React.Component {
     handleClick () {
         this.props.onSelect(this.props.id);
     }
-    handleNewBackdrop (backdrops_, shouldActivateTab = true) {
+    async handleNewBackdrop (backdrops_, shouldActivateTab = true) {
         const backdrops = Array.isArray(backdrops_) ? backdrops_ : [backdrops_];
-        return Promise.all(backdrops.map(backdrop =>
-            this.props.vm.addBackdrop(backdrop.md5, backdrop)
-        )).then(() => {
-            if (shouldActivateTab) {
-                return this.props.onActivateTab(COSTUMES_TAB_INDEX);
-            }
-        });
+        for (const backdrop of backdrops) {
+            await this.props.vm.addBackdrop(backdrop.md5, backdrop);
+        }
+        if (shouldActivateTab) {
+            return this.props.onActivateTab(COSTUMES_TAB_INDEX);
+        }
     }
     handleSurpriseBackdrop (e) {
         e.stopPropagation(); // Prevent click from falling through to selecting stage.
