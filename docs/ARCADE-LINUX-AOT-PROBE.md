@@ -816,6 +816,39 @@ node scripts/probes/arcade-linux-aot/verify-timers.mjs /tmp/arcade-timers
 
 The audit, comparison and replay receipts are at `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-17-arcade-timers-qualification/` on the VPS.
 
+### Cycle 112 after namespace procedures
+
+The native compiler resolves direct calls to exported namespace procedures
+and unqualified calls to their private helpers. It accepts exported
+numeric enums and namespaced constant images. A required `Sprite`
+parameter carries a generation-tracked reference through a pause, even
+when another callback reassigns the caller's sprite binding.
+
+The focused audit revisited 54 projects. Two contain only accepted
+extension declarations. The other 52 now report their next lowering
+blocker. Sprite Basics reaches a Boolean-returning procedure in its
+extension source.
+
+The full corpus has **308 headless smoke passes out of 1,199**.
+`JamesPBurke/platty-template` now runs using a `Sprite` parameter in its
+tile-placement helper. It compiled in pinned MakeCode and its archived
+replay matched 13 sampled RGB frames. `jwunderl/dedup-tutorial-ext` was
+reclassified as an empty program because its only source statement
+declares an unused function. All 307 continuing passes kept their
+previous sampled frame hashes.
+
+Both namespace fixtures matched 28 sampled RGB frames. The pause
+fixture compares frames on either side of resumption. All 214 probe
+tests passed, along with the nested-procedure and timer regressions.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-namespace-procedures.mjs /tmp/arcade-namespace
+```
+
+The audit and replay receipts are at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-17-arcade-namespace-procedure-qualification/`
+on the VPS.
+
 ### Next Linux Arcade capabilities
 
 - **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
@@ -834,19 +867,18 @@ The audit, comparison and replay receipts are at `/mnt/storage/brickwright-corpo
   fixtures for the supported API. Keep other versions outside the
   allowlist. Re-audit the projects that use the version and confirm PXT
   compilation for each new Linux pass.
-- **Timers cohort source blockers.** Classify the seven projects that now
-  reach lowering by their first unsupported construct. The preceding
-  corpus audit identifies function declarations as the first refused
-  namespace member in 40 projects. Use
-  `EugeneRedwing8/arcade-sprite-basics` to scope exported namespace
-  procedures taking sprite arguments, including assignment through the
-  parameter and calls to exported procedures. The archived Sprite Basics
-  project already compiles in pinned MakeCode. Qualify order and mutation
-  with native and MakeCode replays. The archived `gooebrone/gyattlover9999`
-  project needs a manifest correction for its undeclared `scroller`. Keep
-  that archive verdict until a corrected manifest qualifies independently.
-  Re-audit the affected manifests and
-  record the next source blocker or a smoke pass.
+- **Scalar procedure results.** Eight projects in the focused cohort
+  first fail at a number-returning procedure and two fail at a
+  Boolean-returning procedure, including Sprite Basics. Resolve procedure
+  signatures before lowering expressions and support non-suspending
+  scalar returns in global and namespace functions. Check every return
+  branch against its declared type. Preserve left-to-right argument
+  evaluation and the existing recursive-call diagnostic. Compare nested
+  calls, Sprite parameters and conditional returns with pinned MakeCode.
+  Re-audit the 10 archives in `namespace-result-gaps.json` and classify
+  their remaining blockers. Keep the archived `gooebrone/gyattlover9999`
+  verdict tied to its undeclared `scroller` dependency until a corrected
+  manifest qualifies independently.
 - **Legacy resource galleries.** Six projects were refused at a declared
   `.jres` file outside the existing `.g.jres` convention. Resolve an archived
   gallery and its matching authored helper in pinned PXT. Compare resource
