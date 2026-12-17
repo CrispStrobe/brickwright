@@ -45,6 +45,7 @@ const KNOWN_UNWIRED = {
     'verify-crisplib-avr-l293d.mjs': 'manual/local: installed AVR simulator with a locally compiled L293D HEX. Takes uno|nano and the HEX path.',
     'verify-crisplib-avr-max7219-chain.mjs': 'manual/local: replays both panels and a disconnected DOUT using the packaged Uno and Nano images.',
     'verify-crisplib-avr-max7219-chain-gallery.mjs': 'manual/local: checks native Uno and Nano choices and rendered pixels. Takes APP_URL.',
+    'verify-crisplib-cortex-max7219-chain.mjs': 'manual/local: replays both panels and a disconnected DOUT on STM32F030, STM32G030, and micro:bit V2. Requires the pinned LabWired WASM.',
     'verify-crisplib-pico-max7219-chain.mjs': 'manual/local: replays both panels and a disconnected DOUT on Pico and Pico 2. Requires the pinned LabWired WASM.',
     'verify-crisplib-pico-max7219-chain-gallery.mjs': 'manual/local: checks native Pico and Pico 2 choices and rendered pixels. Takes APP_URL.',
     'verify-crisplib-avr-spi-sensors-gallery.mjs': 'manual/local: served AVR SPI and I²C examples, including --i2c and --snapshots cases. Takes APP_URL and optional consumers.',
