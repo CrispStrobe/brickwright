@@ -26,7 +26,7 @@ const run = async image => {
 
 test('EMVM runtime matches its source receipt and imports only bytecode reads and console I/O', async () => {
     const receipt = JSON.parse(await readFile(new URL('manifest.json', directory), 'utf8'));
-    assert.equal(receipt.source, '8a94908ae5ff0a64a765b2a7dda20920f1ffc25e');
+    assert.equal(receipt.source, '2c25cc73ab34fa4574a61ad6254dcb53a2635379');
     for (const [name, expected] of Object.entries(receipt.assets)) {
         const hash = createHash('sha256').update(await readFile(new URL(name, directory))).digest('hex');
         assert.equal(hash, expected, name);
