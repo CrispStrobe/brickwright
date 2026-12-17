@@ -146,6 +146,7 @@ const SPRITE_CREATORS = new Set([
 const TEXT_SPRITE_METHODS = new Set(['setText', 'setMaxFontHeight', 'setIcon', 'setOutline', 'setBorder']);
 const MAX_SPRITE_IMAGE = 160;
 const MAX_ANIMATION_FRAME = 64;
+const MAX_ACTION_ANIMATIONS = 32;
 
 const SPRITE_FLAGS = new Map([
     ['SpriteFlag.Invisible', 'ARCADE_INVISIBLE'],
@@ -287,6 +288,7 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
     const animationFrames = [];
     const movementPaths = [];
     const namedAnimations = new Map();
+    const actionAnimations = new Map();
     const emittedAnimations = new Map();
     const functions = new Map();
     const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'assets', 'hex', 'tiles', 'tilemap', 'animation', 'Math', 'TileScale', 'TileDirection', 'screen', 'info', 'SpriteKind', 'SpriteFlag', 'CameraProperty', 'CollisionDirection', 'randint', 'ControllerButtonEvent', 'BackgroundAlignment', 'statusbars', 'StatusBarKind', 'StatusBarFlag', 'StatusBarSprite', 'mp', 'MultiplayerState', 'textsprite']);
@@ -565,6 +567,10 @@ game_continue_after_tile_move(${resume});`));
         }
         return null;
     };
+    const isActionAnimation = node => node && ts.isCallExpression(node) && name(node.expression) === 'animation.createAnimation';
+    const actionAnimationNames = new Set(file.statements.flatMap(statement =>
+        ts.isVariableStatement(statement) ? statement.declarationList.declarations.filter(item =>
+            ts.isIdentifier(item.name) && isActionAnimation(item.initializer)).map(item => item.name.text) : []));
     const knownNamespaceImages = new Set();
     for (const statement of file.statements) {
         if (!ts.isModuleDeclaration(statement) || !statement.body || !ts.isModuleBlock(statement.body)) continue;
@@ -585,6 +591,12 @@ game_continue_after_tile_move(${resume});`));
             const callee = functions.get(procedureId(operation));
             if (callee) return callee.resultType;
             const api = name(operation.expression);
+            const member = operation.expression;
+            if (ts.isPropertyAccessExpression(member) && ts.isIdentifier(member.expression) &&
+                actionAnimationNames.has(member.expression.text)) {
+                if (member.name.text === 'getImage') return IMAGE_REFERENCE;
+                if (['getAction', 'getInterval'].includes(member.name.text)) return 'number';
+            }
             if (INTEGER_MATH.has(api) || CENTER_ROUNDING.has(api) || api === 'Math.constrain' ||
                 api === 'randint' || api === 'Math.randomRange') return 'number';
             return api === 'Math.percentChance' ? 'boolean' : null;
@@ -682,15 +694,16 @@ game_continue_after_tile_move(${resume});`));
             const args = slot === undefined ? [] : [receiver ? resolveSprite('image_target') : 'image_target'];
             const invoke = extra => `${runtime}(${[...args, 'art->width', 'art->height', 'art->pixels', ...extra].join(', ')})`;
             const operation = typeof suffix === 'function' ? suffix(invoke) : invoke(suffix);
-            if (runtime === 'game_backdrop') {
-                const value = values.requireType(image, values.expression(image, scope, IMAGE_REFERENCE), IMAGE_REFERENCE);
-                return body([`const struct arcade_image *art = ${value};`, 'if (arcade_image_present(art)) {',
-                    `    arcade_checked_image(art, ${MAX_SPRITE_IMAGE}, ${maxHeight}, __FILE__, __LINE__);`,
-                    '    ' + operation + ';', '} else game_backdrop(0, 0, NULL);']);
-            }
             const setup = slot === undefined ? [] : receiver ?
                 [`const struct arcade_sprite_ref image_target = game_capture_sprite(${slot});`] :
                 [`const unsigned image_target = ${slot};`];
+            if (runtime === 'game_backdrop' || receiver) {
+                const value = values.requireType(image, values.expression(image, scope, IMAGE_REFERENCE), IMAGE_REFERENCE);
+                const empty = receiver ? '}' : '} else game_backdrop(0, 0, NULL);';
+                return body([...setup, `const struct arcade_image *art = ${value};`, 'if (arcade_image_present(art)) {',
+                    `    arcade_checked_image(art, ${MAX_SPRITE_IMAGE}, ${maxHeight}, __FILE__, __LINE__);`,
+                    '    ' + operation + ';', empty]);
+            }
             return body([...setup, `const struct arcade_image *art = ${checkedImage(image, scope, MAX_SPRITE_IMAGE, maxHeight)};`,
                 operation + ';']);
         }
@@ -1029,11 +1042,18 @@ game_continue_after_tile_move(${resume});`));
         const namespace = ts.isIdentifier(node) && namespaceOf(node);
         return (namespace && imageAssets.has(namespace + '.' + key)) || imageAssets.has(key) || isSdkImage(key);
     };
+    const actionAnimationBinding = (node, scope) => ts.isIdentifier(node) && !scope.has(node.text) ?
+        actionAnimations.get(node.text) : undefined;
+    const actionAnimationMember = (node, scope) => ts.isPropertyAccessExpression(node) ?
+        actionAnimationBinding(node.expression, scope) : undefined;
     const hasImageValue = (node, scope) => {
         if (ts.isParenthesizedExpression(node)) return hasImageValue(node.expression, scope);
         if (namespaceBinding(node, scope)?.type === IMAGE_REFERENCE ||
             ts.isIdentifier(node) && scope.get(node.text)?.type === IMAGE_REFERENCE) return true;
-        if (ts.isCallExpression(node)) return functions.get(procedureId(node))?.resultType === IMAGE_REFERENCE;
+        if (ts.isCallExpression(node)) {
+            return functions.get(procedureId(node))?.resultType === IMAGE_REFERENCE ||
+                actionAnimationMember(node.expression, scope) !== undefined && node.expression.name.text === 'getImage';
+        }
         if (ts.isConditionalExpression(node)) return hasImageValue(node.whenTrue, scope) || hasImageValue(node.whenFalse, scope);
         if (ts.isBinaryExpression(node) && [ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken].includes(node.operatorToken.kind)) {
             return hasImageValue(node.left, scope) || hasImageValue(node.right, scope);
@@ -1248,6 +1268,15 @@ game_continue_after_tile_move(${resume});`));
                 {type: 'number', code: integerExpression(y, scope)}
             ], args => `arcade_image_pixel(${args.join(', ')})`);
             return {type: 'number', code};
+        }
+        const actionAnimation = actionAnimationMember(member, scope);
+        if (actionAnimation !== undefined && ['getAction', 'getInterval', 'getImage'].includes(member.name.text)) {
+            if (member.questionDotToken) refuse(member, 'Read a named Arcade action animation directly.');
+            call(form, 0);
+            if (member.name.text === 'getImage') {
+                return {type: IMAGE_REFERENCE, code: `game_action_animation_frame(${actionAnimation}, __FILE__, __LINE__)`};
+            }
+            return {type: 'number', code: `game_action_animation_value(${actionAnimation}, ${member.name.text === 'getInterval'}, __FILE__, __LINE__)`};
         }
         const procedure = functions.get(procedureId(form));
         if (procedure?.resultType) {
@@ -1849,6 +1878,28 @@ game_continue_after_tile_move(${resume});`));
             return sequence([location, value], [{type: TILE_LOCATION, code: cell}, {type: 'boolean', code: on}],
                 ([target, state]) => `game_set_wall(${target}, ${state})`) + ';';
         }
+        const actionAnimation = actionAnimationMember(member, scope);
+        if (actionAnimation !== undefined && ['addAnimationFrame', 'setInterval'].includes(member.name.text)) {
+            if (member.questionDotToken) refuse(member, 'Update a named Arcade action animation directly.');
+            const [argument] = call(form, 1);
+            if (member.name.text === 'setInterval') {
+                return `game_set_action_interval(${actionAnimation}, ${integerExpression(argument, scope)}, __FILE__, __LINE__);`;
+            }
+            return `game_add_action_frame(${actionAnimation}, ${imageReference(argument, MAX_ANIMATION_FRAME, scope)}, __FILE__, __LINE__);`;
+        }
+        if (api === 'animation.attachAnimation') {
+            const [sprite, animation] = call(form, 2);
+            const id = actionAnimationBinding(animation, scope);
+            if (id === undefined) refuse(animation, 'Attach a named Arcade action animation.');
+            return `game_attach_action_animation(${spriteArgument(sprite, scope)}, ${id}, __FILE__, __LINE__);`;
+        }
+        if (api === 'animation.setAction') {
+            const [sprite, action] = call(form, 2);
+            return sequence([sprite, action], [
+                {type: SPRITE_REFERENCE, code: spriteArgument(sprite, scope)},
+                {type: 'number', code: integerExpression(action, scope)}
+            ], args => `game_set_sprite_action(${args.join(', ')}, __FILE__, __LINE__)`) + ';';
+        }
         if (api === 'animation.runImageAnimation') {
             if (form.arguments.length < 2 || form.arguments.length > 4) {
                 refuse(form, 'Expected a sprite, animation frames, and optional interval and loop settings.');
@@ -2085,7 +2136,8 @@ game_continue_after_tile_move(${resume});`));
         }
         if (target?.member === 'setImage') {
             const [image] = call(form, 1);
-            return imageCall(image, 'game_image', target.slot, [], scope);
+            return values.emptyImage(image, scope) ? `(void)(${target.slot});` :
+                imageCall(image, 'game_image', target.slot, [], scope);
         }
         if (target?.member === 'setFlag' || target?.member === 'setStayInScreen' ||
             target?.member === 'setBounceOnWall') {
@@ -2232,6 +2284,23 @@ game_continue_after_tile_move(${resume});`));
             }
             if (isPlayerSelector(initializer)) {
                 declarePlayer(statement, globals);
+                continue;
+            }
+            if (isActionAnimation(initializer)) {
+                const id = declaration.name;
+                if (statement.modifiers || statement.declarationList.declarations.length !== 1 || !ts.isIdentifier(id) ||
+                    !(statement.declarationList.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const)) ||
+                    (declaration.type && name(declaration.type) !== 'animation.Animation') ||
+                    reserved.has(id.text) || functions.has(id.text) || globals.has(id.text)) {
+                    refuse(statement, 'Declare one uniquely named top-level Arcade action animation.');
+                }
+                if (actionAnimations.size === MAX_ACTION_ANIMATIONS) refuse(statement, `Declare up to ${MAX_ACTION_ANIMATIONS} Arcade action animations.`);
+                const index = actionAnimations.size;
+                actionAnimations.set(id.text, index);
+                reserved.add(id.text);
+                const create = orderedIntegers(call(initializer, 2), globals,
+                    args => `game_create_action_animation(${index}, ${args.join(', ')});`);
+                start.push(located(statement, create));
                 continue;
             }
             if (isStaticImageDeclaration(statement)) {

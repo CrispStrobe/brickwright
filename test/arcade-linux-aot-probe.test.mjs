@@ -393,6 +393,29 @@ test('Nullable Image values keep numeric, tile and image identity rules distinct
         'nullable.ts'), /instead of image identity/);
 });
 
+test('Arcade lowers action animations in source order and uses sprite generations', () => {
+    const source = `
+enum ActionKind { Walking, Idle }
+let actor = sprites.create(img\`2\`)
+animation.setAction(actor, ActionKind.Walking)
+const walking = animation.createAnimation(ActionKind.Walking, 25)
+walking.addAnimationFrame(img\`2 3\`)
+animation.attachAnimation(actor, walking)
+walking.setInterval(40)
+actor.setImage(walking.getImage())
+scene.setBackgroundColor(walking.getInterval() - 34 + walking.getAction())
+`;
+    const c = lowerArcadeProbe(source, 'legacy.ts');
+    assert.match(c, /game_set_sprite_action\(game_capture_sprite\(0\), 0/);
+    assert.match(c, /game_create_action_animation\(0, 0, 25\)[\s\S]*game_add_action_frame\(0, &arcade_tile_\d+/);
+    assert.match(c, /game_attach_action_animation\(game_capture_sprite\(0\), 0/);
+    assert.match(c, /game_set_action_interval\(0, 40/);
+    assert.match(c, /game_action_animation_frame\(0, __FILE__, __LINE__\)/);
+    assert.match(c, /game_action_animation_value\(0, true,[\s\S]*game_action_animation_value\(0, false/);
+    assert.throws(() => lowerArcadeProbe(source.replace('actor, walking)', 'actor, 9)')), /Attach a named Arcade action animation/);
+    assert.throws(() => lowerArcadeProbe(source.replace('Walking, 25)', 'Walking, true)')), /Expected an Arcade number value/);
+});
+
 test('Arcade namespace handlers pass through typed parameters and select fallbacks before arguments', () => {
     const source = `
 namespace Life {

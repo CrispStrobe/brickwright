@@ -64,6 +64,11 @@ struct movement_animation {
 };
 
 static uint64_t animation_order;
+static uint64_t modern_animation_registration[MAX_DIALOG_DEPTH + 1];
+
+static void register_modern_animation(unsigned depth) {
+    if (!modern_animation_registration[depth]) modern_animation_registration[depth] = ++animation_order;
+}
 enum { MAX_CONTACT_AXIS = ARCADE_MAX_SPRITE_IMAGE / 4 + 1 };
 struct tile_contact { int32_t column, row; };
 
@@ -117,9 +122,9 @@ static struct arcade_sprite {
     struct arcade_sprite_speech *speech;
     uint64_t speech_deadline;
     uint64_t generation;
-    int32_t kind, z;
+    int32_t kind, z, action;
     int32_t lifespan_ms;
-    bool has_lifespan;
+    bool has_lifespan, has_action;
     unsigned flags, obstacles, dialog_depth;
     bool alive, detached, clipping, destroying, destroyed;
     // A scene can animate a sprite belonging to a covered scene.
@@ -986,7 +991,9 @@ void game_set_lifespan(unsigned slot, int32_t remaining) {
 
 void game_start_image_animation(unsigned slot, const struct arcade_image *const *frames,
         unsigned count, unsigned interval, bool loop) {
-    sprites[slot].animations[current_dialog_depth()] = (struct image_animation){
+    const unsigned depth = current_dialog_depth();
+    register_modern_animation(depth);
+    sprites[slot].animations[depth] = (struct image_animation){
         .frames = frames, .last_frame = UINT64_MAX, .order = ++animation_order,
         .count = count, .interval = interval, .loop = loop
     };
@@ -994,6 +1001,8 @@ void game_start_image_animation(unsigned slot, const struct arcade_image *const 
 
 void game_stop_image_animation(unsigned slot) {
     sprites[slot].animations[current_dialog_depth()].frames = NULL;
+    sprites[slot].action = -1;
+    sprites[slot].has_action = true;
 }
 
 static struct {
@@ -1018,6 +1027,7 @@ void game_stop_ref_image_animation(struct arcade_sprite_ref ref, const char *sou
 }
 
 #include "movement-animation-host.inc"
+#include "action-animation-host.inc"
 
 static void update_image_animation(unsigned slot, struct image_animation *animation, uint64_t delta) {
     animation->elapsed += delta;
@@ -1038,7 +1048,7 @@ struct animation_frame {
     struct animation_entry entries[2 * MAX_SPRITES];
     uint64_t delta;
     unsigned count, index;
-    bool active;
+    bool active, legacy_pending;
 };
 static struct animation_frame root_animation_frame;
 
@@ -1054,6 +1064,7 @@ static void begin_animation_frame(struct animation_frame *frame, unsigned depth,
     frame->count = frame->index = 0;
     frame->delta = delta;
     frame->active = true;
+    frame->legacy_pending = legacy_animation_registration[depth] != 0;
     struct animation_entry *entries = frame->entries;
     for (unsigned slot = 0; slot < MAX_SPRITES; slot++) {
         const struct arcade_sprite *sprite = &sprites[slot];
@@ -1078,6 +1089,11 @@ static void begin_animation_frame(struct animation_frame *frame, unsigned depth,
 
 static void update_animations(struct animation_frame *frame, unsigned depth, uint64_t delta) {
     if (!frame->active) begin_animation_frame(frame, depth, delta);
+    if (frame->legacy_pending && !hud.game_over && (!modern_animation_registration[depth] ||
+            legacy_animation_registration[depth] < modern_animation_registration[depth])) {
+        update_action_animations(depth);
+        frame->legacy_pending = false;
+    }
     for (; frame->index < frame->count && !hud.game_over; frame->index++) {
         const struct animation_entry entry = frame->entries[frame->index];
         struct arcade_sprite *sprite = &sprites[entry.slot];
@@ -1093,6 +1109,7 @@ static void update_animations(struct animation_frame *frame, unsigned depth, uin
             if (animation->frames && animation->order == entry.order) update_image_animation(entry.slot, animation, frame->delta);
         }
     }
+    if (frame->legacy_pending && !hud.game_over) update_action_animations(depth);
     frame->active = false;
 }
 
@@ -3367,6 +3384,8 @@ static unsigned current_dialog_depth(void) {
 static void release_dialog_scene(void) {
     const unsigned depth = current_dialog_depth();
     missing_animation_target[depth].source = NULL;
+    release_action_animation_scene(depth);
+    modern_animation_registration[depth] = 0;
     followers[depth] = (struct scene_followers){0};
     for (unsigned player = 1; player <= ARCADE_PLAYERS; player++) {
         struct multiplayer_binding *binding = &multiplayer_bindings[depth][player - 1];

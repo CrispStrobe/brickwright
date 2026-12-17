@@ -13,7 +13,9 @@ void game_start_movement_animation(unsigned slot, const struct arcade_path_node 
         SDL_SetError("Arcade movement animation needs a nonempty path and a positive finite duration");
         fail("Start Arcade movement animation");
     }
-    sprites[slot].movements[current_dialog_depth()] = (struct movement_animation){
+    const unsigned depth = current_dialog_depth();
+    register_modern_animation(depth);
+    sprites[slot].movements[depth] = (struct movement_animation){
         .path = path, .count = count, .interval = interval, .loop = loop,
         .origin = sprite_path_point(slot), .order = ++animation_order
     };
