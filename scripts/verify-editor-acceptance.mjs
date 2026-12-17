@@ -127,7 +127,7 @@ async function servo (page) {
             return window.__bwExampleBench?.device === board &&
                 code.toLowerCase().includes(`pin servo = ${pin}`) &&
                 data?.parts.some(part => part.id === 'MCU' && part.kind === kind) &&
-                data?.wires.some(wire => wire.from === 'MCU' && wire.fromTerminal.toLowerCase() === pin &&
+                data?.wires.some(wire => wire.from === 'MCU' && wire.fromTerminal?.toLowerCase() === pin &&
                     wire.to === 'SERVO_servo' && wire.toTerminal === 'signal');
         }, {board, kind, pin});
     }
@@ -154,7 +154,7 @@ async function electron (page) {
 
 async function electronLive (page) {
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
-    await selectCodeLanguage(page, 'basic');
+    await selectCodeLanguage(page, '📺 BAS');
     await page.getByTestId('bw-basic-profile').selectOption('electron6502');
     const editor = page.locator('.cm-content');
     await editor.click();
