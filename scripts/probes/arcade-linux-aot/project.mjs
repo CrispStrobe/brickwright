@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import {readFile} from 'node:fs/promises';
-import {dirname, join} from 'node:path';
+import {readFile, realpath} from 'node:fs/promises';
+import {dirname, isAbsolute, join, relative, sep} from 'node:path';
 import {createRequire} from 'node:module';
 import {createAssetKindLookup} from '../../../overlay/scratch-gui/src/lib/bw-makecode/asset-kind-lookup.js';
 import {parseAnimationJres} from '../../../overlay/scratch-gui/src/lib/bw-makecode/arcade-animation-assets.js';
@@ -12,7 +12,7 @@ import {parseTileAssetEntries} from '../../../overlay/scratch-gui/src/lib/bw-mak
 const requireGui = createRequire(new URL('../../../packages/scratch-gui/package.json', import.meta.url));
 const ts = requireGui('typescript');
 
-const SOURCE = /^[A-Za-z0-9][A-Za-z0-9_.-]*\.ts$/;
+const SOURCE = /^(?:(?!pxt_modules\/)[A-Za-z0-9_][A-Za-z0-9_.-]*\/)*[A-Za-z0-9][A-Za-z0-9_.-]*\.ts$/;
 const pythonLocation = Symbol('pythonLocation');
 const PYTHON_SOURCE = /^[A-Za-z0-9][A-Za-z0-9_.-]*\.py$/;
 const COMPANION = /\.g\.ts$/;
@@ -30,7 +30,8 @@ const supportedDependency = (name, version) => {
     const match = /^github:jwunderl\/pxt-status-bar#(.+)$/i.exec(version);
     return Boolean(match && STATUS_BAR_VERSIONS.has(match[1]));
 };
-const PROJECT_METADATA = new Set(['pxt.json', 'main.blocks', 'README.md', 'assets.json', 'tutorial.md', 'tutorial-info-cache.json']);
+const PROJECT_METADATA = new Set(['pxt.json', 'main.blocks', 'assets.json', 'tutorial-info-cache.json', '_history']);
+const MARKDOWN = /^(?:[A-Za-z0-9_][A-Za-z0-9_.-]*\/)*[A-Za-z0-9_][A-Za-z0-9_.-]*\.md$/;
 
 function readRecord (text, filename) {
     let record;
@@ -152,7 +153,18 @@ function generatedTokens (source) {
     return JSON.stringify(tokens);
 }
 
-export async function readArcadeProbeInput (manifestPath, readSource = path => readFile(path, 'utf8')) {
+export async function readArcadeProbeInput (manifestPath, readSource) {
+    if (!readSource) {
+        const root = await realpath(dirname(manifestPath));
+        readSource = async path => {
+            const resolved = await realpath(path);
+            const local = relative(root, resolved);
+            if (isAbsolute(local) || local === '..' || local.startsWith('..' + sep)) {
+                throw new Error(`${path}: Project file must stay under its manifest directory.`);
+            }
+            return readFile(resolved, 'utf8');
+        };
+    }
     const raw = await readSource(manifestPath);
     const config = readRecord(raw, manifestPath);
     const files = config.files;
@@ -163,18 +175,27 @@ export async function readArcadeProbeInput (manifestPath, readSource = path => r
         throw new Error(`${manifestPath}: List ${entry} and each project file exactly once.`);
     }
     const dependencies = config.dependencies ?? {};
-    if (typeof dependencies !== 'object' || Array.isArray(dependencies) ||
-        Object.entries(dependencies).some(([name, version]) => !supportedDependency(name, version))) {
-        throw new Error(`${manifestPath}: The Linux Arcade probe supports only the bundled device, animation, controller and multiplayer dependencies, pinned pxt-status-bar versions, Arcade Text v1.3.0 and Tilemaps v1.12.0.`);
+    if (typeof dependencies !== 'object' || Array.isArray(dependencies)) {
+        throw new Error(`${manifestPath}: Expected an Arcade dependencies object.`);
+    }
+    const unsupportedDependencies = Object.entries(dependencies)
+        .filter(([name, version]) => !supportedDependency(name, version));
+    if (unsupportedDependencies.length) {
+        const unsupported = unsupportedDependencies.map(([name, version]) =>
+            `${JSON.stringify(name)} ${JSON.stringify(version)}`).join(', ');
+        throw Object.assign(new Error(`${manifestPath}: The Linux Arcade probe supports only the bundled device, animation, controller and multiplayer dependencies, pinned pxt-status-bar versions, Arcade Text v1.3.0 and Tilemaps v1.12.0. Unsupported dependencies: ${unsupported}.`),
+            {unsupportedDependencies});
     }
     const projectFiles = Object.create(null);
     for (const name of files) {
         const validName = typeof name === 'string';
         const imageResource = validName && GALLERY.test(name);
-        const authoredSource = validName && SOURCE.test(name) && !name.endsWith('.d.ts');
+        const authoredSource = validName && SOURCE.test(name) && !name.endsWith('.d.ts') &&
+            (!COMPANION.test(name) || !name.includes('/'));
         const pythonSource = validName && PYTHON_SOURCE.test(name) &&
             (inactivePython || (activePython && name === 'main.py'));
-        if (!imageResource && !authoredSource && !pythonSource && !PROJECT_METADATA.has(name)) {
+        const metadata = PROJECT_METADATA.has(name) || (validName && MARKDOWN.test(name));
+        if (!imageResource && !authoredSource && !pythonSource && !metadata) {
             throw new Error(`${manifestPath}: Unsupported Linux Arcade project file ${JSON.stringify(name)}.`);
         }
         if (name === 'pxt.json') continue;

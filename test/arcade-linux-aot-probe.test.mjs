@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {mkdir, mkdtemp, readFile, rm, symlink, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -849,15 +849,44 @@ test('Arcade project loader requires manifest-scoped local files', async t => {
     await writeFile(join(directory, 'tutorial-info-cache.json'), '{}');
     assert.deepEqual(Object.keys(await read(['main.ts', 'tutorial.md', 'pxt.json', 'tutorial-info-cache.json'],
         {device: '*', animation: '*', controller: '*'})), ['main.ts', 'tutorial.md', 'tutorial-info-cache.json', 'pxt.json']);
+    await mkdir(join(directory, 'docs', 'guide'), {recursive: true});
+    await writeFile(join(directory, 'lesson.md'), '# A root-level guide');
+    await writeFile(join(directory, 'docs', 'guide', 'lesson.md'), '# Nested guide');
+    await writeFile(join(directory, '_history'), '[]');
+    const withMetadata = await read(['main.ts', 'lesson.md', 'docs/guide/lesson.md', '_history']);
+    assert.deepEqual(Object.keys(withMetadata), ['main.ts', 'lesson.md', 'docs/guide/lesson.md', '_history', 'pxt.json']);
+    assert.equal(withMetadata['lesson.md'], '# A root-level guide');
+    assert.equal(withMetadata['docs/guide/lesson.md'], '# Nested guide');
+    const program = lowerArcadeProbe(withMetadata['main.ts'], 'main.ts', withMetadata);
+    assert.match(program, /game_background\(15\)/);
+    await assert.rejects(read(['main.ts', 'docs/absent.md']), /ENOENT/);
+    for (const unsafePath of ['../lesson.md', 'docs/../lesson.md', '/lesson.md', 'docs\\lesson.md']) {
+        await assert.rejects(read(['main.ts', unsafePath]), /Unsupported Linux Arcade project file/);
+    }
+    const outside = await mkdtemp(join(tmpdir(), 'bw-arcade-probe-outside-'));
+    t.after(() => rm(outside, {force: true, recursive: true}));
+    await writeFile(join(outside, 'lesson.md'), '# Outside the project');
+    await symlink(outside, join(directory, 'docs', 'elsewhere'), 'junction');
+    await assert.rejects(read(['main.ts', 'docs/elsewhere/lesson.md']),
+        /docs[/\\]elsewhere[/\\]lesson\.md: Project file must stay under its manifest directory/);
     await writeFile(join(directory, 'helpers.ts'), 'const speed = 3');
     assert.deepEqual(Object.keys(await read(['helpers.ts', 'main.ts'])), ['helpers.ts', 'main.ts', 'pxt.json']);
+    await writeFile(join(directory, 'docs', 'guide', 'setup.ts'), 'scene.setBackgroundColor(speed)');
+    const helpers = await read(['main.ts', 'helpers.ts', 'docs/guide/setup.ts']);
+    const ordered = lowerArcadeProbe(helpers['main.ts'], 'main.ts', helpers);
+    assert.match(ordered, /#line 1 "docs\/guide\/setup\.ts"\s+game_set_background_number\([^)]*\);[\s\S]*?#line 1 "main\.ts"\s+game_background\(15\);/);
+    await assert.rejects(read(['main.ts', 'pxt_modules/device/source.ts']), /Unsupported Linux Arcade project file/);
+    await assert.rejects(read(['main.ts', 'docs/guide/images.g.ts']), /Unsupported Linux Arcade project file/);
     await writeFile(join(directory, 'images.g.ts'), '// generated');
     await assert.rejects(read(['main.ts', 'images.g.ts']), /needs a declared matching JRES file/);
     await assert.rejects(read(['main.ts', 'helpers.js']), /Unsupported Linux Arcade project file/);
     await assert.rejects(read(['main.ts', '../images.g.jres']), /Unsupported Linux Arcade project file/);
     await assert.rejects(read(['main.ts', 'main.ts']), /List main.ts and each project file exactly once/);
     await assert.rejects(read(['main.ts', 'absent.g.jres']), /ENOENT/);
-    await assert.rejects(read(['main.ts'], {device: '*', extension: 'github:someone/example'}), /supports only the bundled device, animation, controller and multiplayer dependencies/);
+    await assert.rejects(read(['main.ts'], {device: '*', extension: 'github:someone/example', tilemaps: '*'}), {
+        message: /Unsupported dependencies: "extension" "github:someone\/example", "tilemaps" "\*"\./,
+        unsupportedDependencies: [['extension', 'github:someone/example'], ['tilemaps', '*']]
+    });
     await writeFile(join(directory, 'images.g.jres'), 'bad json');
     await assert.rejects(read(['main.ts', 'images.g.jres']), /images\.g\.jres:/);
 });

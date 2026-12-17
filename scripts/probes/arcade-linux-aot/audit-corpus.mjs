@@ -3,7 +3,7 @@ import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {mkdtemp, readFile, realpath, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import {basename, dirname, join, relative, resolve, sep} from 'node:path';
+import {dirname, join, relative, resolve, sep} from 'node:path';
 import {buildArcadeProbe, compileArcadeProbeHost} from './build.mjs';
 import {lowerArcadeProbe} from './lower.mjs';
 import {readArcadeProbeInput, verifyArcadeProbeCompanions} from './project.mjs';
@@ -48,8 +48,9 @@ async function nativeRun (source, row, archiveFiles, preparedHost) {
     const manifestName = row.file + '/pxt.json';
     const name = archiveFiles ? row.file + '/main.ts' : row.file;
     if (archiveFiles) {
+        const projectRoot = dirname(manifestName);
         const readSource = path => {
-            const key = basename(path);
+            const key = relative(projectRoot, path).split(sep).join('/');
             if (!Object.hasOwn(archiveFiles, key) || typeof archiveFiles[key] !== 'string') {
                 throw new Error(`${path}: Missing declared source in the corpus project.`);
             }
@@ -60,7 +61,8 @@ async function nativeRun (source, row, archiveFiles, preparedHost) {
             source = files['main.ts'];
         } catch (error) {
             if (error.prerequisite === 'CLI_INTEGRATED_GUI_REQUIRED' || error.code === 'NO_RUNTIME') throw error;
-            return {stage: 'project', diagnostic: error.message};
+            const {unsupportedDependencies} = error;
+            return {stage: 'project', diagnostic: error.message, ...(unsupportedDependencies && {unsupportedDependencies})};
         }
     }
     try {
@@ -166,6 +168,18 @@ try {
 
 const counts = key => Object.fromEntries([...new Set(records.map(row => row[key]?.stage).filter(Boolean))]
     .map(stage => [stage, records.filter(row => row[key]?.stage === stage).length]));
+const dependencyCounts = new Map();
+for (const {native} of records) {
+    for (const [name, version] of native.unsupportedDependencies ?? []) {
+        const key = JSON.stringify([name, version]);
+        const group = dependencyCounts.get(key) ?? {name, version, projectCount: 0};
+        group.projectCount++;
+        dependencyCounts.set(key, group);
+    }
+}
+const unsupportedDependencyCounts = [...dependencyCounts.values()]
+    .sort((a, b) => b.projectCount - a.projectCount || a.name.localeCompare(b.name) ||
+        JSON.stringify(a.version).localeCompare(JSON.stringify(b.version)));
 const report = {
     manifest: resolve(manifestPath),
     manifestSha256: sha256(manifestBytes),
@@ -173,6 +187,7 @@ const report = {
     count: records.length,
     hashMismatches: records.filter(row => row.sha256 && row.sha256 !== row.expectedSha256).length,
     native: counts('native'),
+    unsupportedDependencyCounts,
     ...(compile && {pxt: counts('pxt')}),
     records
 };
