@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {arcadeValues, IMAGE_REFERENCE, NUMBER_PAIR_HANDLER, SPRITE_REFERENCE, TILE_LOCATION} from './lower-values.mjs';
 import {arcadeMusic} from './lower-music.mjs';
+import {decodePackedArcadeImage} from '../../../overlay/scratch-gui/src/lib/bw-makecode/arcade-assets.js';
 import {lowerMovementPath} from './lower-movement.mjs';
 import {ARCADE_TEXT_SPEC, ARCADE_TILEMAPS_SPEC, ARCADE_TIMERS_SPEC, arcadeProjectAssetLookup, arcadeProjectSources} from './project.mjs';
 import {lowerArcadeTilemap, lowerProjectTilemap, paletteIndex} from './lower-tilemap.mjs';
@@ -551,7 +552,8 @@ game_continue_after_tile_move(${resume});`));
     const isProjectImage = node => node && ts.isTaggedTemplateExpression(node) &&
         ['assets.image', 'assets.tile'].includes(name(node.tag));
     const isSdkImage = asset => asset?.startsWith('sprites.') || asset?.startsWith('myTiles.');
-    const isImageInitializer = node => node && (isSdkImage(imageAssetName(node)) ||
+    const isPackedImage = node => node && ts.isCallExpression(node) && name(node.expression) === 'image.ofBuffer';
+    const isImageInitializer = node => node && (isPackedImage(node) || isSdkImage(imageAssetName(node)) ||
         (ts.isTaggedTemplateExpression(node) && (name(node.tag) === 'img' || isProjectImage(node))));
     const isProjectAnimation = node => node && ts.isTaggedTemplateExpression(node) && name(node.tag) === 'assets.animation';
     const isProjectMap = node => node && ts.isTaggedTemplateExpression(node) && name(node.tag) === 'tilemap';
@@ -621,10 +623,27 @@ game_continue_after_tile_move(${resume});`));
         }
         if (!rows) {
             if (assetName) refuse(image, `Unknown Arcade image asset “${assetName}”.`);
-            if (!isImageInitializer(image) || !ts.isNoSubstitutionTemplateLiteral(image.template)) {
+            if (isPackedImage(image)) {
+                const [hex] = call(image, 1);
+                if (!ts.isTaggedTemplateExpression(hex) || name(hex.tag) !== 'hex' ||
+                    !ts.isNoSubstitutionTemplateLiteral(hex.template)) {
+                    refuse(hex, 'Use a hex template without substitutions for a constant Arcade image buffer.');
+                }
+                const source = hex.template.text;
+                const pairs = source.match(/[0-9a-f]{2}/gi) || [];
+                if (!pairs.length || /[^\s.]/.test(source.replace(/[0-9a-f]{2}/gi, '')) ||
+                    (/^e[14]/i.test(pairs[0]) && !/^[0-9a-f]+$/i.test(source))) {
+                    refuse(hex, 'Use complete hexadecimal byte pairs for the Arcade image buffer and a contiguous legacy buffer.');
+                }
+                const asset = decodePackedArcadeImage(Buffer.from(pairs.join(''), 'hex'));
+                if (!asset) refuse(hex, 'Invalid packed Arcade image header, dimensions or payload length.');
+                if (asset.width > maxWidth || asset.height > maxHeight) {
+                    refuse(image, `Expected a rectangular Arcade image up to ${maxWidth} × ${maxHeight} pixels.`);
+                }
+                rows = indexedRows(asset);
+            } else if (!isImageInitializer(image) || !ts.isNoSubstitutionTemplateLiteral(image.template)) {
                 refuse(image, 'Expected a literal Arcade img image, a project assets.image template or a constant image name.');
-            }
-            if (isProjectImage(image)) {
+            } else if (isProjectImage(image)) {
                 const key = image.template.text.trim();
                 const kind = name(image.tag) === 'assets.tile' ? 'tile' : 'image';
                 const asset = assetLookup(image).lookup(kind, key);
@@ -1040,6 +1059,7 @@ game_continue_after_tile_move(${resume});`));
         return '&' + image.symbol;
     };
     const constantImage = (node, scope) => {
+        if (isPackedImage(node)) return !scope.has('image');
         if (ts.isTaggedTemplateExpression(node)) return isImageInitializer(node);
         const key = imageAssetName(node);
         if (!key || scope.has(key.split('.')[0]) || namespaceBinding(node, scope)) return false;
@@ -1056,7 +1076,8 @@ game_continue_after_tile_move(${resume});`));
             ts.isIdentifier(node) && scope.get(node.text)?.type === IMAGE_REFERENCE) return true;
         if (ts.isCallExpression(node)) {
             const member = node.expression;
-            return name(member) === 'image.create' || functions.get(procedureId(node))?.resultType === IMAGE_REFERENCE ||
+            return constantImage(node, scope) || name(member) === 'image.create' ||
+                functions.get(procedureId(node))?.resultType === IMAGE_REFERENCE ||
                 ts.isPropertyAccessExpression(member) && member.name.text === 'clone' && hasImageValue(member.expression, scope) ||
                 actionAnimationMember(member, scope) !== undefined && member.name.text === 'getImage';
         }
@@ -2583,7 +2604,7 @@ game_continue_after_tile_move(${resume});`));
         procedure.scope = new Map(globals);
         const types = procedureParameterTypes(procedure);
         procedure.parameters = procedure.definition.parameters.map((node, index) =>
-            values.parameter(node, procedure.scope, types[index]));
+            values.parameter(node, procedure.scope, types[index], globals));
         procedure.moves = tileWaits && procedureEffect.get(id).moves;
         procedure.waits = procedureEffect.get(id).waits;
     }
@@ -3585,7 +3606,7 @@ arcade_resume_${step}:;`);
             const handler = [...inlineHandlers.values()].find(candidate => !compiledHandlers.has(candidate.symbol));
             if (!handler) break;
             const scope = new Map(globals);
-            const params = handler.definition.parameters.map(param => values.parameter(param, scope, 'number'));
+            const params = handler.definition.parameters.map(param => values.parameter(param, scope, 'number', globals));
             const lines = procedureStatements(handler, scope);
             compiledHandlers.set(handler.symbol, 'static ' + functionCode(handler.symbol, [
                 ...params.map(param => `(void)${param.symbol};`), ...lines, ...cleanup(lines)

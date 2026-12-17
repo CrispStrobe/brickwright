@@ -34,9 +34,11 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         refuse(node || required, 'Use an explicit number, boolean or tiles.Location type.');
     }
 
-    function binding (node, scope) {
+    function binding (node, scope, shadowed) {
         const name = node.text;
-        if (scope.has(name) || reserved.has(name)) refuse(node, `A value named “${name}” is already in scope.`);
+        if (reserved.has(name) || (scope.has(name) && scope.get(name) !== shadowed)) {
+            refuse(node, `A value named “${name}” is already in scope.`);
+        }
         return {name, symbol: 'value_' + nextSlot++};
     }
 
@@ -386,8 +388,8 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             enumName && numericEnums.has(enumName) ? 'number' : declaredType(node.type, node);
     }
 
-    function parameter (node, scope, type) {
-        const value = {...binding(node.name, scope), type, mutable: true};
+    function parameter (node, scope, type, globals) {
+        const value = {...binding(node.name, scope, globals.get(node.name.text)), type, mutable: true};
         scope.set(value.name, value);
         return value;
     }

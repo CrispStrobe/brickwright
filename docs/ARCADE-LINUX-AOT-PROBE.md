@@ -1136,18 +1136,29 @@ The audit and replay receipts are at `/mnt/storage/brickwright-corpora/native-li
   `sprites.allOfKind`, and ordered `for...of` iteration. Test how lists
   behave when sprites are destroyed or replaced during iteration.
   Compare against PXT and re-audit each original snapshot.
-- **Constant image buffers.** Use `BioShrimpCoding/duckie` to qualify
-  `image.ofBuffer(hex…)` for a literal Arcade image buffer. Reuse the
-  resource decoder where its format matches pinned PXT. Test the archived
-  header, row padding, palette indices, and transparent pixels. Compare
-  the resulting sprite against PXT and reject malformed lengths and
-  unsupported formats with an authored diagnostic.
-- **Procedure parameter scope.** Use `thrashman2015/blocky-boss-battle`
-  to qualify a parameter that shares its name with a global value.
-  Confirm the emitted procedure reads and writes its parameter while
-  the caller's global retains its own binding. Exercise two calls,
-  mutation inside the procedure, and a reference within a nested block.
-  Re-audit the original snapshot and record the next blocker.
+- **Duckie lighting buffers.** Start at `lighting.bandPalettes` in
+  `BioShrimpCoding/duckie`. Qualify typed `Buffer[]` storage, bounded
+  allocation with `control.createBuffer`, and indexed byte reads and writes.
+  Compare initially empty arrays, zero-filled storage, byte truncation,
+  indexing at either end of a buffer, and aliasing against pinned PXT.
+  Cover storage captured by a callback and report invalid lengths at the
+  authored location. Re-audit the original source and record whether
+  `LightSource` classes or a graphics API are the next blocker.
+- **Fractional sprite motion through named values.** Use
+  `thrashman2015/blocky-boss-battle` and its `moveSpriteInTime` procedure.
+  Preserve fractional sprite centers in subtraction, in the intermediate
+  `dx` and `dy` writes, and when dividing by `t` before `setVelocity`.
+  Compare positive and negative fractional movement and the game's
+  zero-duration behavior under pinned PXT. Cover subsequent calls that
+  read the same values and explicit quantization before integer-only APIs.
+  Re-audit the original project and record its next blocker.
+- **Parameter names shared with procedures.** Use the archived Python
+  measurement converter where `text(choice, value)` shadows a top-level
+  `value()` function. Apply lexical lookup to both Python-normalized and
+  authored TypeScript procedures. Test reading and mutating the parameter,
+  rejecting numeric call targets under that shadow, preserving the outer
+  procedure after return, and keeping source locations after normalization.
+  Re-audit the original archive and record any remaining type or dialog gaps.
 - **Boolean generation buffers.** Use `jwunderl/arcade-conways` to
   qualify `buffers = [[], []]` and indexed column and row initialization.
   Preserve the aliases created by indexing the two generation buffers,
@@ -2191,6 +2202,31 @@ declared in the authored TypeScript.
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-named-images namedImages
 ```
 
+
+## Packed image literals and procedure parameters
+
+`image.ofBuffer(hex…)` accepts literal packed Arcade artwork. The Linux
+compiler reads legacy `E1` and `E4` headers and current `87` headers
+for 1-bit and 4-bit art through the same column decoder as gallery assets.
+Palette index zero is transparent. Partial bytes and column padding never
+become pixels. Use contiguous byte pairs for legacy headers. Current headers
+also accept spaces and dots between byte pairs. The compiler reports the
+authored location for malformed literals, unsupported headers, incorrect
+payload sizes, or images larger than the consuming API allows. The
+result follows the existing read-only image constant rules. Call
+`.clone()` before editing its pixels.
+
+A typed procedure parameter can share a global variable's name. Reads,
+writes and nested blocks in the procedure use the parameter's own
+binding. The caller retains the global value. Duplicate parameter names
+still report an error at the second declaration.
+
+The replay compares packed images, transparency, clone edits and
+repeated procedure calls against the pinned MakeCode Arcade simulator.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-packed-images-and-scope.mjs /tmp/brickwright-arcade-aot-packed-scope
+```
 
 ## Live tile and wall edits
 

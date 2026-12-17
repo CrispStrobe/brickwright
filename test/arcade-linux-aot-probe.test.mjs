@@ -2421,3 +2421,44 @@ controller.B.onEvent(ControllerButtonEvent.Pressed, () => { scene.setBackgroundC
     assert.throws(() => lowerArcadeProbe(source.replace('}, limit)', '}, true)')),
         /Expected an Arcade number value/);
 });
+
+test('packed Arcade images preserve palette order, ignored padding, and column orientation', () => {
+    const source = [
+        'namespace Art { export const portrait = image.ofBuffer(hex`e402030071afeeee6063eeee`) }',
+        'let actor = sprites.create(Art.portrait)',
+        'function mask() { return image.ofBuffer(hex`87 01 02 00 09 00 00 00 . 81 a0 02 81`) }',
+        'scene.setBackgroundImage(mask())'
+    ].join('\n');
+    const c = lowerArcadeProbe(source, 'packed.ts');
+    assert.match(c, /pixels\[\] = \{1, 0, 7, 6, 15, 3\}/);
+    assert.match(c, /arcade_tile_0_pixels\[\] = \{\s+1, 0,\s+0, 1,\s+(?:0, 0,\s+){5}1, 0,\s+0, 1\s+\}/);
+});
+
+test('packed Arcade images diagnose malformed literals at the authored line', () => {
+    const packed = hex => lowerArcadeProbe('const art = image.ofBuffer(hex' + '`' +
+        hex + '`' + ')', 'bad-packed.ts');
+    assert.throws(() => packed('870402000300000071afeeee'), /bad-packed\.ts:1:28 Invalid packed Arcade image/);
+    assert.throws(() => packed('870202000300000071afeeee6063eeee'), /Invalid packed Arcade image/);
+    assert.throws(() => packed('8704010001000000 1 a00000'), /complete hexadecimal byte pairs/);
+    assert.throws(() => packed('8704010001000000${1}'), /hex template without substitutions|Expected a supported integer/);
+    assert.throws(() => packed('8704a10001000000' + '00000000'.repeat(161)), /up to 160 × 160 pixels/);
+});
+
+test('a mutable procedure parameter can shadow a global but cannot duplicate another parameter', () => {
+    const source = [
+        'let speed = 3',
+        'function faster(speed: number, boost: boolean): number {',
+        '    if (boost) speed += 4',
+        '    return speed',
+        '}',
+        'scene.setBackgroundColor(faster(speed, true) + faster(speed, false) + speed)'
+    ].join('\n');
+    const c = lowerArcadeProbe(source, 'scope.ts');
+    assert.match(c, /int32_t arcade_procedure_0\(int32_t value_1, bool value_2\)/);
+    assert.match(c, /value_1 = arcade_checked_number\(\(int64_t\)\(value_1\) \+ \(4\)/);
+    assert.match(c, /return value_1;/);
+    assert.match(c, /arcade_procedure_0\(value_0, true\)/);
+    assert.match(c, /arcade_procedure_0\(value_0, false\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('boost: boolean', 'speed: boolean'), 'duplicate.ts'),
+        /duplicate\.ts:2:\d+ A value named “speed” is already in scope/);
+});
