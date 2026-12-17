@@ -5,7 +5,7 @@
 
 use crate::renode_brick_state::BrickStateFeed;
 use crate::renode_rsp::{Arm32Architecture, RenodeRsp, RenodeRspInterrupt};
-use crate::renode_supervisor::{RenodeSupervisor, SpikeTopology, TeardownReason};
+use crate::renode_supervisor::{RenodeSupervisor, SpikeTopology, TeardownReason, NUTTX_STARTUP_TIMEOUT};
 use serde_json::{json, Value};
 use std::io::{Read, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
@@ -320,6 +320,7 @@ impl RenodeDebugger {
         let endpoint = launch()?;
         let address = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), endpoint.gdb_port);
         let startup_timeout = match target {
+            RenodeTarget::SpikePrime if backend == Some("nuttx") => NUTTX_STARTUP_TIMEOUT,
             RenodeTarget::SpikePrime => SPIKE_STARTUP_TIMEOUT,
             RenodeTarget::Ev3 => STARTUP_TIMEOUT,
         };
@@ -351,7 +352,8 @@ impl RenodeDebugger {
             RenodeTarget::SpikePrime => {
                 let state_address =
                     SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), endpoint.state_port);
-                let state_deadline = Instant::now() + SPIKE_STARTUP_TIMEOUT;
+                let state_deadline = if backend == Some("nuttx") { deadline }
+                    else { Instant::now() + SPIKE_STARTUP_TIMEOUT };
                 let feed = loop {
                     match BrickStateFeed::connect(state_address) {
                         Ok(state) => {
