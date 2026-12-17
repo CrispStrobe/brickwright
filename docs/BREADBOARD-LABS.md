@@ -1,0 +1,113 @@
+# Breadboard laboratory projects
+
+These are the open [BB-LAB tasks](BREADBOARD-ROADMAP.md#bb-lab).
+Each row can ship as an independent experiment. The last column is its
+definition of done. Apply the [common release checks](BREADBOARD-ROADMAP.md#release-checks)
+to every row. Each exercise needs a working circuit, a deliberate failure,
+a repair and a repeatable measurement. Use a fixed stimulus, simulated time
+window, reference calculation and tolerance chosen before the run.
+
+Reuse an existing example when it already demonstrates part of the task.
+Record just the new observation in its regression. Build the instrument
+under test from parts and compare it with the editor's independent instruments.
+Use a simulated load or mechanism for motor experiments.
+
+## Memory and sound
+
+Use PART-03, PART-08 and PART-13 with ENG-04, ENG-31 and ENG-34. Start with
+UI-07 and UI-08. Reuse UI-17 for additional instrument controls.
+
+| Task | Build | Done when |
+|---|---|---|
+| LAB-01 · P1 | 28C256 EEPROM programmer | Write a pattern, read it back, locate a stuck address bit and test write protection. Transfer an original verified image to a second circuit and boot it. |
+| LAB-02 · P1 | ROM wavetable synthesizer using the VID-01 counter, R–2R ladder and RC filter | Switch between two banks. Check the sample sequence, waveform period and filtered amplitude. Swapping two address wires distorts the sequence predictably. |
+| LAB-03 · P2 | Analog modular synthesizer with oscillator, filter, amplifier and envelope | Patch the units together. A pitch change doubles the measured frequency, a cutoff change reduces the target harmonic and release returns the envelope to its resting level. |
+| LAB-04 · P2 | Drum machine | Reproduce an eight-step pattern with two independently muted voices. Compare the onset times before and after a tempo change and detect a missing trigger. |
+| LAB-05 · P2 | Digital sampler after PC-02 or a verified converter pair | Capture a bounded tone into RAM, play it back and compare the stored samples. Halving playback rate doubles the duration. Exercise a full buffer. |
+| LAB-06 · P4 | Vocoder using a filter bank and envelope followers | Modulate two input bands independently and measure transferred envelopes on the carrier. Muting either input removes the corresponding output. |
+
+## Build the test equipment
+
+Use ENG-35 and UI-09. Record acquisition rate, range and overflow. Distinguish
+single-ended probes from differential measurements.
+
+| Task | Build | Done when |
+|---|---|---|
+| LAB-07 · P2 | Digital oscilloscope with a sampler, RAM, trigger and display | A known square wave triggers at the selected threshold. Period and amplitude agree with the reference within sampling and quantization bounds. Show the effect of undersampling. |
+| LAB-08 · P2 | Frequency counter using a timed gate and latched count | Two gate times agree with the generator within one count plus timebase tolerance. A saturated count indicates overflow. |
+| LAB-09 · P2 | Logic analyzer with a shift register or capture RAM | Trigger on a selected bus write, reconstruct address, data and direction and detect a swapped channel against the reference trace. |
+| LAB-10 · P3 | Spectrum analyzer after LAB-07 | Resolve two bin-aligned tones, state window and resolution, and show leakage on a detuned tone. Check the displayed peaks against known samples. |
+| LAB-11 · P3 | Component tester | Distinguish known resistor, capacitor and diode fixtures from open and short cases. Verify the resistance estimate, charging time and diode polarity. Show unknown for an out-of-range part. |
+
+## Links and storage
+
+Use BASE-04 for independent peers and ENG-32–33 with UI-08 and UI-10.
+For each medium, test a refused write without corrupting the last saved image.
+
+| Task | Build | Done when |
+|---|---|---|
+| LAB-12 · P2 | Two serial terminals | Exchange a byte sequence including zero in both directions. A baud mismatch gives a framing failure on the bit-timed path. Byte-level bridges label their limits. |
+| LAB-13 · P2 | Optical modem | Recover a framed byte through the light path. Blocking the beam stops reception and restoring it allows the next frame. |
+| LAB-14 · P2 | FSK modem | Trace both symbol frequencies and recover an alternating pattern. Detuning the receiver outside the tested bandwidth produces a measurable error. |
+| LAB-15 · P2 | Parallel port with request and acknowledge | Transfer all 256 byte values once. Holding acknowledge pending stalls the sender until release without duplicating a byte. |
+| LAB-16 · P3 | Packet radio over a simulated link | Two endpoints exchange addressed packets. A third ignores them. Drop a packet and verify bounded retry. Corrupted frames fail the integrity check. |
+| LAB-17 · P2 | Cassette recorder and loader after LAB-14 | Encode a small program into pulses, save and replay it, then execute the recovered bytes. Truncation produces a load error. |
+| LAB-18 · P2 | SD card over SPI | Read, modify and reopen one block. Compare neighboring blocks and verify removal during transfer produces a visible error. |
+| LAB-19 · P3 | CompactFlash in 8-bit mode | Save and reload a pattern through the data and status ports. Check sector bounds and a missing card. Reuse the Z80ALL storage tests where applicable. |
+| LAB-20 · P4 | Floppy controller | Seek and read a known sector, write a scratch copy and verify it after remount. Test write protection, missing media and an invalid track. |
+
+## Calculators and analog computers
+
+Use ENG-35 and ENG-37. Apply the existing [CAD coupling](CIRCUIT-CAD-CO-SIMULATION.md)
+where a mechanism carries state. Use mathematical references independent of the display.
+
+| Task | Build | Done when |
+|---|---|---|
+| LAB-21 · P2 | BCD calculator | Decimal correction carries 09 + 01 to 10. Show 99 + 01 with the carry output and identify invalid BCD input. |
+| LAB-22 · P3 | RPN calculator after TTL-01 | Evaluate `7 5 − 3 ×` to 6, show every stack transition and refuse underflow without changing the stack. |
+| LAB-23 · P3 | Floating-point calculator | Publish the teaching format and rounding rule. Verify exponent alignment, a rounding tie, cancellation and overflow against independently encoded results. |
+| LAB-24 · P3 | Mechanical calculator with driven digit wheels | Read the wheel positions for 0099 + 1 and reset. Disconnect a carry linkage and observe the wrong higher digit. |
+| LAB-25 · P2 | Differential equation solver with integrator and feedback | Compare a first-order decay at one and two time constants with the analytic solution. Repeat at half the timestep and identify saturation. |
+| LAB-26 · P2 | Harmonic oscillator after LAB-25 | Couple two integrators. Check period and phase against the chosen coefficients over several cycles and show damping after a feedback change. |
+| LAB-27 · P3 | Ballistic trajectory simulator after LAB-25 | Integrate constant acceleration twice. Compare time of flight, apex and range with the no-drag solution. Verify a changed initial angle and reset. |
+
+## Feedback, automation and robotics
+
+Use ENG-36 and [Robot Lab](ROBOT-LAB-WORKFLOWS.md). Trace the sensor, controller
+and actuator separately. Reuse existing models and test against simulated loads.
+
+| Task | Build | Done when |
+|---|---|---|
+| LAB-28 · P2 | Motor speed regulator | Step the load and compare open- and closed-loop steady-state speed. Disconnect feedback and report the resulting behavior. |
+| LAB-29 · P3 | PID controller after LAB-28 | Record overshoot, settling time and steady-state error for a fixed plant and two gain sets. Exercise actuator saturation and recovery. |
+| LAB-30 · P3 | Programmable logic controller | Expose input sampling, program execution and output update for each scan. Test a latched start, stop priority and a simultaneous conflicting request. |
+| LAB-31 · P3 | CNC motion controller | Drive a two-axis line and compare step counts and final position with the requested endpoint. A limit input stops motion toward the limit. |
+| LAB-32 · P2 | Line follower built from sensors, comparators and bridge drivers | With no MCU, left, center and right stimuli produce the corresponding wheel speeds. Exercise lost-line behavior. |
+| LAB-33 · P2 | Discrete obstacle avoidance | Trace approach, stop, reverse and resume across the trigger and release thresholds. Hold the input near threshold to check chatter. |
+| LAB-34 · P3 | Custom LEGO motor controller | Specify one connector and motor model. Demonstrate forward, reverse, coast and brake on a coupled mechanism. Compare encoder direction and detect a disconnected lead. |
+
+## Digital signal processing
+
+Use ENG-34 and the verified LAB-05 sampling path. Pin the sample rate and
+input sequence. Test silence and clipping. Compare pre- and post-DAC signals.
+
+| Task | Build | Done when |
+|---|---|---|
+| LAB-35 · P3 | ADC → CPU → DAC with a finite impulse response filter | Pass-through reproduces the input within converter resolution. An impulse reproduces the coefficients. Report latency and any missed deadlines. |
+| LAB-36 · P3 | Echo with circular delay memory | An impulse repeats at the programmed sample offset and gain, including across buffer wrap. Reset clears the tail. |
+| LAB-37 · P3 | Pitch detector | Identify three reference tones within a declared error in cents. Silence and an out-of-range input report no reliable pitch. |
+| LAB-38 · P4 | Programmable effects chain | Reorder gain, clipping and filtering on the same recorded input. Match independent sample vectors and verify that bypass restores the reference path. |
+
+## Alternative processor designs
+
+For LAB-39 through LAB-43 use ENG-37 and UI-18. Keep the first device small
+enough to step from reset through an output change. Record the physical storage
+elements and a clock or relay contact that can interrupt the sequence.
+
+| Task | Build | Done when |
+|---|---|---|
+| LAB-39 · P3 | Relay computer | A clocked relay accumulator executes a short stored sequence. Show pickup and release timing and reproduce the failed carry caused by an open contact. |
+| LAB-40 · P3 | Transistor computer | Build a gate, latch, clocked register and small sequencer from discrete devices. A stepped load and add match the logic reference. Removing bias breaks the expected level. |
+| LAB-41 · P3 | One-bit CPU | Fetch and execute a Boolean control program. Test every input combination against its truth table and observe state across clock edges. |
+| LAB-42 · P4 | Bit-serial CPU | Perform byte addition one bit per shift. Show the carry at every clock and compare the final result with parallel addition across a carry boundary. |
+| LAB-43 · P4 | Stack CPU | Trace literal, duplicate, arithmetic and conditional branch operations. Verify the result and final depth and catch underflow before corrupting memory. |

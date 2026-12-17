@@ -14,6 +14,7 @@ export const EM_LIMITS = Object.freeze({
   defaultTimeoutMs: 30000,
   maximumTimeoutMs: 300000,
   maximumInstructions: 1e12,
+  maximumClockMs: 2147483647999,
   breakpoints: 64,
   breakpointFileBytes: 240,
   frameLocalBytes: 64,
@@ -153,7 +154,7 @@ function normalize(request) {
   if (!request || typeof request !== 'object' || Array.isArray(request)) {
     throw failure('TypeError', 'INVALID_REQUEST', 'Supply an EM run request');
   }
-  const supported = new Set(['artifact', 'stdin', 'args', 'files', 'maxOutputBytes', 'instructionLimit', 'lineStop']);
+  const supported = new Set(['artifact', 'stdin', 'args', 'files', 'maxOutputBytes', 'instructionLimit', 'lineStop', 'clockMs']);
   for (const key of Object.keys(request)) {
     if (!supported.has(key)) throw failure('TypeError', 'UNSUPPORTED_OPTION', `Unsupported runner option: ${key}`);
   }
@@ -223,8 +224,13 @@ function normalize(request) {
     if (fileBytes > EM_LIMITS.fileBytes) throw failure('RangeError', 'INPUT_LIMIT', 'Input files exceed 1 MiB');
     files[normalized] = Uint8Array.from(contents);
   }
+  const {clockMs} = request;
+  if (clockMs !== undefined && (!Number.isSafeInteger(clockMs) || clockMs < 0 || clockMs > EM_LIMITS.maximumClockMs)) {
+    throw failure('RangeError', 'INVALID_REQUEST',
+      `clockMs must be a whole number of UTC milliseconds from 0 to ${EM_LIMITS.maximumClockMs}`);
+  }
   return {
-    artifact, model: `em${word}${pointer}`, stdin, args: [...args], files,
+    artifact, model: `em${word}${pointer}`, stdin, args: [...args], files, clockMs,
     maxOutputBytes: integer(request.maxOutputBytes ?? EM_LIMITS.defaultOutputBytes,
       EM_LIMITS.maximumOutputBytes, 'maxOutputBytes'),
     instructionLimit: request.instructionLimit === undefined ? null

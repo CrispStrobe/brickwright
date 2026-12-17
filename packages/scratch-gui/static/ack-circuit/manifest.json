@@ -14,8 +14,8 @@
     },
     {
       "path": "basic-firmware.json",
-      "bytes": 394599,
-      "sha256": "2fea7ec813ccb64d8aefc7d6c4b406df1d5c3ff39e099234dca3fad7821aeb3e"
+      "bytes": 459745,
+      "sha256": "cabaa1d54011cfb5c14831a25dfab258b4152d3c117ecd19a3b06e27459a5581"
     },
     {
       "path": "compiler-runtime.mjs",
@@ -104,8 +104,8 @@
     },
     {
       "path": "provider.json",
-      "bytes": 113794,
-      "sha256": "17f1ad77e518dec1ec11d16ab9c20d8f8285ca8097556121bb473dedf2c83472"
+      "bytes": 117203,
+      "sha256": "295cbf7fa0df56133b145990088a310298382e5999871f4a8297072d6bea307d"
     },
     {
       "path": "stage-em-circuit.mjs",
@@ -133,7 +133,7 @@
       "toolchain": "Emscripten 4.0.23"
     },
     "ackCompilerPackage": {
-      "revision": "23e920745b21230ddbe432dd23f657b57e748837",
+      "revision": "f2a587e8d6761dfe307e648e82c70bd626cad719",
       "path": "../ack-wasm-cpm/manifest.json"
     },
     "crisplogoCompiler": {
@@ -147,7 +147,7 @@
       "toolchain": "Emscripten 3.1.64"
     },
     "bwBoard": {
-      "revision": "fd543317a6c01640d1dc220d23354b5a106680ab"
+      "revision": "32e0b1a22b3138814953cd288c9f40116386e572"
     }
   }
 }

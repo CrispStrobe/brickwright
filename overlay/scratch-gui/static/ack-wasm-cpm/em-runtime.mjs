@@ -216,6 +216,9 @@ export async function runEm(base, request, onProgress = () => {}, onFatal = () =
   if (request.lineStop?.arguments && module._em_frame_argument_inspection?.() !== 1) {
     throw failure('UNSUPPORTED_OPTION', 'The EM interpreter does not support frame argument inspection');
   }
+  if (request.clockMs !== undefined && module._em_fixed_clock_supported?.() !== 1) {
+    throw failure('UNSUPPORTED_OPTION', 'The EM interpreter does not support a fixed guest clock');
+  }
   module.FS.mkdir('/work');
   module.FS.chdir('/work');
   module.FS.writeFile('/work/' + IMAGE, request.artifact);
@@ -228,7 +231,8 @@ export async function runEm(base, request, onProgress = () => {}, onFatal = () =
     try {
       const budget = request.instructionLimit ? ['-n' + request.instructionLimit] : [];
       const lines = lineStopArguments(request.lineStop);
-      const status = module.callMain([...budget, ...lines, IMAGE, ...request.args]);
+      const clock = request.clockMs === undefined ? [] : ['-T' + request.clockMs];
+      const status = module.callMain([...budget, ...lines, ...clock, IMAGE, ...request.args]);
       exitCode = Number.isInteger(status) ? status : 0;
     } catch (error) {
       if (error?.name === 'ExitStatus' && Number.isInteger(error.status)) exitCode = error.status;

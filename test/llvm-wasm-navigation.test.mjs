@@ -43,11 +43,13 @@ const makeSession = ({patch = () => {}, pack = preview, operations = ['hover', '
     return {seen, session};
 };
 
+const olderPack = () => ({...llvmPackRecord(), adapterVersion: '0.7.0'});
+
 test('Code advertises navigation only with an eligible pin and no saved pack conflict', () => {
     const sourceCode = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
         import.meta.url), 'utf8');
     const env = {...route, llvmPackRecord: () => pack};
-    let pack = llvmPackRecord();
+    let pack = olderPack();
     const Editor = new Function(...Object.keys(env), 'return class { codeLanguageServiceContext () ' +
         scopeAfter(sourceCode, 'codeLanguageServiceContext () {') + '}')(...Object.values(env));
     const editor = new Editor();
@@ -56,7 +58,7 @@ test('Code advertises navigation only with an eligible pin and no saved pack con
     editor.codeActionPreference = () => route.llvmProfile('wasm32-freestanding').action;
     const capabilities = () => codeLanguageCapabilities(editor.codeLanguageServiceContext());
     assert.deepEqual(capabilities(), ['completion', 'signature']);
-    pack = preview;
+    pack = llvmPackRecord();
     assert.deepEqual(capabilities(), ['completion', 'signature', 'hover', 'definition']);
     editor.state.codeDocument = {llvm: {manifestSha256: 'b'.repeat(64)}};
     assert.deepEqual(capabilities(), ['completion', 'signature']);
@@ -117,7 +119,7 @@ test('hover and definition submit the current sources, pin, target and cursor an
 });
 
 test('older adapters, absent capabilities and package mismatches send no requests', async () => {
-    for (const settings of [{pack: llvmPackRecord()}, {operations: ['hover']}, {manifest: 'wrong'},
+    for (const settings of [{pack: olderPack()}, {operations: ['hover']}, {manifest: 'wrong'},
         {inspect: () => ({complete: false})}]) {
         const {session, seen} = makeSession(settings);
         assert.equal(await session.request('definition', {position}), null);

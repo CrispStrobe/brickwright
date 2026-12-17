@@ -73,9 +73,20 @@ test('the mirrored machine screen is a face among the widgets, full screen on it
     // with a zero-height canvas. As a face it fills its box like the `machine` faces.
     assert.match(view, /const machine = widget\.type === 'machine' \|\| face;/);
     assert.match(view, /widget=\{w\}\s*face=\{w === screen\}/);
-    const positioned = view.slice(view.indexOf('function PositionedWidget('), view.indexOf('function PositionedWidget(') + 12000);
-    assert.match(positioned, /const sx = \(!machine && L\.w/, 'faces are not scaled');
-    assert.match(positioned, /display: 'inline-block', width: machine \? '100%' : undefined, height: machine \? '100%' : undefined/);
+    const widgetStart = view.indexOf('function PositionedWidget(');
+    const widgetEnd = view.indexOf('function WidgetInspector(', widgetStart);
+    const positioned = view.slice(widgetStart, widgetEnd);
+    const scaleStart = positioned.search(/\n    (?:const|let) sx = /);
+    const scaleEnd = positioned.indexOf('\n    const begin = ', scaleStart);
+    assert.ok(widgetStart >= 0 && widgetEnd > widgetStart && scaleStart >= 0 && scaleEnd > scaleStart);
+    const measure = new Function('machine', 'widget', 'L', 'natural',
+        `${positioned.slice(scaleStart, scaleEnd)} return [sx, sy];`);
+    const widget = {type: 'simplevga'};
+    const layout = {w: 500, h: 300};
+    const natural = {w: 640, h: 400};
+    assert.deepEqual(measure(true, widget, layout, natural), [1, 1], 'faces keep their own scale');
+    assert.deepEqual(measure(false, widget, layout, natural), [500 / 640, 300 / 400], 'cards fit their slots');
+    assert.match(positioned, /width: machine \? '100%' : [^,]+, height: machine \? '100%' : undefined/);
     const start = view.indexOf('        const consoleWidget =');
     const end = view.indexOf('        const toggleMachineFullScreen =', start);
     assert.ok(start > 0 && end > start);

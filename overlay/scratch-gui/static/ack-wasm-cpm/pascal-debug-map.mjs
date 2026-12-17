@@ -122,7 +122,7 @@ function readScalar(type, hex) {
 }
 
 /** Open a trusted map against the current request and image before running guest code. */
-export async function openPascalDebugReplay({runner, request, artifact, map, instructionLimit, debugSymbols}) {
+export async function openPascalDebugReplay({runner, request, artifact, map, instructionLimit, debugSymbols, clockMs}) {
     const image = new Uint8Array(artifact);
     const {schemaVersion, spans, ...expected} = structuredClone(map);
     if (schemaVersion !== 1) {
@@ -135,6 +135,7 @@ export async function openPascalDebugReplay({runner, request, artifact, map, ins
         throw failure('STALE_DEBUG_MAP', 'The compile inputs or linked image changed');
     }
     const procedures = debugSymbols === undefined ? null : await bindScalarSymbols(image, actual, debugSymbols);
+    const runInputs = {artifact: image, instructionLimit, ...(clockMs === undefined ? {} : {clockMs})};
     const stops = new WeakMap();
     const readSymbol = async (stop, name, options, parameter) => {
         const original = stops.get(stop);
@@ -146,7 +147,7 @@ export async function openPascalDebugReplay({runner, request, artifact, map, ins
             failure('UNKNOWN_DEBUG_LOCAL', 'The current procedure has no supported local by that name');
         const {file, line, events, frame, nextPC, instructionsExecuted} = original;
         const window = {offset: symbol.offset, length: 4};
-        const match = await runner.run({artifact: image, instructionLimit, lineStop: {
+        const match = await runner.run({...runInputs, lineStop: {
             after: events - 1, breakpoints: [file ? {file, line} : line],
             ...(parameter ? {arguments: {...window, extent: scope.parameterBytes}} : {locals: window})
         }}, options);
@@ -165,7 +166,7 @@ export async function openPascalDebugReplay({runner, request, artifact, map, ins
     return {
         spans,
         async run(lineStop, options) {
-            const result = await runner.run({artifact: image, lineStop, instructionLimit}, options);
+            const result = await runner.run({...runInputs, lineStop}, options);
             if (procedures && result.lineStop) stops.set(result.lineStop, {...result.lineStop});
             return result;
         },

@@ -416,6 +416,79 @@ Version 0.35.1 retains newer PS/2 mouse motion and button events when
 the guest refuses a sample already in flight.
 [Portable 386 player pointer behavior](https://github.com/CrispStrobe/bw-board/blob/00ca6c7205f3c9926b3d758b79e11cfacde8a722/packages/pc-emulator/README.md#browser-player)
 
+Version 0.35.2 retries PS/2 pointer packets when the guest's keyboard
+controller queue is temporarily full. A quick click keeps its press
+and release in order.
+[Portable 386 player pointer behavior](https://github.com/CrispStrobe/bw-board/blob/7d2a257333872516e78b3c255ba837d5be66e96b/packages/pc-emulator/README.md#browser-player)
+
+Version 0.35.3 keeps serial and mouse input queued when a previously
+scheduled display frame arrives after Pause. After Resume, the next
+frame attempts serial delivery and the mouse release before advancing
+the guest.
+[Portable 386 player pause and resume](https://github.com/CrispStrobe/bw-board/blob/9805b1004950b1e0d5aedbb74eea7cabbb1a9e93/packages/pc-emulator/README.md#browser-player)
+
+Version 0.35.4 splits large pointer movements into ordered PS/2 packets.
+The remaining motion stays ahead of later button events while it fits
+in the bounded input queue.
+[Portable 386 player pointer behavior](https://github.com/CrispStrobe/bw-board/blob/07b11a49a8a2ffe9e4158a6b93227bce750cf0c9/packages/pc-emulator/README.md#browser-player)
+
+Version 0.36.0 lets guests in PS/2 Remote Mode read accumulated motion
+and current button state with the Read Data command. Pending samples
+survive a checkpoint restore or an 8042 reply queue refusal.
+[Portable 386 player pointer behavior](https://github.com/CrispStrobe/bw-board/blob/dfd11e5b7214dd3642d226f962b1f2084e95bbb5/packages/pc-emulator/README.md#browser-player)
+
+Version 0.36.1 applies the guest-selected PS/2 2:1 scaling curve to
+streamed mouse movement. Read Data still returns raw mouse counts.
+[Portable 386 player pointer behavior](https://github.com/CrispStrobe/bw-board/blob/2d7a49ce6b9f26764e477089095dcc478ce20c75/packages/pc-emulator/README.md#browser-player)
+
+Version 0.36.2 supports PS/2 Wrap Mode for guest mouse diagnostics.
+The 8042 echoes bytes through the aux port until the guest exits Wrap Mode.
+[Portable 386 player pointer behavior](https://github.com/CrispStrobe/bw-board/blob/bf4691b20d6e919984fd24410d294632d3c2dce8/packages/pc-emulator/README.md#browser-player)
+
+Version 0.36.3 preserves PS/2 mouse motion for Read Data when the guest
+disables automatic reports in Stream Mode. Re-enabling reports clears pending
+motion before the next streamed packet.
+[Portable 386 player pointer behavior](https://github.com/CrispStrobe/bw-board/blob/f37dc935a3d393e5e3800f0a24d7a83482a307f2/packages/pc-emulator/README.md#browser-player)
+
+Version 0.36.4 restores custom ATA geometry from the player export filename
+when the layout field is blank. The player validates the layout against the
+image size, and a manual entry takes precedence.
+[Portable 386 player ATA disks](https://github.com/CrispStrobe/bw-board/blob/25ae8e557ff463b7c102d7a9a0b0cbedf1ba6d7a/packages/pc-emulator/README.md#browser-player)
+
+Version 0.36.5 guards a floppy write or format before the first sector
+commits. A boot attempt preserves the running guest unless the operator
+explicitly allows discarding the active write.
+[Portable 386 player disks](https://github.com/CrispStrobe/bw-board/blob/3381291881fe558eb547f543682606efeb6bec12/packages/pc-emulator/README.md#browser-player)
+
+Version 0.36.6 restores the guest's prior run or pause state when a floppy
+or ATA export is refused. A successful export still leaves the guest paused.
+[Portable 386 player disks](https://github.com/CrispStrobe/bw-board/blob/c783832239f7eb59d446f4eb2e601e3aedcb448d/packages/pc-emulator/README.md#browser-player)
+
+Version 0.36.7 protects active floppy and hard-disk writes when the
+operator selects Reset. Reset proceeds after the write finishes or after
+the operator explicitly allows discarding it. Committed writes survive Reset.
+[Portable 386 player disks](https://github.com/CrispStrobe/bw-board/blob/9297cbd4b6d3aaab10be61652c2efff7311f079a/packages/pc-emulator/README.md#browser-player)
+
+Version 0.36.8 focuses the guest display when entering full screen.
+Shift+Esc returns focus to the full-screen toggle. A normal mouse click
+preserves the position used to calculate the next movement packet.
+[Portable 386 player input](https://github.com/CrispStrobe/bw-board/blob/02282840c92c542537aa20c10d4c3fb58919062d/packages/pc-emulator/README.md#browser-player)
+
+Version 0.36.9 keeps covered controls out of the tab order in full screen.
+The controls below the display scroll independently when needed.
+Escape exits full screen when focus is on the full-screen toggle.
+[Portable 386 player input](https://github.com/CrispStrobe/bw-board/blob/7f1520ef5241373dd1053b2cbbf06edc0ccca537/packages/pc-emulator/README.md#browser-player)
+
+Version 0.36.10 forwards Num Lock, Scroll Lock, keypad digits and keypad
+operators as PC Set 1 scan codes. The guest distinguishes the keypad from
+the dedicated cursor keys.
+[Portable 386 player input](https://github.com/CrispStrobe/bw-board/blob/bc556f6959fd17de6a8f6c4b70974e8aab8745f9/packages/pc-emulator/README.md#browser-player)
+
+Version 0.36.11 accepts an explicit UTC guest clock at boot in the CLI
+and Worker API. The clock advances with simulated cycles, and Reset returns
+it to the configured start time.
+[Portable 386 clock options](https://github.com/CrispStrobe/bw-board/blob/d016175137a2897f5b8d02989307a3368a1cc45e/packages/pc-emulator/README.md)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions

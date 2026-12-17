@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {stressModel} from './sim-lab-stress-model.mjs';
+import {catalogueAlias, routeCatalogueFixture, vendoredLDraw} from './ldraw-catalogue-fixture.mjs';
 
 /** Two animation frames: the renderer has drawn what the page now holds (a condition, not a sleep). */
 const nextFrames = page => page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -241,6 +242,12 @@ const findHandle = async (page, axis) => {
  */
 export const scaleInteractions = async (page, {root, shotsDir, JSZip}) => {
     const results = {};
+    // The .lxf fixture uses two catalogue-only aliases. Serve them from the
+    // test mirror so its import checks do not depend on network availability.
+    const catalogue = vendoredLDraw(resolve(root, 'overlay/scratch-gui/static/ldraw'));
+    catalogue.set('parts/64290.dat', catalogueAlias('64290', '32525'));
+    catalogue.set('parts/54696.dat', catalogueAlias('54696', '54696p01'));
+    await routeCatalogueFixture(page, catalogue);
     const text = await stressText(root);
     results.openMs = await openFile(page, {name: 'stress-model.ldr', buffer: Buffer.from(text), mimeType: 'text/plain'});
     const state = await page.evaluate(() => ({status: window.__bwSimLab.status, parts: window.__bwSimLab._pane.session?.model.parts.length,

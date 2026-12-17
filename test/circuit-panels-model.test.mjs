@@ -95,7 +95,8 @@ test('parts list: empty board offers the Designer and the examples; a full one o
 test('the panels arrive with the designer, never on first load', () => {
     assert.match(TAB, /import\(\/\* webpackChunkName: "bw-circuit-panels" \*\/ '\.\/circuit-panels\.jsx'\)/);
     assert.doesNotMatch(TAB, /^import [^\n]*circuit-panels/m, 'a static import would put the panels on first load');
-    assert.match(TAB, /this\.setState\(\{Designer: ui\.CircuitDesigner, ui, panels\}, resolve\)/, 'Designer and panels land in one update');
+    assert.match(TAB, /this\.setState\(\{Designer: ui\.CircuitDesigner, ui, panels(?:,\s*createWired386DXBoard: [^,\n]+,\s*createWired386DXEchoROM: [^}\n]+)?\}, resolve\)/,
+        'Designer and panels land in one update');
     assert.match(TAB, /panelNav=\{this\.renderPanelStrip\(\)\}/);
     // The designer speaks the app's language, as the Robot Lab does.
     assert.match(TAB, /lang=\{String\(this\.props\.locale \|\| 'en'\)\.slice\(0, 2\) === 'de' \? 'de' : 'en'\}/);

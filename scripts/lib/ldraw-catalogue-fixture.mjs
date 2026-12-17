@@ -11,6 +11,11 @@ import {readFileSync, readdirSync} from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 
+/** An LDraw catalogue alias, with the canonical part as its only reference. */
+export const catalogueAlias = (name, part) => `0 ~Moved to ${part}\n0 Name: ${name}.dat\n` +
+    '0 Author: Test Fixture [tester]\n0 !LDRAW_ORG Part Alias UPDATE 2026-01\n' +
+    `1 16 0 0 0 1 0 0 0 1 0 0 0 1 ${part}.dat\n`;
+
 /** Parts only the fixture catalogue has: a brick (a vendored brick under another number), a sticker, an alias. */
 export const CATALOGUE_ONLY = Object.freeze({
     'parts/zz-sticker.dat': '0 Sticker  1 x  2 Test\n0 Name: zz-sticker.dat\n0 Author: Test Author [tester]\n' +
@@ -74,4 +79,21 @@ export const buildCatalogueFixture = (texts, {chunkSize = 16 * 1024} = {}) => {
     served.set('manifest.json', Buffer.from(JSON.stringify({format: 1, source: {date: '2026-09-30', sha256: 'f'.repeat(64)},
         zip: {bytes: zip.length, sha256: 'a'.repeat(64)}, chunkSize, chunks})));
     return {served, files, chunks, chunkSize};
+};
+
+const MIRROR = 'https://crispstrobe.github.io/ldraw-stl/library/';
+
+export const routeCatalogueFixture = async (page, texts, log = []) => {
+    const {served} = buildCatalogueFixture(texts);
+    await page.route(`${MIRROR}**`, async route => {
+        const file = route.request().url().slice(MIRROR.length);
+        const body = served.get(file);
+        log.push(file);
+        const cors = {'Access-Control-Allow-Origin': '*'};
+        if (!body) return route.fulfill({status: 404, headers: cors, body: ''});
+        const range = /bytes=(\d+)-(\d+)/.exec(route.request().headers().range || '');
+        if (!range) return route.fulfill({status: 200, headers: cors, body});
+        const [s, e] = [Number(range[1]), Number(range[2])];
+        return route.fulfill({status: 206, headers: {...cors, 'Content-Range': `bytes ${s}-${e}/${body.length}`}, body: body.subarray(s, e + 1)});
+    });
 };
