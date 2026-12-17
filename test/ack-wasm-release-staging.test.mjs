@@ -13,7 +13,7 @@ const revision = 'a'.repeat(40);
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
 async function releaseFixture (t, {zipEntry = 'worker.mjs', receiptRevision = revision,
-    alteredPayload = false, externalEm} = {}) {
+    alteredPayload = false, externalEm, pascalDebug = false} = {}) {
     const directory = await mkdtemp(join(tmpdir(), 'ack-release-fixture-'));
     t.after(() => rm(directory, {recursive: true, force: true}));
     const release = join(directory, 'release');
@@ -30,12 +30,20 @@ async function releaseFixture (t, {zipEntry = 'worker.mjs', receiptRevision = re
             msdos86: {languages: ['c'], label: 'DOS 8086', extension: '.com', maxArtifactBytes: 65280},
             cpm: {languages: ['c'], label: 'CP/M (Intel 8080)', extension: '.com', maxArtifactBytes: 65536}
         }}};
+    if (pascalDebug) {
+        manifest.stages = {'/ack/lib/ack/em_decode': {}};
+        manifest.capabilities.languages.push('pascal');
+        manifest.capabilities.targets.push('em44');
+        manifest.capabilities.targetDetails.em44 = {languages: ['pascal']};
+        manifest.files.push({path: 'pascal-debug-map.mjs', bytes: payload.length, sha256: digest(payload)});
+    }
     const manifestText = JSON.stringify(manifest);
     await writeFile(join(release, 'manifest.json'), manifestText);
     // Built in-process: the fixture should not depend on an interpreter from PATH.
     const zip = new JSZip();
     zip.file('manifest.json', manifestText);
     zip.file(zipEntry, alteredPayload ? 'bad worker!' : payload, {createFolders: false});
+    if (pascalDebug) zip.file('pascal-debug-map.mjs', payload);
     await writeFile(join(release, 'ack-wasm.zip'), await zip.generateAsync({type: 'nodebuffer'}));
     const archive = await readFile(join(release, 'ack-wasm.zip'));
     const receipt = JSON.stringify({source: {...source, revision: receiptRevision},
@@ -61,9 +69,17 @@ test('an intact ACK release installs its package and updates the generated profi
     assert.equal(await readFile(join(bundle, 'worker.mjs'), 'utf8'), payload);
     const profiles = await readFile(profile, 'utf8');
     assert.ok(profiles.includes(`export const ackWasmRevision = "${revision}";`));
+    assert.match(profiles, /ackWasmHasPascalDebug = false/);
     assert.match(profiles, /"cpm":\["c"\]/);
     assert.ok(profiles.includes('"cpm":{"label":"CP/M (Intel 8080)","extension":".com","maxBytes":65536}'));
     assert.match(profiles, /ackWasmExternalEm22Targets = Object.freeze\(\[\]\)/);
+});
+
+test('release staging enables Pascal inspection for an EM44 package with the decoder and replay helper', async t => {
+    const {profile, stage} = await releaseFixture(t, {pascalDebug: true});
+    const result = stage();
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(await readFile(profile, 'utf8'), /ackWasmHasPascalDebug = true/);
 });
 
 test('release staging verifies the optional Pascal receipts without installing them', async t => {

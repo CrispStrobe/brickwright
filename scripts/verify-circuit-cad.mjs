@@ -42,14 +42,7 @@ try{
   const models=cad.getByRole('dialog',{name:'Model library',exact:true}),filter=models.getByLabel('Model type',{exact:true});
   const cards=models.locator('.model-library-card:has(.model-card-meta)');
   const list=models.locator('.model-library-list');
-  const nextPage=models.getByRole('button',{name:'Next page',exact:true});
-  const visitPages=async visit=>{
-   for(;;){
-    await visit();
-    if(!await nextPage.isVisible()||await nextPage.isDisabled())return;
-    await nextPage.click();
-   }
-  };
+  const allCards=models.locator('.model-library-card');
   await filter.selectOption('source');await wait(()=>Number(document.querySelector('[data-testid="bw-cad-tab"] [data-state]')?.shadowRoot?.querySelector('.model-library-list')?.getAttribute('data-model-count'))>=154);
   const sources=Number(await list.getAttribute('data-model-count'));assert.ok(sources>=154,'editable sources must remain available');
   await filter.selectOption('');
@@ -60,12 +53,22 @@ try{
    await page.waitForFunction(node=>node.complete&&node.naturalWidth>0,await image.elementHandle());
    if(width)assert.deepEqual(await image.evaluate(node=>[node.naturalWidth,node.naturalHeight]),[width,height]);
   };
-  await visitPages(async()=>{
-   for(const card of await cards.all()){await checkPreview(card.locator('img'));thumbnailCount++;}
-   for(const image of await adafruit.locator('img[data-adafruit-preview]').all()){
-    await checkPreview(image,256,192);archiveImageCount++;
+  let visited=0;
+  for(;;){
+   const loaded=await allCards.count();
+   for(let index=visited;index<loaded;index++){
+    const card=allCards.nth(index);
+    if(await card.locator('.model-card-meta').count()&&!await card.getAttribute('data-kcad-model')){
+     await checkPreview(card.locator('img'));thumbnailCount++;
+    }else if(await card.locator('img[data-adafruit-preview]').count()){
+     await checkPreview(card.locator('img[data-adafruit-preview]'),256,192);archiveImageCount++;
+    }
    }
-  });
+   visited=loaded;
+   if(loaded>=Number(await list.getAttribute('data-model-count')))break;
+   await list.evaluate(element=>{element.scrollTop=element.scrollHeight;});
+   await allCards.nth(loaded).waitFor({state:'attached'});
+  }
   assert.ok(thumbnailCount>=302,'every curated thumbnail must decode');assert.equal(archiveImageCount,482);
   const thumbnails={models:thumbnailCount,failures:[]},archiveImages={models:archiveImageCount,failures:[]};
   await models.getByLabel('Search models').fill('Adafruit');await adafruit.first().click();await page.screenshot({path:`${out}/${flavor}-adafruit.png`,animations:'disabled',timeout:10000});

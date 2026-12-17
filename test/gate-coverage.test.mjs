@@ -40,6 +40,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const KNOWN_UNWIRED = {
     // The wired Circuit qualification playbook gives firmware and replay commands.
     // These local checks share the release build and exact supplier inputs.
+    'verify-max7219-scrolling-gallery.mjs': 'manual/local: opens the scrolling matrix from Circuit and checks the language picker and rendered Pico rows. Takes APP_URL.',
     'verify-circuit-example-instruments.mjs': 'manual/local: opens authored Circuit gallery cases against a served editor and checks the installed instruments. Takes APP_URL.',
     'verify-crisplib-avr-l293d-gallery.mjs': 'manual/local: served Uno and classic Nano L293D examples. Takes APP_URL and optional consumers.',
     'verify-crisplib-avr-l293d.mjs': 'manual/local: installed AVR simulator with a locally compiled L293D HEX. Takes uno|nano and the HEX path.',

@@ -27,15 +27,17 @@ test('named CrispBASIC display and servo Stop examples keep the last output visi
 
 test('CrispLib Circuit checks are discoverable as editable Code examples', async () => {
     const rows = codeExampleStage.filter(example => example.crispLibCircuit);
-    assert.equal(rows.length, 176);
+    assert.equal(rows.length, 186);
     assert.equal(new Set(rows.map(example => example.id)).size, rows.length);
-    assert.equal(groupCodeExamples(rows, example => example.title.en).length, 36);
+    assert.equal(groupCodeExamples(rows, example => example.title.en).length, 38);
     for (const row of rows) {
         assert.equal(row.machine, 'arduino-uno');
         assert.ok(codeExampleSurfaces(row).includes('circuit'));
         assert.ok(row.source.trim());
         assert.ok(row.title.en.includes('CrispLib'));
-        const path = new URL(`../overlay/scratch-gui/static/code-examples/${row.circuitPath}`, import.meta.url);
+        const asset = row.circuitPath.startsWith('examples/') ?
+            row.circuitPath.replace(/^examples\//, 'native-examples/') : `static/code-examples/${row.circuitPath}`;
+        const path = new URL(`../overlay/scratch-gui/${asset}`, import.meta.url);
         const fixture = JSON.parse(await readFile(path, 'utf8'));
         assert.ok(fixture.parts.some(part => part.kind === 'arduino_uno'));
         const wireIds = fixture.wires.map(wire => wire.id).filter(Boolean);

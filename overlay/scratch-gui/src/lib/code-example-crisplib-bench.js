@@ -22,6 +22,7 @@ export const peripheralFixtures = Object.freeze({
     mcp4725: 'crisplib-i2c-peripherals-bench.json',
     at24c02: 'crisplib-i2c-peripherals-bench.json',
     max7219: 'crisplib-max7219-bench.json',
+    'max7219-scroll': 'crisplib-max7219-bench.json',
     'max7219-chain': 'examples/crisplib-avr-max7219-chain/uno.json',
     mcp3008: 'crisplib-mcp3008-bench.json',
     bh1750: 'crisplib-i2c-sensors-bench.json',
@@ -139,6 +140,12 @@ const suites = [
         [20, [2450, 80, 255], 195, 'sample'],
         setup(21, 2450, 81, 8, 90), [20, [2450, 81, 8], 255, 'sample']
     ]},
+    {id: 'max7219-scroll', comment: 'Move a lit row across the MAX7219', checks: [
+        setup(22, 13, 11, 10, 127), setup(23, 7),
+        ...Array.from({length: 8}, (_, row) => [
+            setup(24, row + 1, 255), setup(4, 200), setup(24, row + 1, 0)
+        ]).flat()
+    ]},
     {id: 'max7219', comment: 'MAX7219 LED matrix', checks: [
         [22, [13, 11, 11, 127], -1, 'check'], setup(22, 13, 11, 10, 127),
         [23, [16], -1, 'check'], setup(23, 7), [24, [11, 8], -1, 'check'],
@@ -247,10 +254,10 @@ const presentationChecks = (bench, checks, verify, repeat) => {
 };
 
 const stopLoop = {
-    'ack-basic': {open: ['FOR I%=1 TO 60'], close: ['NEXT I%']},
-    pascal: {open: ['  for iteration := 1 to 60 do begin'], close: ['  end;']},
-    logo: {open: ['  repeat 60 ['], close: ['  ]']},
-    cowgol: {open: ['var iteration: uint8 := 0;', 'while iteration < 60 loop'],
+    'ack-basic': {open: count => [`FOR I%=1 TO ${count}`], close: ['NEXT I%']},
+    pascal: {open: count => [`  for iteration := 1 to ${count} do begin`], close: ['  end;']},
+    logo: {open: count => [`  repeat ${count} [`], close: ['  ]']},
+    cowgol: {open: count => ['var iteration: uint8 := 0;', `while iteration < ${count} loop`],
         close: ['iteration := iteration + 1;', 'end loop;']}
 };
 
@@ -302,14 +309,14 @@ export function emCircuitBenchSource (language, bench, verify = false, repeat = 
     const declarations = new Set();
     if (repeat) {
         if (language === 'pascal') lines[2] = 'var result, iteration: integer;';
-        lines.push(...stopLoop[language].open);
+        lines.push(...stopLoop[language].open(bench === 'max7219-scroll' ? 12 : 60));
     }
     for (const {comment, checks} of suites.filter(row => row.id === bench)) {
         lines.push(format.comment(comment));
         for (const [service, args, expected, mode] of presentationChecks(bench, checks, verify, repeat)) {
             if (mode === 'check' && !verify) continue;
             const input = [service, ...remapCrispLibArguments(device, service, args), ...Array(4 - args.length).fill(0)];
-            const named = namedCircuitOperation(bench, service, input.slice(1));
+            const named = namedCircuitOperation(bench === 'max7219-scroll' ? 'max7219' : bench, service, input.slice(1));
             if (language === 'pascal') declarations.add(named ? pascalDeclaration(named) :
                 'function clcircuit(service, a, b, c, d: integer): integer; extern;');
             lines.push(...format.lines(input, expected, mode === 'sample' && (!verify || bench === 'tmp36'), named));
@@ -388,7 +395,7 @@ ENDPROC
 `;
     }
     const library = {'pwm': 'led-pwm', 'motor': 'l293d', 'bus-held': 'pcf8574',
-        'max7219-chain': 'max7219'}[bench] || bench;
+        'max7219-chain': 'max7219', 'max7219-scroll': 'max7219'}[bench] || bench;
     const dependencies = library === 'gpio' ? [] : ['gpio'];
     if (library === 'tmp36') dependencies.push('mcp3008');
     const lines = [`REM USE CRISPLIB ${[...dependencies, library].join(', ')}`];
@@ -396,7 +403,7 @@ ENDPROC
     if (matrixPair) lines.push('result% = 0');
     // Keep the display or servo state visible until the learner stops.
     const holdForStop = repeat && (bench === 'ssd1306' || bench === 'servo');
-    if (repeat && !holdForStop) lines.push('FOR repeatCount%=1 TO 60');
+    if (repeat && !holdForStop) lines.push(`FOR repeatCount%=1 TO ${bench === 'max7219-scroll' ? 12 : 60}`);
     for (const {comment, checks} of suites.filter(row => row.id === bench)) {
         lines.push(`REM ${comment}`);
         for (const [service, args, expected, mode] of presentationChecks(bench, checks, verify, repeat)) {

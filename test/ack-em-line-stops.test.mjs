@@ -56,3 +56,31 @@ test('an ACK BASIC FOR loop steps through its own lines', async () => {
     assert.deepEqual(lines, trace);
     assert.deepEqual(session.finished, {exitCode: 0});
 });
+
+test('named reads resolve against the active replay stop and expire when it changes', async () => {
+    const first = {...stop('main.pas', 3), events: 1};
+    const second = {...stop('main.pas', 4), events: 2};
+    const lineStops = [first, second];
+    const value = {name: 'amount', type: 'int32', value: -7};
+    const reads = [];
+    const read = async (replayStop, name) => {
+        reads.push([replayStop, name]);
+        return value;
+    };
+    const session = createEmSourceSession({
+        run: async ({lineStop}) => ({lineStop: lineStops[lineStop.after],
+            stdout: new Uint8Array(), stderr: new Uint8Array()}),
+        artifact: new Uint8Array(1),
+        file: 'main.pas',
+        values: {readLocal: read, readParameter: read}
+    });
+    const initial = await session.step('line');
+    assert.deepEqual(await session.readParameter(initial, 'amount'), value);
+    await assert.rejects(session.readParameter({...initial}, 'amount'), {code: 'INVALID_DEBUG_STOP'});
+    const next = await session.step('line');
+    await assert.rejects(session.readLocal(initial, 'amount'), {code: 'INVALID_DEBUG_STOP'});
+    assert.deepEqual(await session.readLocal(next, 'amount'), value);
+    assert.deepEqual(reads, [[first, 'amount'], [second, 'amount']]);
+    session.dispose();
+    await assert.rejects(session.readLocal(next, 'amount'), {code: 'INVALID_DEBUG_STOP'});
+});
