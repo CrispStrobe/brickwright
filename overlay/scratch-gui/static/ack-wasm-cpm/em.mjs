@@ -14,8 +14,10 @@ export const EM_LIMITS = Object.freeze({
   defaultTimeoutMs: 30000,
   maximumTimeoutMs: 300000,
   maximumInstructions: 1e12,
+  maximumClockMs: 2147483647999,
   breakpoints: 64,
   breakpointFileBytes: 240,
+  frameLocalBytes: 64,
 });
 
 const STEP_MODES = Object.freeze({into: 'i', over: 'o', out: 'u'});
@@ -59,7 +61,35 @@ function normalizeBreakpoint(point) {
   return {file, line};
 }
 
-/* {after, breakpoints, step, frame}: stop at the first line event (one
+function normalizeFrameLocals(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) ||
+      !Object.hasOwn(value, 'offset') || !Object.hasOwn(value, 'length') ||
+      Object.keys(value).some(key => key !== 'offset' && key !== 'length')) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'lineStop.locals must be an {offset, length} pair');
+  }
+  const {offset, length} = value;
+  integer(length, EM_LIMITS.frameLocalBytes, 'lineStop.locals.length');
+  if (!Number.isSafeInteger(offset) || offset < -0xffffffff || offset > -length) {
+    throw failure('RangeError', 'INVALID_REQUEST', 'lineStop.locals requires a negative offset and a span below the frame base');
+  }
+  return {offset, length};
+}
+
+function normalizeFrameArguments(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length !== 3 ||
+      !['offset', 'length', 'extent'].every(key => Object.hasOwn(value, key))) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'lineStop.arguments must be an {offset, length, extent} record');
+  }
+  const {offset, length, extent} = value;
+  integer(length, EM_LIMITS.frameLocalBytes, 'lineStop.arguments.length');
+  integer(extent, 0xffffffff, 'lineStop.arguments.extent');
+  if (!Number.isSafeInteger(offset) || offset < 0 || offset > extent - length) {
+    throw failure('RangeError', 'INVALID_REQUEST', 'lineStop.arguments must lie within the declared argument extent');
+  }
+  return {offset, length, extent};
+}
+
+/* {after, breakpoints, step, frame, locals}: stop at the first line event (one
  * executed LIN or LNI; an immediate repeat of the same line is not a new
  * event) after `after` events that is a breakpoint line or
  * satisfies the step: into any frame, over the same or an outer frame, out of
@@ -70,7 +100,7 @@ function lineStopOptions(value) {
     throw failure('TypeError', 'INVALID_REQUEST', 'lineStop must be an object');
   }
   for (const key of Object.keys(value)) {
-    if (!['after', 'breakpoints', 'step', 'frame'].includes(key)) {
+    if (!['after', 'breakpoints', 'step', 'frame', 'locals', 'arguments'].includes(key)) {
       throw failure('TypeError', 'UNSUPPORTED_OPTION', `Unsupported lineStop option: ${key}`);
     }
   }
@@ -96,17 +126,21 @@ function lineStopOptions(value) {
   }
   const points = [];
   for (let i = 0; i < breakpoints.length; i++) points.push(normalizeBreakpoint(breakpoints[i]));
-  return {after, breakpoints: points, step, frame};
+  const locals = value.locals === undefined ? null : normalizeFrameLocals(value.locals);
+  const args = value.arguments === undefined ? null : normalizeFrameArguments(value.arguments);
+  return {after, breakpoints: points, step, frame, locals, ...(args ? {arguments: args} : {})};
 }
 
 /** em_int options for a normalized lineStop. */
 export function lineStopArguments(lineStop) {
   if (!lineStop) return [];
-  const {after, breakpoints, step, frame} = lineStop;
+  const {after, breakpoints, step, frame, locals, arguments: args} = lineStop;
   const points = breakpoints.map(point =>
     typeof point === 'number' ? '-B' + point : `-B${point.line}:${point.file}`);
   return ['-E' + after, ...new Set(points),
-    ...(step ? ['-S' + STEP_MODES[step] + (frame ?? '')] : [])];
+    ...(step ? ['-S' + STEP_MODES[step] + (frame ?? '')] : []),
+    ...(locals ? [`-V${-locals.offset}:${locals.length}`] : []),
+    ...(args ? [`-A${args.offset}:${args.length}:${args.extent}`] : [])];
 }
 
 function deadline(value) {
@@ -120,7 +154,7 @@ function normalize(request) {
   if (!request || typeof request !== 'object' || Array.isArray(request)) {
     throw failure('TypeError', 'INVALID_REQUEST', 'Supply an EM run request');
   }
-  const supported = new Set(['artifact', 'stdin', 'args', 'files', 'maxOutputBytes', 'instructionLimit', 'lineStop']);
+  const supported = new Set(['artifact', 'stdin', 'args', 'files', 'maxOutputBytes', 'instructionLimit', 'lineStop', 'clockMs']);
   for (const key of Object.keys(request)) {
     if (!supported.has(key)) throw failure('TypeError', 'UNSUPPORTED_OPTION', `Unsupported runner option: ${key}`);
   }
@@ -149,6 +183,10 @@ function normalize(request) {
   if (word !== pointer || (word !== 2 && word !== 4)) {
     throw failure('RangeError', 'UNSUPPORTED_OPTION',
       `EM load image is ${word}/${pointer}; this runner supports EM22 (2/2) and EM44 (4/4)`);
+  }
+  const lineStop = lineStopOptions(request.lineStop);
+  if (lineStop?.arguments && word !== 4) {
+    throw failure('RangeError', 'UNSUPPORTED_OPTION', 'Argument inspection requires an EM44 image');
   }
   // rd_header() reads eight 16-bit fields and eight pointer-sized fields.
   if (artifact.length < 16 + 8 * pointer) {
@@ -186,13 +224,18 @@ function normalize(request) {
     if (fileBytes > EM_LIMITS.fileBytes) throw failure('RangeError', 'INPUT_LIMIT', 'Input files exceed 1 MiB');
     files[normalized] = Uint8Array.from(contents);
   }
+  const {clockMs} = request;
+  if (clockMs !== undefined && (!Number.isSafeInteger(clockMs) || clockMs < 0 || clockMs > EM_LIMITS.maximumClockMs)) {
+    throw failure('RangeError', 'INVALID_REQUEST',
+      `clockMs must be a whole number of UTC milliseconds from 0 to ${EM_LIMITS.maximumClockMs}`);
+  }
   return {
-    artifact, model: `em${word}${pointer}`, stdin, args: [...args], files,
+    artifact, model: `em${word}${pointer}`, stdin, args: [...args], files, clockMs,
     maxOutputBytes: integer(request.maxOutputBytes ?? EM_LIMITS.defaultOutputBytes,
       EM_LIMITS.maximumOutputBytes, 'maxOutputBytes'),
     instructionLimit: request.instructionLimit === undefined ? null
       : integer(request.instructionLimit, EM_LIMITS.maximumInstructions, 'instructionLimit'),
-    lineStop: lineStopOptions(request.lineStop),
+    lineStop,
   };
 }
 
@@ -204,9 +247,15 @@ function normalize(request) {
  * instructions have run), interpreter failures and cancellation are errors. Error
  * stdout/stderr, when present, are Uint8Array values like result streams.
  */
-export function createEmRunner({baseURL = new URL('./', import.meta.url), timeoutMs = EM_LIMITS.defaultTimeoutMs} = {}) {
+export function createEmRunner({
+  baseURL = new URL('./', import.meta.url), timeoutMs = EM_LIMITS.defaultTimeoutMs, expectedManifestSha256,
+} = {}) {
   const packageURL = new URL(baseURL, import.meta.url);
   deadline(timeoutMs);
+  if (expectedManifestSha256 !== undefined && (typeof expectedManifestSha256 !== 'string' ||
+      !/^[0-9a-f]{64}$/.test(expectedManifestSha256))) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'expectedManifestSha256 must be a lowercase SHA-256 digest');
+  }
   let active = null;
   let disposed = false;
   return {
@@ -278,7 +327,8 @@ export function createEmRunner({baseURL = new URL('./', import.meta.url), timeou
               });
             }
             if (settled) { void worker.terminate(); return; }
-            worker.postMessage({type: 'run', request: normalized, baseURL: packageURL.href, streamStdout: Boolean(onStdout)});
+            worker.postMessage({type: 'run', request: {...normalized, expectedManifestSha256},
+              baseURL: packageURL.href, streamStdout: Boolean(onStdout)});
           } catch (error) { finish(failure('Error', 'WORKER_ERROR', error.message)); }
         };
         void start();

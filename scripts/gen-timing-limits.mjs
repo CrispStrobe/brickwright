@@ -36,13 +36,21 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const READINGS = path.join(ROOT, 'docs', 'generated', 'browser-timing-readings.json');
 export const FACTOR = 1.5, MIN_READINGS = 5, KEEP = 20, RUNS = 30;
 
+// The first-paint probe keeps the old polling duration as a comparison field.
+// Legacy receipts lack it and report that polling duration as the median.
+const readP21FrameReceipt = receipt => (
+    receipt.mode === 'lazy-candidate' && receipt.terminal?.ok === true &&
+    receipt.samples?.length === 5 && receipt.samples.every(sample => Number.isFinite(sample.polledMs))
+        ? receipt.medianMs : null
+);
+
 /** The metrics: where the gate keeps its literal, which artifact holds the reading, and how to read it. */
 export const METRICS = [
     {id: 'sounds-tab-interactivity', script: 'scripts/verify-sound-tab-activation.mjs', artifact: 'sound-tab-activation', file: 'receipt.json', read: r => r.durationMs,
         typed: r => ({absoluteLimitMs: r.absoluteLimitMs, maxLongTaskMs: r.maxLongTaskMs, longestTaskMs: Math.max(0, ...(r.longTasks || []).map(t => t.ms ?? 0))})},
     {id: 'costume-first-interactivity', script: 'scripts/verify-costume-roundtrip.mjs', artifact: 'costume-roundtrip-proof', file: 'paint-performance.json', read: r => r.durationMs,
         typed: r => ({absoluteLimitMs: r.absoluteLimitMs, maxLongTaskMs: r.maxLongTaskMs, longestTaskMs: Math.max(0, ...(r.activationLongTasks || []).map(t => t.ms ?? 0))})},
-    {id: 'p21-importer-activation-median', script: 'scripts/verify-pseudocode-importer-activation.mjs', artifact: 'pseudocode-importer-activation', file: 'receipt.json', read: r => r.medianMs,
+    {id: 'p21-importer-activation-median', script: 'scripts/verify-pseudocode-importer-activation.mjs', artifact: 'pseudocode-importer-activation', file: 'receipt.json', measurement: 'page-frame', read: readP21FrameReceipt,
         typed: r => ({absoluteLimitMs: r.absoluteLimitMs, maxLongTaskMs: r.maxLongTaskMs, maxSampleMs: Math.max(...(r.samples || []).map(s => s.durationMs))})}
 ];
 
@@ -67,7 +75,7 @@ export const applyToScript = (text, entry, newestRun) => {
     const m = text.match(LITERAL);
     if (!m) return {text, change: null, missing: true};
     const d = derive(entry, Number(m[2]));
-    const line = `${m[1]}${d.limit}; ${commentFor(d, newestRun)}`;
+    const line = `${m[1]}${d.limit}; ${commentFor(d, entry?.readings?.[0]?.run ?? newestRun)}`;
     const next = text.replace(LITERAL, line);
     return {text: next, change: next === text ? null : `${m[2]} → ${d.limit}${d.provisional ? ' (provisional)' : ''}`};
 };
@@ -78,7 +86,14 @@ export const fetchReadings = previous => {
     const runs = JSON.parse(gh(['run', 'list', '--repo', repo, '--branch', 'main', '--workflow', 'build.yml', '--status', 'success', '--limit', String(RUNS), '--json', 'databaseId,headSha,createdAt']));
     const tmp = mkdtempSync(path.join(tmpdir(), 'timing-readings-'));
     const metrics = {};
-    for (const m of METRICS) metrics[m.id] = {script: m.script, artifact: m.artifact, readings: [], typed: null, max: (previous && previous.metrics && previous.metrics[m.id] && previous.metrics[m.id].max) || null};
+    for (const m of METRICS) {
+        const prior = previous?.metrics?.[m.id];
+        metrics[m.id] = {
+            script: m.script, artifact: m.artifact, readings: [], typed: null,
+            ...(m.measurement && {measurement: m.measurement}),
+            max: prior?.measurement === m.measurement ? prior?.max ?? null : null
+        };
+    }
     for (const r of runs) {
         for (const m of METRICS) {
             const e = metrics[m.id];

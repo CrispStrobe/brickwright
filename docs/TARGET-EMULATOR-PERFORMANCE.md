@@ -17,6 +17,28 @@ Ubuntu 24.04 runner in [run 36404517587](https://github.com/CrispStrobe/brickwri
 Run `npm run bench:board-targets` to repeat them; set `LABWIRED_WASM` and
 `LABWIRED_CORE` to add the heavy-tier rows.
 
+## Execution modes in machine manifests
+
+A `brickwright-media.json` manifest can explicitly choose the machine it
+needs. A wiring lesson can set `"executionMode": "wired"` and
+`"circuit": {"ref": "circuits/eater6502-bench"}`, using the actual Circuit
+example ID. Machines opens that example through the Circuit tab. A missing
+reference or unavailable Circuit editor reports an error without booting
+the manifest's media.
+
+Use `"executionMode": "functional"` for a virtual PC or OS-media example.
+Older manifests that omit the field continue to use the functional
+route. Authors who deliberately want the existing content-based choice can
+set `"executionMode": "auto"`. It picks the circuit when the manifest
+provides one and has no bootable slot, and otherwise uses the functional
+route. Publish a separate functional configuration when a wiring lesson
+also has a virtual alternative.
+
+The wired route and solver choice are separate. A compiled solver can
+replace the reference solver for qualified observations without changing
+the authored wiring requirement. Clock stepping controls which phases
+are visible to a lesson.
+
 ## Functional 386 performance
 
 Improve Brickwright's functional 386 on its existing browser and desktop
@@ -71,6 +93,18 @@ PIC and PIT. Check whether it can select the DOS shim's existing
 hardware-timer-only option for these admitted guests while preserving the
 observed timer and results. The general DOS path still needs its live wiring
 and interrupt-vector checks.
+
+The candidate was measured in headless Chromium on the pinned board. Each
+row is a single before-and-after pair that excludes media downloads.
+
+| Change under test | Sieve | TOPBENCH | Whetstone |
+|---|---:|---:|---:|
+| Yield to the event loop by message and limit progress snapshots | 3.77 → 1.62 s | 5.08 → 3.04 s | 60.87 → 32.48 s |
+| Select the configured hardware timer after adopting the scheduler change | Raw workload | 3.12 → 2.52 s | 30.46 → 19.12 s |
+
+The scheduler run matched all final results and accepted a Stop click.
+The timer run also matched the I/O sequence, charged board cycles, BIOS
+timer ticks and final PIC state. The pairs used separate baselines.
 
 ### Tiny386 native backend evaluation
 
@@ -209,9 +243,10 @@ clicked Run in the production bundle, then reopened the document with
 ROM D0 disconnected and checked the visible fault.
 [Circuit Editor PR](https://github.com/CrispStrobe/bw-circuit-ui/pull/232)
 
-The Brickwright candidate adds **Intel386 DX memory and POST** and
-**Intel386 DX COM1 echo** under **80386 → Wired circuit**. The functional
-386 AT BIOS keeps its separate launch. Both wired lessons load the
+Brickwright merged **Intel386 DX memory and POST** and
+**Intel386 DX COM1 echo** under **80386 → Wired circuit** on 16 December 2026.
+The [breadboard roadmap](BREADBOARD-ROADMAP.md#bb-pc) tracks the next wired exercises.
+The functional 386 AT BIOS keeps its separate launch. Both wired lessons load the
 editor's current circuit, and the COM1 terminal belongs to Controller.
 Hosted acceptance verified Machines filtering, UTF-8 echo in fullscreen,
 Stop, a cut UART wire, and reopening the POST lesson.

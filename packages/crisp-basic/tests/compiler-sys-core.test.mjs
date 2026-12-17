@@ -40,10 +40,26 @@ test('SYS, SYS() and the renderer handles refuse on every route without the nati
         const reason = options.numericProfile === 'binary64' ? /binary64 numbers cannot hold 64-bit native addresses/
             : options.target === 'native' ? /needs the native graphics pipe/
             : /SYS needs the native SDL provider; (compact targets have no native calls|\S+ has no SYS provider)/;
-        refusal('x%=1\nSYS "SDL_free", 0\n', options, 'unsupported-sys-call', 2, 1, reason);
-        refusal('PRINT SYS("SDL_malloc")\n', options, 'unsupported-sys-call', 1, 7, reason);
+        refusal('x%=1\nSYS "SDL_memmove", 0\n', options, 'unsupported-sys-call', 2, 1, reason);
+        refusal('PRINT SYS("SDL_memmove")\n', options, 'unsupported-sys-call', 1, 7, reason);
         refusal('PRINT @hwnd%\n', options, 'unsupported-system-variable', 1, 7, reason);
-        refusal('PRINT @hwo%\n', options, 'unsupported-system-variable', 1, 7, reason);
+        if (!['wasm32-wasi', 'wasm32-brickwright'].includes(options.target))
+            refusal('PRINT @hwo%\n', options, 'unsupported-system-variable', 1, 7, reason);
+    }
+});
+
+test('WASM SYS by address accepts one numeric argument and an optional integer result', () => {
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const options = {target};
+        const compiled = compileSource('f%%=SYS("SDL_malloc") : SYS f%%,16 TO p%%\n', options);
+        assert.match(compiled.c, /cb_wasm_text_heap_is_allocate\(cb_/);
+        assert.equal(compiled.metadata.graphicsHostABI, undefined);
+        assert.equal(compiled.metadata.sysProvider, undefined);
+        refusal('SYS 0\n', options, 'unsupported-sys-call', 1, 1, /needs one argument/);
+        refusal('SYS f%%,16,0\n', options, 'unsupported-sys-call', 1, 11, /unexpected argument/);
+        refusal('SYS f%%,"16"\n', options, 'unsupported-sys-call', 1, 9, /needs a number/);
+        refusal('SYS f%%,16 TO p\n', options, 'unsupported-sys-call', 1, 15, /needs a scalar integer/);
+        refusal('SYS f$,16\n', options, 'unsupported-sys-call', 1, 5, /numeric SDL heap handle/);
     }
 });
 
@@ -61,6 +77,42 @@ test('the provider table is closed and names each refused function', () => {
         assert.ok(['call', 'absent', 'refused'].includes(entry.kind), name);
 });
 
+test('known missing SYS symbols return zero on WASM', () => {
+    const guarded = 'IF SYS("SDL_IsChromebook") SYS "SDL_IsChromebook" TO c% ELSE c%=1\nPRINT c%\n';
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const options = {target};
+        const {c, metadata} = compileSource(guarded, options);
+        assert.match(c, /cb_integer_value\(INT64_C\(51\)\)/);
+        assert.doesNotMatch(c, /^#define CB_(GRAPHICS_HOST|HAS_SYS) 1$/m);
+        assert.equal(metadata.sysProvider, undefined);
+        refusal('PRINT SYS("SDL_IsChromebook" + "")\n', options, 'unsupported-sys-call', 1, 7);
+        refusal('SYS "SDL_AndroidGetActivity"+""\n', options, 'unsupported-sys-call', 1, 1);
+        const push = 'DIM ev{type%, stamp%, winid%, event%, data1%, data2%}\nev.type% = &2000\n' +
+            'PRINT SYS("SDL_PushEvent")\nSYS "SDL_PushEvent", ev{}\n';
+        const compiled = compileSource(push, options);
+        assert.match(compiled.c, /cb_integer_value\(INT64_C\(51\)\)/);
+        assert.doesNotMatch(compiled.c, /^#define CB_(GRAPHICS_HOST|HAS_SYS) 1$/m);
+        for (const name of ['SDL_MaximizeWindow', 'TTF_SizeUTF8', 'ShowWindow', 'system'])
+            assert.equal(compileSource(`PRINT SYS("${name}")\n`, options).metadata.sysProvider, undefined);
+        for (const name of ['SDL_CloseAudioDevice', 'SDL_GetWindowFlags', 'emscripten_run_script_string'])
+            refusal(`PRINT SYS("${name}")\n`, options, 'unsupported-sys-call', 1, 7);
+        refusal('PRINT SYS("SDL_GetPlatform")\n', options, 'unsupported-sys-call', 1, 7);
+    }
+    refusal(guarded, {target: 'native'}, 'unsupported-sys-call', 1, 4);
+    assert.equal(compileSource(guarded, native).metadata.sysProvider, 'native-sdl');
+    assert.equal(compileSource('PRINT SYS("SDL_PushEvent")\n', native).metadata.sysProvider, 'native-sdl');
+});
+
+test('browser Help admits SDLIDE’s link form and refuses arbitrary script text', () => {
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const options = {target};
+        const opened = compileSource('SYS "emscripten_run_script_string", "window.open(""" + url$ + """, ""_blank"")", @memhdc%\n', options);
+        assert.equal(opened.metadata.graphicsRevision, 16);
+        assert.match(opened.c.slice(opened.c.indexOf('static void cb_program(')), /cb_web_open_url\(/);
+        refusal('SYS "emscripten_run_script_string", script$, @memhdc%\n', options, 'unsupported-sys-call', 1, 5);
+    }
+});
+
 test('arguments that point into the compiled program, wrong kinds and other destinations are refused by name', () => {
     refusal('SYS "SDL_memcpy", ^x%, 0, 4\n', native, 'unsupported-sys-call', 1, 19, /SYS "SDL_memcpy" argument 1 passes an address in the compiled program's memory/);
     refusal('a$="x"\nSYS "SDL_memcpy", 0, PTR(a$), 4\n', native, 'unsupported-sys-call', 2, 22, /argument 2 passes PTR\(\)/);
@@ -73,7 +125,7 @@ test('arguments that point into the compiled program, wrong kinds and other dest
     refusal('f%%=1\nSYS f%%, ^x%\n', native, 'unsupported-sys-call', 2, 10, /SYS by address argument 1 passes an address/);
 });
 
-test('SYS compiles only on the native SDL route and declares revision 5', () => {
+test('native SYS declares graphics revision 5', () => {
     const compiled = compileSource('SYS "SDL_SetWindowTitle", @hwnd%, "T", @memhdc%\n', native);
     assert.equal(compiled.metadata.graphicsTransport, 'native-pipe');
     assert.equal(compiled.metadata.sysProvider, 'native-sdl');
@@ -83,6 +135,83 @@ test('SYS compiles only on the native SDL route and declares revision 5', () => 
     const absent = compileSource('IF x% SYS "GetPaletteEntries", @hpal%, 0, 1, ^savpal% ELSE x%=1\n', native).c;
     assert.doesNotMatch(absent, /= cb_sys_call\(/);
     assert.match(absent, /= cb_sys_resolve\("[^"]+", 17u\);/);
+});
+
+test('both WASM targets compile the SDLIDE startup calls without exposing renderer addresses', () => {
+    const source = `title$="Test"
+SYS "SDL_SetWindowTitle", @hwnd%, title$, @memhdc% TO result%
+SYS "SDL_GetPerformanceCounter" TO ticks%%
+SYS "SDL_GetPerformanceCounter" TO low%
+SYS "SDL_SetHint", "SDL_RENDER_SCALE_QUALITY", "linear" TO hint%
+`;
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const options = {target};
+        const {metadata, c} = compileSource(source, options);
+        assert.equal(metadata.graphicsRevision, 12);
+        assert.doesNotMatch(c, /#define CB_HAS_SYS 1/);
+        assert.match(c, /cb_platform_graphics_request\(67, .* 1\);/);
+        assert.match(c, /cb_platform_graphics_request\(68, NULL, 0, .* 2\);/);
+        assert.match(c, /\[1\] \* INT64_C\(4294967296\) \+ \(uint32_t\).*\[0\]/);
+        assert.match(c, /cb_platform_graphics_request\(69, .* 1\);/);
+        refusal('SYS "SDL_SetWindowTitle", 0, "x", @memhdc%\n', options, 'unsupported-sys-call', 1, 27,
+            /requires @hwnd%/);
+        refusal('SYS "SDL_SetHint", "other", "x"\n', options, 'unsupported-sys-call', 1, 20,
+            /only supports the literal SDL_RENDER_SCALE_QUALITY/);
+    }
+});
+
+test('both WASM targets use bounded palette words and read-only VDU status bytes', () => {
+    const source = `savpal%=!@hpal%
+@hpal%!4=savpal%
+!@hpal%=@hpal%!(4*index%)
+PRINT @vdu%?65, @vdu%?70, @vdu%?71, @vdu%?207
+`;
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const options = {target};
+        const {metadata, c} = compileSource(source, options);
+        assert.equal(metadata.graphicsRevision, 13);
+        assert.doesNotMatch(c, /#define CB_HAS_SYS 1|#define CB_HAS_RAW_MEMORY 1/);
+        assert.match(c, /cb_platform_graphics_request\(70, &offset, 1, result, 1\)/);
+        assert.match(c, /cb_platform_graphics_request\(71, args, 2, NULL, 0\)/);
+        assert.match(c, /cb_platform_graphics_request\(72, .* 1\);/);
+        refusal('PRINT @hpal%\n', options, 'unsupported-system-variable', 1, 7);
+        refusal('@vdu%?207=1\n', options, 'unsupported-system-variable', 1, 1, /read-only/);
+    }
+});
+
+test('WASM mouse capture preserves both SYS return conventions and clipboard status is local', () => {
+    const capture = 'SYS "SDL_CaptureMouse", -1, @memhdc% TO gui%%\nSYS "SDL_CaptureMouse", 0 TO direct%%\n';
+    const clipboard = 'SYS "SDL_SetClipboardText", "copied" TO copied%\nSYS "SDL_HasClipboardText" TO has%\n';
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const options = {target};
+        const compiled = compileSource(capture, options);
+        assert.equal(compiled.metadata.graphicsRevision, 14);
+        assert.match(compiled.c, /cb_platform_graphics_request\(73, .* 1, .* 1\);/);
+        assert.match(compiled.c, /cb_integer_value\(\(uint32_t\)cb_graphics_results_\d+\[0\]\)/);
+        assert.match(compiled.c, /cb_integer_value\(cb_graphics_results_\d+\[0\]\)/);
+        const local = compileSource(clipboard, options);
+        assert.equal(local.metadata.graphicsHostABI, undefined);
+        assert.match(local.c, /cb_set\(.*cb_integer_value\(-1\)\)/);
+        assert.match(local.c, /cb_set\(.*cb_integer_value\(0\)\)/);
+        refusal('SYS "SDL_CaptureMouse", 1, 0\n', options, 'unsupported-sys-call', 1, 28, /requires @memhdc%/);
+    }
+});
+
+test('WASM window equality compares values without emitting the window address', () => {
+    const source = 'IF K% <> @hwnd% THEN PRINT "different"\nPRINT @hwnd%=K%, @hwnd%=@hwnd%\n';
+    const continued = ['10 ON ERROR PRINT ERL : END', '20 IF @hwnd%=' + '\\',
+        '70 \\"bad" THEN PRINT "unexpected"', '80 END'].join('\n');
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const options = {target};
+        const {metadata, c} = compileSource(source, options);
+        assert.equal(metadata.graphicsRevision, 15);
+        assert.equal((c.match(/cb_platform_graphics_request\(74, &word, 1, .* 1\)/g) || []).length, 2);
+        assert.doesNotMatch(c, /#define CB_HAS_SYS 1|#define CB_HAS_RAW_MEMORY 1/);
+        refusal('PRINT @hwnd%+4 = 0\n', options, 'unsupported-system-variable', 1, 7);
+        refusal('PRINT 0 < @hwnd%\n', options, 'unsupported-system-variable', 1, 11);
+        assert.match(compileSource(continued, options).c,
+            /cb_basic_line = 70;\s+if \(cb_t_\d+\.string\).*type mismatch in comparison/);
+    }
 });
 
 // ---------------------------------------------------------------------------
@@ -242,6 +371,145 @@ test('the display origin, zoom and pan are 32-bit renderer variables (TouchIDE 3
         {set: 2, variable: 9}, {variable: 5}, {variable: 6}, {variable: 7}, {variable: 8}, {variable: 9}]);
     refusal('@ox% = 0\n', {target: 'native'}, 'unsupported-system-variable', 1, 1, /needs the native graphics pipe/);
     refusal('@ox% += 1\n', native, 'unsupported-system-variable', 1, 1, /assignment to system variable @ox%/);
+});
+
+test('WASM display origin uses signed integer stores and revision 7 without enabling SYS', () => {
+    const source = '@ox%=0 : @oy%=-7.9\nPRINT ;@ox%;":";@oy%\n';
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const options = {target};
+        const {metadata, c} = compileSource(source, options);
+        assert.equal(metadata.graphicsHostABI, 1);
+        assert.equal(metadata.graphicsRevision, 7);
+        assert.equal(metadata.sysProvider, undefined);
+        assert.match(c, /cb_set\(&cb_sys_holder/);
+        assert.match(c, /cb_platform_graphics_request\(55,[^;]+, 1,[^;]+, 1\)/);
+        assert.match(c, /cb_platform_graphics_request\(56,[^;]+, 2, NULL, 0\)/);
+        refusal('@ox% += 1\n', options, 'unsupported-system-variable', 1, 1);
+        refusal('@zoom% += 1\n', options, 'unsupported-system-variable', 1, 1);
+        refusal('PRINT @hwnd%\n', options, 'unsupported-system-variable', 1, 7);
+    }
+});
+
+test('WASM pan and zoom use checked integer stores and revision 9 alongside older requests', () => {
+    const source = '@ox%=0 : @panx%=-20 : @pany%=10.75 : @zoom%=&10000\n' +
+        'PRINT ;@panx%;":";@pany%;":";@zoom%\n';
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const {metadata, c} = compileSource(source, {target});
+        assert.equal(metadata.graphicsHostABI, 1);
+        assert.equal(metadata.graphicsRevision, 9);
+        assert.equal(metadata.sysProvider, undefined);
+        assert.match(c, /cb_platform_graphics_request\(56,[^;]+, 2, NULL, 0\)/);
+        assert.match(c, /cb_platform_graphics_request\(60,[^;]+, 1,[^;]+, 1\)/);
+        assert.match(c, /cb_platform_graphics_request\(61,[^;]+, 2, NULL, 0\)/);
+        assert.match(c, /cb_set\(&cb_sys_holder/);
+    }
+    assert.equal(compileSource(source, native).metadata.graphicsRevision, 5);
+});
+
+test('WASM admits only the SDL renderer audio device lifecycle at revision 8', () => {
+    const source = '@ox%=0\nPRINT @hwo%\nIF @hwo% SYS "SDL_CloseAudioDevice", @hwo%, @memhdc% : @hwo%=0\n';
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const options = {target};
+        const {metadata, c} = compileSource(source, options);
+        assert.equal(metadata.graphicsRevision, 8);
+        assert.equal(metadata.sysProvider, undefined);
+        assert.match(c, /cb_platform_graphics_request\(57, NULL, 0,[^;]+, 1\)/);
+        assert.match(c, /cb_platform_graphics_request\(58, NULL, 0, NULL, 0\)/);
+        assert.match(c, /cb_platform_graphics_request\(59, NULL, 0, NULL, 0\)/);
+        refusal('@hwo%=1\n', options, 'unsupported-system-variable', 1, 7);
+        refusal('@hwo%=0+1\n', options, 'unsupported-system-variable', 1, 8);
+        refusal('PRINT @memhdc%\n', options, 'unsupported-system-variable', 1, 7);
+        refusal('SYS "SDL_CloseAudioDevice", 2, @memhdc%\n', options, 'unsupported-sys-call', 1, 29);
+        refusal('SYS "SDL_CloseAudioDevice", @hwo%, @memhdc% TO result%\n', options, 'unsupported-sys-call', 1, 45);
+        refusal('SYS "SDL_CloseAudioDevice", @hwo%\n', options, 'unsupported-sys-call', 1, 34);
+    }
+});
+
+test('WASM window calls and named or fixed VDU fields declare revision 10', () => {
+    const source = 'SYS "SDL_GetWindowFlags", @hwnd%, @memhdc% TO F%\n' +
+        'SYS "SDL_SetWindowFullscreen", @hwnd%, &1001, @memhdc% TO result%%\n' +
+        'PRINT @vdu%!208\n@vdu.m.c& OR= &80\nPROCtest\nEND\n' +
+        'DEF PROCtest\nLOCAL @vdu.l.x%,@vdu%!252\nENDPROC\n';
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const {metadata, c} = compileSource(source, {target});
+        assert.equal(metadata.graphicsRevision, 10);
+        assert.equal(metadata.sysProvider, undefined);
+        assert.doesNotMatch(c, /^#define CB_HAS_RAW_MEMORY/m);
+        assert.match(c, /cb_platform_graphics_request\(62, NULL, 0,[^;]+, 1\)/);
+        assert.match(c, /cb_platform_graphics_request\(63,[^;]+, 1,[^;]+, 1\)/);
+        assert.match(c, /cb_local_web_vdu\(&cb_scope, 8\)/);
+        assert.match(c, /cb_local_web_vdu\(&cb_scope, 252\)/);
+        assert.match(c, /cb_platform_graphics_request\(65,[^;]+, 2, NULL, 0\)/);
+        for (const source of ['PRINT @vdu%\n', 'PRINT @vdu%!F%\n', 'PRINT @vdu%!56\n',
+            '@vdu%!208=1\n', 'PRINT @vdu.hf%%\n', 'PRINT @vdu{}\n'])
+            assert.throws(() => compileSource(source, {target}), {code: 'unsupported-system-variable'});
+        for (const source of ['SYS "SDL_GetWindowFlags", 1, @memhdc%\n',
+            'SYS "SDL_GetWindowFlags", @hwnd%, 0\n', 'SYS "SDL_GetWindowFlags", @hwnd%, @memhdc% TO result\n'])
+            assert.throws(() => compileSource(source, {target}), {code: 'unsupported-sys-call'});
+    }
+});
+
+test('WASM LOCAL saves font metrics without admitting ordinary metric writes', () => {
+    const source = 'PROCtest\nEND\nDEF PROCtest\nON ERROR LOCAL ENDPROC\n' +
+        'LOCAL @char.x%,@char.y%,@vdu.l.x%\nPRINT ;@char.x%;@char.y%\nENDPROC\n';
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const {metadata, c} = compileSource(source, {target});
+        assert.equal(metadata.graphicsRevision, 19);
+        assert.match(c, /cb_local_web_metric\(&cb_scope, 216\)/);
+        assert.match(c, /cb_local_web_metric\(&cb_scope, 220\)/);
+        assert.match(c, /cb_local_web_vdu\(&cb_scope, 8\)/);
+        assert.match(c, /cb_finish_web_metric\(record,0\)/);
+        assert.throws(() => compileSource('@char.x%=10\n', {target}), {code: 'unsupported-system-variable'});
+        assert.throws(() => compileSource('PROCtest\nEND\nDEF PROCtest\nLOCAL @vdu%?203\nENDPROC\n', {target}),
+            {code: 'unsupported-system-variable'});
+    }
+});
+
+test('WASM dialog reads of the VDU graphics origin declare revision 22', () => {
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const options = {target};
+        const {metadata, c} = compileSource('PRINT @vdu%!0;@vdu%!4;@vdu.o.x%;@vdu.o.y%\n', options);
+        assert.equal(metadata.graphicsRevision, 22);
+        assert.doesNotMatch(c, /^#define CB_HAS_RAW_MEMORY/m);
+        for (const source of ['@vdu%!0=10\n', '@vdu.o.y%=1\n'])
+            assert.throws(() => compileSource(source, options), {code: 'unsupported-system-variable'});
+    }
+});
+
+test('WASM message-box transfers admit complete palette and clip regions only', () => {
+    const declarations = 'DIM pal{0%(15)},clip{0%(3)}\n';
+    const source = declarations + 'SYS "SDL_memcpy",pal{},@hpal%,64\n' +
+        'SYS "SDL_memcpy",@vdu.hr%,clip{},16\nPRINT @vdu.hf%\n@vdu.hr%=0\n';
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const options = {target};
+        const {metadata, c} = compileSource(source, options);
+        assert.equal(metadata.graphicsRevision, 21);
+        assert.equal(metadata.sysProvider, undefined);
+        assert.doesNotMatch(c, /^#define CB_HAS_RAW_MEMORY/m);
+        assert.match(c, /cb_platform_graphics_request\(83, args, 2, words \+ i, 4\)/);
+        assert.match(c, /cb_platform_graphics_request\(84, payload,[^;]+, &result, 1\)/);
+        assert.match(c, /cb_platform_graphics_request\(85,[^;]+, 2,[^;]+, 1\)/);
+        for (const call of ['pal{},@hpal%,60', '@vdu.hr%,clip{},16 TO status%', 'pal{},@hpal%,n%'])
+            assert.throws(() => compileSource(declarations + 'SYS "SDL_memcpy",' + call + '\n', options),
+                {code: 'unsupported-sys-call'});
+        for (const source of ['@vdu.hf%=1\n', '@vdu.hr%=0+0\n'])
+            assert.throws(() => compileSource(source, options), {code: 'unsupported-system-variable'});
+    }
+});
+
+test('WASM whole VDU assignment uses scoped renderer tickets through an explicit prototype', () => {
+    const source = 'PROCsave\nEND\nDEF PROCsave\nLOCAL saved{}\nDIM saved{}=@vdu{}\n' +
+        'saved{}=@vdu{}\n@vdu{}=saved{}\nPRINT ;DIM(saved{});DIM(@vdu{})\nENDPROC\n';
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const {metadata, c} = compileSource(source, {target});
+        assert.equal(metadata.graphicsRevision, 20);
+        assert.match(c, /cb_struct_clone_zero\(cb_web_vdu_template\(\)\)/);
+        assert.match(c, /cb_capture_web_vdu_snapshot\(\*cb_/);
+        assert.match(c, /cb_restore_web_vdu_snapshot\(\*cb_/);
+        assert.doesNotMatch(c, /^#define CB_HAS_RAW_MEMORY/m);
+        assert.throws(() => compileSource('PRINT @vdu{}\n', {target}), {code: 'unsupported-system-variable'});
+        assert.throws(() => compileSource('DIM saved{}=@char{}\n', {target}), {code: 'unsupported-system-variable'});
+    }
 });
 
 test('a string argument beyond the renderer limit is refused, not truncated', posix, async t => {

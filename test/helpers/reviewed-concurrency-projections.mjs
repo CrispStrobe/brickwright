@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {hddBeforeRepositoryIdentityControl} from './reviewed-repository-identity.mjs';
+import {workflowBeforeDraftGuard} from './reviewed-draft-guard.mjs';
 
 // Exact policy from the reviewed workflow/ref cancellation change. A projection
 // changes only this block; historical hashes still bind every other byte.
@@ -87,6 +88,7 @@ export const hddHistoricalHashBody = (file, text) => {
 };
 
 export const modelWorkflowBeforeConcurrencyPolicy = text => {
+    text = workflowBeforeDraftGuard('model-measurements', text);
     assertReviewedConcurrency(text, {profile: 'workflow-ref'});
     assert.equal(text.split(workflowRefPolicy + '\n').length, 2, 'exact inserted model policy extent');
     return text.replace(workflowRefPolicy + '\n', '');

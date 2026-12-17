@@ -572,6 +572,14 @@ async function waitForSource (page, lines, previous, wide) {
         text = await editorText(page, wide).catch(() => '');
         const flat = normal(text);
         if (lines.length ? lines.some(line => flat.includes(line)) : flat.trim() && flat !== previous) return {ok: true, text: flat};
+        // An example authored for another board is loaded with its pin numbers
+        // retargeted (Uno I2C SCL/SDA 19, 18 become 21, 20 on the Mega). Accept a
+        // probe line that differs only in its integer literals, and say so.
+        const loose = value => value.replace(/\d+/g, '#');
+        if (Date.now() > deadline - 14000 && lines.length && text && lines.some(line => /\d/.test(line) && loose(flat).includes(loose(line))) &&
+            !(previous && loose(flat) === loose(previous))) {
+            return {ok: true, text: flat, retargetedNumbers: true};
+        }
         await sleep(300);
     }
     return {ok: false, text: normal(text).slice(0, 200)};
@@ -855,6 +863,68 @@ async function exerciseArduinoRelease (page) {
     });
 }
 
+// The other Arduino GPIO lessons that read the D2 button (code-example-avr-gpio.js)
+// drive LED_BUILTIN (D13); pin-mirror also drives D3. Press the example's own
+// input-button and check the lesson's behaviour, waiting on the LED rather than
+// a fixed wall time, because a simulated millisecond can take longer than a real one.
+const arduinoButtonLessons = new Set(['button-follow', 'button-toggle', 'long-press', 'pin-mirror']);
+
+async function exerciseArduinoButton (page, lesson) {
+    return page.evaluate(async kind => {
+        const board = window.__brickwrightStore?.getState().scratchGui.vm.runtime.bwRunBoard;
+        if (!board?.getParts().some(part => part.id === 'input-button') ||
+            board.getPinState('d2')?.mode !== 'input-pullup') return null;
+        const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+        const led = () => board.getPinState('d13')?.driveHigh === true;
+        const waitLed = async (want, ms) => {
+            const until = performance.now() + ms;
+            while (performance.now() < until) {
+                if (led() === want) return true;
+                await pause(12);
+            }
+            return led() === want;
+        };
+        const press = value => board.setControl('input-button', value);
+        const steps = {};
+        try {
+            steps.offBefore = await waitLed(false, 1500);
+            if (kind === 'long-press') {
+                press(1);
+                // Under 600 simulated ms the LED must stay off; simulated time
+                // never runs ahead of wall time here.
+                let early = false;
+                const until = performance.now() + 250;
+                while (performance.now() < until) { early ||= led(); await pause(12); }
+                steps.offWhileShort = !early;
+                steps.onWhenLong = await waitLed(true, 4000);
+                press(0);
+                steps.offAfterRelease = await waitLed(false, 2500);
+            } else if (kind === 'button-toggle') {
+                press(1);
+                steps.onAfterFirstPress = await waitLed(true, 2500);
+                press(0);
+                await pause(400);
+                steps.stillOnAfterRelease = led();
+                press(1);
+                steps.offAfterSecondPress = await waitLed(false, 2500);
+                press(0);
+                await pause(400);
+                steps.stillOffAfterRelease = !led();
+            } else {
+                press(1);
+                steps.onWhileHeld = await waitLed(true, 2500);
+                if (kind === 'pin-mirror') steps.d3WhileHeld = board.getPinState('d3')?.driveHigh === true;
+                press(0);
+                steps.offAfterRelease = await waitLed(false, 2500);
+                if (kind === 'pin-mirror') steps.d3AfterRelease = board.getPinState('d3')?.driveHigh !== true;
+            }
+        } finally {
+            press(0);
+        }
+        return {lesson: kind, steps, ok: Object.values(steps).every(Boolean)};
+    }, lesson);
+}
+
 async function glShots (page, {framesOnly = false} = {}) {
     const out = {};
     const nodes = page.locator('canvas[data-bw-matrix-gl]').filter({visible: true});
@@ -974,6 +1044,7 @@ async function runCase (page, row, example, previousText) {
     await page.locator('dialog[open]').filter({has: page.getByTestId('bw-catalog-search')}).waitFor({state: 'hidden', timeout: 30000}).catch(() => {});
     const held = await waitForSource(page, lines, previousText, Boolean(TRAINERS[row.language]));
     result.editorText = held.text.slice(0, 200);
+    if (held.retargetedNumbers) result.notes.push('source matched with retargeted integer literals (pin numbers)');
     if (!held.ok) {
         result.reason = 'wrong-route';
         result.detail = lines.length ? `editor does not hold the example source (wanted "${lines[0]}")` :
@@ -1051,6 +1122,8 @@ async function runCase (page, row, example, previousText) {
     const avrButton = row.language === 'asm' && avrButtonIds.has(example.id);
     const releasePulse = row.language === 'c' && row.machine.startsWith('arduino-') &&
         example.id === 'ino-gpio-release-pulse';
+    const arduinoButton = row.language === 'c' && row.machine.startsWith('arduino-') &&
+        arduinoButtonLessons.has(example.id.replace(/^ino-gpio-/, '')) && example.id.replace(/^ino-gpio-/, '');
     const stopBench = row.language === 'basic' && row.profile.includes('circuit') &&
         /-(ssd1306|servo)-stop$/.exec(example.id)?.[1];
     if (avrButton) await wireAvrButton(page, row.machine);
@@ -1188,6 +1261,14 @@ async function runCase (page, row, example, previousText) {
                 result.notes.push('stimulus: pressed and released the example’s wired D2 button');
             }
         }
+        if (arduinoButton && !stimulated && Date.now() - clickedAt > 1000) {
+            const evidence = await exerciseArduinoButton(page, arduinoButton);
+            if (evidence) {
+                stimulated = true;
+                result.arduinoButton = evidence;
+                result.notes.push(`stimulus: pressed the example’s wired D2 button (${arduinoButton})`);
+            }
+        }
         if (result.needsInput && !stimulated && !frameChanged && Date.now() - clickedAt > 4000 && !avrButton) {
             const sims = page.locator('iframe[src*="microbit-sim"]');
             if (await sims.count()) {
@@ -1244,7 +1325,7 @@ async function runCase (page, row, example, previousText) {
             observed.changedCanvases.length || frameChanged;
         if (signal && !sawSignalAt) sawSignalAt = Date.now();
         // Collect a little more after the first signal, then stop early.
-        if (sawSignalAt && Date.now() - sawSignalAt > 2500 && !stopBench && (!(avrButton || releasePulse) || stimulated)) break;
+        if (sawSignalAt && Date.now() - sawSignalAt > 2500 && !stopBench && (!(avrButton || releasePulse || arduinoButton) || stimulated)) break;
         if (!signal && observed.errors.length && Date.now() - clickedAt > 3000) {
             const busy = await editor(page).getAttribute('data-code-operation-status').catch(() => '');
             if (!/compil|build|assembl|load|boot|start/i.test(busy || '')) break;
@@ -1300,10 +1381,19 @@ async function runCase (page, row, example, previousText) {
     const mediaGate = [...errorText, ...pageErrors, status || ''].find(text =>
         /import .*\bROM\b|your ROMs|owner.*ROM|supply .*ROM|ROM (image )?(is )?(missing|required)|Load \S+\.dsk .*before running/i.test(text)) ||
         (await page.getByTestId('bw-cpc-rom-dialog').isVisible().catch(() => false) ? 'CPC ROM dialog asks for the owner\'s ROMs' : null);
+    // Toolchain packs (CrispLLVM) are installed with the learner's consent in
+    // Settings → Toolchains, so a fresh profile has none: unavailable, not a pass.
+    // scripts/verify-llvm-*.mjs install the pinned packs and qualify these routes.
+    const packGate = [...errorText, ...pageErrors, status || ''].find(text =>
+        /pack is not installed|CrispLLVM pack is not installed/i.test(text));
     if (mediaGate && !result.signals.fresh.length) {
         result.status = 'unavailable';
         result.reason = 'unavailable';
         result.detail = `needs owner-supplied media: ${mediaGate.slice(0, 160)}`;
+    } else if (packGate && !result.signals.fresh.length) {
+        result.status = 'unavailable';
+        result.reason = 'unavailable';
+        result.detail = `needs a toolchain pack installed in Settings → Toolchains: ${packGate.slice(0, 160)}`;
     } else if (runClicked && wanted && !wanted.includes(runClicked.fields.action) && !(row.language === 'pseudocode' && runClicked.fields.action === 'stage')) {
         result.reason = 'wrong-route';
         result.detail = `Run used ${runClicked.fields.action}, expected ${wanted.join('|')}`;
@@ -1316,10 +1406,14 @@ async function runCase (page, row, example, previousText) {
         result.reason = 'empty-output';
         result.detail = result.releasePulse ? `incorrect release pulse: ${JSON.stringify(result.releasePulse)}` :
             'the running sketch never attached to an input button on D2';
+    } else if (arduinoButton && !errorText.length && !result.arduinoButton?.ok) {
+        result.reason = 'empty-output';
+        result.detail = result.arduinoButton ? `D13 did not follow the ${arduinoButton} lesson: ${JSON.stringify(result.arduinoButton.steps)}` :
+            'the running sketch never attached to an input button on D2';
     } else if (stopBench && !result.stoppedPeripheral && !errorText.length) {
         result.reason = 'empty-output';
         result.detail = `no active ${stopBench} observed before the Stop deadline`;
-    } else if ((hasOutput || avrButton || releasePulse || result.stoppedPeripheral) && !errorText.length) {
+    } else if ((hasOutput || avrButton || releasePulse || arduinoButton || result.stoppedPeripheral) && !errorText.length) {
         result.status = 'pass';
     } else if (hasOutput && errorText.length && !result.signals.fresh.length && !result.signals.said.length &&
         !result.signals.leds && !result.signals.board) {

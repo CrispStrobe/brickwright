@@ -29,9 +29,24 @@ test('the readings are the generator\'s, name their runs, and cover exactly the 
     assert.deepEqual(Object.keys(readings.metrics).sort(), ids, 'the readings and the generator disagree on which metrics exist — regenerate');
     for (const [id, e] of Object.entries(readings.metrics)) {
         assert.ok(e.readings.every(r => Number.isInteger(r.run) && Number.isFinite(r.ms) && r.ms > 0), `${id}: a reading without a run id or a millisecond value`);
+        if (e.measurement && e.readings.length === 0) {
+            assert.equal(e.max, null, `${id}: a new measurement starts without a historical maximum`);
+            assert.equal(e.typed, null, `${id}: an empty receipt set has no measured limits`);
+            continue;
+        }
         assert.ok(e.max && Number.isInteger(e.max.run) && e.max.ms >= Math.max(...e.readings.map(r => r.ms)), `${id}: the all-time max must name its run and be no smaller than any kept reading`);
         assert.ok(e.typed && e.typed.absoluteLimitMs && e.typed.maxLongTaskMs, `${id}: the typed limits (absolute, long task) are recorded beside the derived one`);
     }
+});
+
+test('P21 calibration includes completed page-frame receipts and ignores legacy polling medians', () => {
+    const metric = METRICS.find(m => m.id === 'p21-importer-activation-median');
+    const receipt = {mode: 'lazy-candidate', terminal: {ok: true}, medianMs: 180,
+        samples: Array.from({length: 5}, () => ({durationMs: 180, polledMs: 260}))};
+    assert.equal(metric.read(receipt), 180);
+    assert.equal(metric.read({...receipt, medianMs: 260, samples: receipt.samples.map(() => ({durationMs: 260}))}), null);
+    assert.equal(metric.read({...receipt, terminal: {ok: false}}), null);
+    assert.equal(metric.read({...receipt, mode: 'eager-baseline'}), null);
 });
 
 test('every gate\'s relativeLimitMs is its derivation, and the comment beside it says so', () => {
@@ -43,7 +58,7 @@ test('every gate\'s relativeLimitMs is its derivation, and the comment beside it
         const d = derive(readings.metrics[m.id], NaN);
         const line = text.match(/^const relativeLimitMs = [0-9.]+;.*$/m)[0];
         if (d.provisional) assert.match(line, new RegExp(`PROVISIONAL — ${d.n} reading`), `${m.id}: a provisional limit must say so with its count`);
-        else assert.match(line, new RegExp(`derived: p95 ${d.p95.toFixed(1)} ms × ${FACTOR} → ${d.limit} ms over ${d.n} green runs to ${readings.newestRun}; max ${d.max.ms.toFixed(1)} ms in run ${d.max.run}`), `${m.id}: the comment does not carry its own derivation and max`);
+        else assert.match(line, new RegExp(`derived: p95 ${d.p95.toFixed(1)} ms × ${FACTOR} → ${d.limit} ms over ${d.n} green runs to ${readings.metrics[m.id].readings[0]?.run ?? readings.newestRun}; max ${d.max.ms.toFixed(1)} ms in run ${d.max.run}`), `${m.id}: the comment does not carry its own derivation and max`);
     }
 });
 

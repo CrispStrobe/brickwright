@@ -18,7 +18,9 @@ listen(async message => {
   try {
     const result = await runCompilation(message.baseURL, message.request,
       progress => send({ type: 'progress', progress }));
-    send({ type: 'result', result }, [result.artifact.buffer]);
+    const transfer = [result.artifact.buffer];
+    if (result.debugSymbols) transfer.push(result.debugSymbols.compactEm.buffer);
+    send({ type: 'result', result }, transfer);
   } catch (error) {
     send({ type: 'error', error: {
       name: error.name || 'Error', code: error.code || 'HOST_ERROR',

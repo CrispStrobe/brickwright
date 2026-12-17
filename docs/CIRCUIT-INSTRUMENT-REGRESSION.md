@@ -561,7 +561,7 @@ cancelled; the accepted numerical result does not waive that failure.
 The earlier mode-publication timeout and point-rearm failure remain unresolved
 causal observations. This later successful hosted journey qualifies this run;
 it does not identify either intermittent cause or establish a product fix.
-The [unclaimed follow-ons](../ROADMAP.md#scoped-follow-ons-after-consumer-acceptance)
+The [unclaimed follow-ons](../notes/circuits.md#scoped-follow-ons-after-consumer-acceptance)
 cover that attribution, long captures, broader admitted references and physical
 part/instrument modeling. No further lane is started by this closeout.
 
@@ -694,7 +694,7 @@ Status reconciled 2026-10-24: **existing TestFlight delivery verified; fixed
 adopted and actual built-GUI originals independently accepted**. This is a bounded follow-up to the qualified circuit CLI, not a
 report that the schematic corpus or physical instruments have been validated.
 Use [the lane protocol](../lanes/PROTOCOL.md) and dated claims for current ownership and the
-[current plan](../PLAN.md#current-circuitinstrument-campaign--2026-10-15) for order.
+[current plan](../notes/circuits.md#current-circuitinstrument-campaign--2026-10-15) for order.
 
 ## What is complete and what remains
 

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T23:12:52.178Z",
+  "generatedAt": "2026-12-15T20:53:17.049Z",
   "repo": "CrispStrobe/brickwright",
   "headSha": "a87a7b447",
   "newestMainRun": 36409366028,
@@ -3129,6 +3129,24 @@
       "workflow": "arcade-linux-package.yml",
       "branch": "feat/native-app-contracts",
       "sha": "dc8588c66"
+    },
+    {
+      "run": 49510194709,
+      "workflow": "native-linux-deployment.yml",
+      "branch": "main",
+      "sha": "87cf51cbc"
+    },
+    {
+      "run": 49492680590,
+      "workflow": "native-linux-deployment.yml",
+      "branch": "feat/native-app-linux-deployment-audit",
+      "sha": "e7170b689"
+    },
+    {
+      "run": 49264811682,
+      "workflow": "native-linux-deployment.yml",
+      "branch": "feat/native-app-linux-deployment-audit",
+      "sha": "62efdf1b3"
     }
   ],
   "workflowsInTree": [
@@ -3165,6 +3183,7 @@
     "mobile.yml",
     "model-measurements.yml",
     "native-installed-qualification.yml",
+    "native-linux-deployment.yml",
     "nightly-corpus-differential.yml",
     "pascal-ack-image.yml",
     "pascal-p5.yml",
@@ -3180,6 +3199,8 @@
     "samd-native-game-qualification.yml",
     "service-worker-browser.yml",
     "spike-linux-package.yml",
+    "spike-runtime-build.yml",
+    "spike-runtime-release.yml",
     "target-performance.yml",
     "tauri.yml",
     "testflight-release-audit.yml",
@@ -12036,12 +12057,126 @@
       },
       "sourceSha": "308a01b11",
       "sourceBranch": "feat/native-app-contracts"
+    },
+    "native-linux-deployment.yml": {
+      "runs": 3,
+      "stepsInFile": [
+        "Record source and required native tools",
+        "Compile, relocate and audit real ELF fixtures",
+        "Retain deployment audit qualification"
+      ],
+      "inFileInNoRun": [],
+      "steps": {
+        "Record source and required native tools": {
+          "existed": 3,
+          "ran": 3,
+          "existedMain": 1,
+          "ranMain": 1,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "ELF dependency and deployment policy"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Compile, relocate and audit real ELF fixtures": {
+          "existed": 3,
+          "ran": 3,
+          "existedMain": 1,
+          "ranMain": 1,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "ELF dependency and deployment policy"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Retain deployment audit qualification": {
+          "existed": 3,
+          "ran": 3,
+          "existedMain": 1,
+          "ranMain": 1,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "ELF dependency and deployment policy"
+          ],
+          "clause": "always()",
+          "class": "always"
+        }
+      },
+      "jobs": {
+        "ELF dependency and deployment policy": {
+          "existed": 3,
+          "ran": 3,
+          "existedMain": 1,
+          "ranMain": 1,
+          "class": "always"
+        }
+      },
+      "sourceSha": "87cf51cbc"
+    },
+    "spike-runtime-build.yml": {
+      "runs": 0,
+      "stepsInFile": [
+        "Read and validate the SPIKE runtime pins",
+        "The macOS build workflow pin matches spike-runtime-pins.json",
+        "Read and validate the SPIKE runtime pins",
+        "Check out own firmware",
+        "Check out the bundled SPIKE Runtime (platforms, state service)",
+        "Build own NuttX simulation firmware",
+        "Stage the own NuttX package (compiled models)",
+        "Read and validate the SPIKE runtime pins",
+        "Check out exact Runtime",
+        "Pin the reviewed support libraries",
+        "Verify exact source pins",
+        "Build the portable .NET Renode",
+        "Assemble the SPIKE Linux layout"
+      ],
+      "inFileInNoRun": [
+        "Read and validate the SPIKE runtime pins",
+        "The macOS build workflow pin matches spike-runtime-pins.json",
+        "Read and validate the SPIKE runtime pins",
+        "Check out own firmware",
+        "Check out the bundled SPIKE Runtime (platforms, state service)",
+        "Build own NuttX simulation firmware",
+        "Stage the own NuttX package (compiled models)",
+        "Read and validate the SPIKE runtime pins",
+        "Check out exact Runtime",
+        "Pin the reviewed support libraries",
+        "Verify exact source pins",
+        "Build the portable .NET Renode",
+        "Assemble the SPIKE Linux layout"
+      ],
+      "steps": {},
+      "jobs": {},
+      "sourceSha": "working-tree"
+    },
+    "spike-runtime-release.yml": {
+      "runs": 0,
+      "stepsInFile": [
+        "Compute the content key",
+        "Look for a complete release of this key",
+        "Assemble the assets, manifest and SHA256SUMS",
+        "Publish the pre-release"
+      ],
+      "inFileInNoRun": [
+        "Compute the content key",
+        "Look for a complete release of this key",
+        "Assemble the assets, manifest and SHA256SUMS",
+        "Publish the pre-release"
+      ],
+      "steps": {},
+      "jobs": {},
+      "sourceSha": "working-tree"
     }
   },
   "lastRefresh": {
-    "workflow": "arcade-linux-package.yml",
-    "at": "2026-12-13T23:12:52.178Z",
-    "sourceSha": "308a01b11"
+    "workflow": "native-linux-deployment.yml",
+    "at": "2026-12-15T20:53:17.049Z",
+    "sourceSha": "87cf51cbc"
   },
   "retiredWorkflows": {
     "crispbasic-cpu-emulation.yml": {

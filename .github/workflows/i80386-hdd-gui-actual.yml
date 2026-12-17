@@ -2,7 +2,7 @@ name: 386 GUI HDD and forward-debug acceptance
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
+    types: [opened, synchronize, reopened, labeled, ready_for_review]
   workflow_dispatch:
     inputs:
       pull_request:
@@ -286,7 +286,7 @@ jobs:
 
 
   controls:
-    if: github.event_name == 'pull_request' && github.event.action != 'labeled'
+    if: "${{ (github.event_name == 'pull_request' && github.event.action != 'labeled') && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

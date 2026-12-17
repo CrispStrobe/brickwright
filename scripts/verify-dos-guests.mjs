@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import pins from '../vendor-pins.json' with {type: 'json'};
 import {applyMedia, createDebugTarget} from 'bw-board';
 import {PCXT8086, PCXT8086_FIRMWARE} from 'bw-board/i8086-machine.js';
 import {installFloppyDriveType} from 'bw-board/machine-media-i8086.js';
@@ -19,6 +20,7 @@ import {imgEditStarterBmp} from '../overlay/scratch-gui/src/lib/bw-machines/imge
 import {grafx2StarterBmp} from '../overlay/scratch-gui/src/lib/bw-machines/grafx2-dos.js';
 import {microWebIndex} from '../overlay/scratch-gui/src/lib/bw-machines/microweb-dos.js';
 
+import {reportMachineRoutes} from './lib/machine-route-report.mjs';
 import {mapPattern, textPattern} from './lib/microweb-glyphs.mjs';
 import {reviseAmbBook} from './prepare-machine-route-media.mjs';
 
@@ -976,21 +978,10 @@ const guests = new Map([
     }]
 ]);
 
-const requested = process.argv.slice(2);
-if (requested.some(id => !guests.has(id))) {
-    console.error(`Usage: node scripts/verify-dos-guests.mjs [${[...guests.keys()].join(' | ')}] …`);
-    process.exitCode = 2;
-} else {
-    const available = [...guests.keys()].filter(id => id !== 'logo53' || process.env.BW_LOGO53_ARCHIVE);
-    const selection = requested.length ? [...new Set(requested)] : available;
-    for (const id of selection) {
-        try {
-            console.log(`Starting ${id}`);
-            const result = await guests.get(id)();
-            console.log(`PASS ${id}: ${result}`);
-        } catch (error) {
-            process.exitCode = 1;
-            console.error(`FAIL ${id}: ${error.stack || error}`);
-        }
-    }
+const missing = new Map();
+if (!process.env.BW_LOGO53_ARCHIVE) {
+    missing.set('logo53', 'Set BW_LOGO53_ARCHIVE to the original Berkeley Logo blogo.exe.');
 }
+process.exitCode = await reportMachineRoutes(guests, {
+    script: 'scripts/verify-dos-guests.mjs', argv: process.argv.slice(2), boardPin: pins['bw-board'], missing
+});

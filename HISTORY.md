@@ -1,10 +1,66 @@
 # Brickwright Lite history
 
-Completed and rejected work moves here when it no longer belongs in the active
-plan or roadmap. Detailed commit, CI and ownership evidence remains in Git and
-`LANES.md`.
+Finished and rejected work, newest date first, with PR and commit links. A task
+moves here from [PLAN.md](PLAN.md) in the same commit that deletes it there; lane
+detail stays in `notes/`. Detailed commit, CI and ownership evidence remains in Git
+and `LANES.md`.
+
+## 2026-12-16
+
+- [#2781](https://github.com/CrispStrobe/brickwright/pull/2781)
+  ([a8df9387c](https://github.com/CrispStrobe/brickwright/commit/a8df9387c4d3e7c217d1bb688c9a70b5e513a606))
+  merged the wired 386DX SRAM, POST and COM1 lessons in Machines with a
+  Controller terminal. [Hosted acceptance](https://github.com/CrispStrobe/brickwright/actions/runs/49236786253)
+  covers the edited-wire failure and return to POST.
+- The related merge sequence completed with [#2806](https://github.com/CrispStrobe/brickwright/pull/2806)
+  ([3205239a2](https://github.com/CrispStrobe/brickwright/commit/3205239a29d03c2cbdd43e1ea56f48eb5427ccf1)),
+  [#2805](https://github.com/CrispStrobe/brickwright/pull/2805)
+  ([6b9f0d854](https://github.com/CrispStrobe/brickwright/commit/6b9f0d85414e28ca4f5ca978526b8df3c86fa163))
+  and [sb3-creator #308](https://github.com/CrispStrobe/sb3-creator/pull/308)
+  ([03acb7ea3](https://github.com/CrispStrobe/sb3-creator/commit/03acb7ea3bdedc844c02b732d3c814f85875abdb)).
+
+## 2026-12-15
+
+- Reusable emulators EMBED-10: FreeDOS functional parity across the x86 runtime candidates is recorded (docs/REUSABLE-EMULATORS.md).
+
+- [#2784](https://github.com/CrispStrobe/brickwright/pull/2784) ([87cf51cbc](https://github.com/CrispStrobe/brickwright/commit/87cf51cbc)) and [#2747](https://github.com/CrispStrobe/brickwright/pull/2747) ([2faa35228](https://github.com/CrispStrobe/brickwright/commit/2faa35228)) merged.
+- bw-circuit-ui [#241](https://github.com/CrispStrobe/bw-circuit-ui/pull/241) (fa996cfb): seats by device (keep-seats fix).
+- sb3-creator [#306](https://github.com/CrispStrobe/sb3-creator/pull/306) (6978b0d0) turned sb3-creator main green again; sb3-creator [#307](https://github.com/CrispStrobe/sb3-creator/pull/307) (3cb21642) moved its siblings to bw-board 0d5c4eb6 and bw-circuit-ui e6154446, and the four lab measurements pass.
+- bw-board [#887](https://github.com/CrispStrobe/bw-board/pull/887) (1134d45e): setTone through series resistors gives the correct pitch.
+- The Mega Stop matrix cases and the AVR wired-button lessons pass ([da1d6e9a9](https://github.com/CrispStrobe/brickwright/commit/da1d6e9a9), [c20e5113e](https://github.com/CrispStrobe/brickwright/commit/c20e5113e)).
+- Full sharded Code example matrix ran on two Colab CPU VMs: 6,158 cases, 5,321 pass, 500 unavailable, 337 fail in 27 rows (docs/CODE-ROUTE-REGRESSION-PLAN.md).
+- Host tools installed on the Mac: i686-elf-binutils and the ~/.cargo/bin/cargo symlink.
+
+## 2026-12-14
+
+- Experimental Linux package command delivers a relocatable x86-64 ELF archive for the admitted Arcade TypeScript subset, with source/runtime hashes and declared SDL2 dependencies, executed without the build tree.
+- Experimental NA-10 CLI provider (`brickwright app build`) builds admitted JavaScript/Arcade snapshots with shared receipts, statement maps, progress and cancellation; NA-00/01 snapshot/receipt contract implemented.
+- Saved Arcade Code documents (with editor preferences) and Arcade documents read directly from a current `.sb3` build to relocated ELFs; `brickwright app desktop` generates a Linux desktop entry.
+- Production editor meets its unchanged startup budget; Electron lesson rendering and offline project replay pass the supplementary browser check; stale simulation/audit/matrix fixtures on [#2759](https://github.com/CrispStrobe/brickwright/pull/2759) repaired.
+- Wired 386DX supplier lessons execute the owned reset ROM, exercise four SRAM lanes and POST, and echo serial input through a wired COM1 UART; hosted acceptance passed on the Brickwright candidate.
+
+## 2026-12-13
+
+- Rebuilt CrispLib firmware now loads back onto the authored circuit: export, save/reopen, validated load with specific diagnostics, all 16 export profiles, L293D/HD44780/TCS34725 edit-rebuild-load in offline Chromium, and second-rebuild replay.
+- Native AVR and STC89 firmware adopted in Circuit Examples: ACK EM BASIC/Pascal L293D on Uno and classic Nano, five SPI/I²C fixtures (MAX7219, MCP3008, BH1750, AS5600, SSD1306), STC89 GPIO/L293D in all five consumers, and native CrispLogo on STC89 (CrispLib 40518af).
+- Refreshed Circuit package with current export inputs and the STM32 LCD2004 face; offline Uno and STM32F030 exports rebuilt and replayed on the pinned simulator (bw-board 1732efc66d, bw-circuit-ui 723da73243, CrispBASIC CLI 13dd4f8c, Circuit UI cc1ff08).
+- Local hosted-gallery prerequisites done: ESP32-S3 flash and S040 display/touch replays on LabWired 71be0f25, CI step census refreshed for three new workflows, and wait census passed by replacing unconditional sleeps (195 overall, 106 in CI scripts).
+- All 25 native micro:bit V2 Circuit cards opened and ran in local Chromium, and the editable Circuit gallery and Code library replayed (Brickwright [94f2dc3c](https://github.com/CrispStrobe/brickwright/commit/94f2dc3c), bw-board 8318abe, bw-circuit-ui cc1ff08, CrispBASIC f7c66b1a, LabWired 71be0f25).
+- Cowgol integration, CrispLib packed BCD, graphics recovery, guest media verification, PyBadge/micro:bit graphics lessons and machine media preflight merged; older CrispBASIC, compact Logo and compact STC candidates closed ([#2441](https://github.com/CrispStrobe/brickwright/pull/2441), CrispLib [#27](https://github.com/CrispStrobe/CrispLib/pull/27), [#2731](https://github.com/CrispStrobe/brickwright/pull/2731), [#2732](https://github.com/CrispStrobe/brickwright/pull/2732), [#2733](https://github.com/CrispStrobe/brickwright/pull/2733), [#2734](https://github.com/CrispStrobe/brickwright/pull/2734); closed [#2320](https://github.com/CrispStrobe/brickwright/pull/2320), [#2436](https://github.com/CrispStrobe/brickwright/pull/2436), [#2284](https://github.com/CrispStrobe/brickwright/pull/2284)).
+- Owner accepted LGPL licensing for pygame, resolving the game-export license-policy question
+- Code-tab actions now export the saved project as a "Playable web game" or "Python + pygame game" (consumer wiring only)
 
 ## 2026-12-11
+
+- Code example matrix and wiring gate ([#2637](https://github.com/CrispStrobe/brickwright/pull/2637), merged as [10b14e92c](https://github.com/CrispStrobe/brickwright/commit/10b14e92c)): the declared-terminal wiring gate, the Codex lanes, the functional matrix fixes and the unit-suite repair.
+- sb3-creator stack [#300](https://github.com/CrispStrobe/sb3-creator/pull/300) → [#302](https://github.com/CrispStrobe/sb3-creator/pull/302) → [#301](https://github.com/CrispStrobe/sb3-creator/pull/301) merged (f7c50205), removing the stale ESP8266 MCU seats.
+- Main-green handoff: [#2609](https://github.com/CrispStrobe/brickwright/pull/2609), [#2664](https://github.com/CrispStrobe/brickwright/pull/2664) and bw-board [#866](https://github.com/CrispStrobe/bw-board/pull/866) landed ([#2609](https://github.com/CrispStrobe/brickwright/pull/2609), [#2664](https://github.com/CrispStrobe/brickwright/pull/2664), bw-board [#866](https://github.com/CrispStrobe/bw-board/pull/866)).
+- ASM-11c shares the Electron debugger across the offline interpreter and two optional compiled Wasm targets from one gallery, with rewind/restore reproducing paused CPU and operand edits.
+- Compiled BASIC and 6502 debug together on both Wasm targets (F9/F10/F11, array reads, operand edits, rewind across USR); MARSLANDER trace runs in production CI against the pinned loopback service.
+- ASM-11e carries language, visits, clock, cassette, book tours and DODGEMS records; Starter progress saves PIANO, TURTLE and fifteen more activity records as project copy or versioned JSON.
+- Transfers qualified locally: 152 listing/target combinations in ordinary and debug builds, all 19 Expanded activities in Chromium with offline recovery; offline restore no longer deletes the cache on a missing optional chunk.
+- CPC 6128 ports passed locally: 38 standalone actions, both 18-visit tours, layout fixes over 1,678 placements, CLOCK across midnight, seven full tapes across EN/DE CPC, compact Wasm, Z80 and PicoBB, PicoBB terminal in rp2040js, and 109 historical trials.
+- CPC 6128 and C64 run in the browser on the chips fork with open ROMs (Open CPC firmware with slot-7 extension ROM, Pascual BASIC/KERNAL), passing every testable conformance entry; CrispBASIC CPC and Compact run on top.
 
 - Both Stage interpreters now offer the editable full-resolution INTRO.
   The restricted worker uses the pinned tour protocol. SDL builds 38
@@ -93,7 +149,123 @@ plan or roadmap. Detailed commit, CI and ownership evidence remains in Git and
   the remaining work; the [lane record](lanes/2026-12-09-code-ide-language-correctness.md)
   distinguishes component evidence from integration CI and deployment.
 
+## 2026-12-07
+
+- stc-compiler [#34](https://github.com/CrispStrobe/stc-compiler/pull/34) (line tables for RV32, ARM, Z80/CP/M, cc65) merged and deployed; bw-board [#851](https://github.com/CrispStrobe/bw-board/pull/851)/#852 (Resume from breakpoint on RISC-V, ESP8266, Z80) in the pin since df2b2d7 and [#853](https://github.com/CrispStrobe/brickwright/pull/853) for Eater 6502 (stc-compiler [#34](https://github.com/CrispStrobe/stc-compiler/pull/34), bw-board [#851](https://github.com/CrispStrobe/bw-board/pull/851), [#852](https://github.com/CrispStrobe/brickwright/pull/852), [#853](https://github.com/CrispStrobe/brickwright/pull/853), df2b2d7).
+
+## 2026-12-06
+
+- Shared source debugging (debug info bound to source/image digests, stop identity) covers STC/8051, micro:bit, EM22/EM44, Calliope/micro:bit V2, AVR, RV32, Pico, Skulpt, Z80, Eater 6502, ACK CP/M and DOS, CP/M sieve and ZX Spectrum routes.
+- ZX Spectrum Controller keyboard maps host punctuation to Symbol Shift chords, layout-aware letters, arrows, Alt and Esc, with a headless regression typing BASIC through Controller.
+- Baseline replay on the installed pin passed 18 palette/terminal checks, 154 headless engine checks and 111 Brickwright board-host, session, guard and ACK worker checks; three STC firmware cases skipped for missing inputs.
+- First CrispBASIC Circuit lessons replayed in loopback-only Chromium: Pico debounced button driving GP15, Uno zoetrope bridge directions/coast/brake, and software PWM with 32 measured D9 edges and bridge release.
+- First five CrispLib Circuit libraries qualified on the host-driven Uno route: all 25 library/language combinations pass in loopback-only Chromium, including Stop during PWM and I²C, missing pull-ups and the EM instruction limit.
+- Second five libraries (DS3231, MCP4725, AT24C02, MAX7219, MCP3008) pass in all five languages via combined I²C and SPI mode 0, adopting the MCP3008 timing fix; 50 browser matrix cells plus 26 cancellation/failure checks (bw-board a334bedb).
+
+## 2026-12-05
+
+- Saved Pascal identities preserved and the standalone CrispLib checksum runs on Stage EM44; fresh-storage SB3 reopen compiled the edited source, Controller showing 10673 then 14736 ([#2318](https://github.com/CrispStrobe/brickwright/pull/2318)).
+- Pascal-P5 1.4 rebuilt from source on ACK EM44 and staged as a Stage Code profile: 42 → 48 in assembled Code tab, Stop/dialect-switch cleanup, File-menu reopen, all seven CrispLib CRC vectors offline ([#2325](https://github.com/CrispStrobe/brickwright/pull/2325), [#2332](https://github.com/CrispStrobe/brickwright/pull/2332), CrispLib [#15](https://github.com/CrispStrobe/CrispLib/pull/15), CrispLib [#16](https://github.com/CrispStrobe/CrispLib/pull/16)).
+- C89 CrispLib provider SDK imported with separate provider drafts and capability check; a provider-capable package compiled the edited C89 caller after SB3 reopen ([#2322](https://github.com/CrispStrobe/brickwright/pull/2322), CrispLib [#13](https://github.com/CrispStrobe/CrispLib/pull/13), CrispLib [#14](https://github.com/CrispStrobe/CrispLib/pull/14)).
+- P5 Controller live output qualified with candidate ACK assets, host release lock separated from the P5 compiler, and package-specific asset directories verified in a real two-build deployment ([#2342](https://github.com/CrispStrobe/brickwright/pull/2342), [#2349](https://github.com/CrispStrobe/brickwright/pull/2349), [#2352](https://github.com/CrispStrobe/brickwright/pull/2352)).
+- P5 interpreter qualified on Firefox 153 (opt-in) and assembled Code tab on Linux WebKit 26.5 with origin closed, including checksum edits and SB3 reopen at 14736 ([#2363](https://github.com/CrispStrobe/brickwright/pull/2363), [#2359](https://github.com/CrispStrobe/brickwright/pull/2359)).
+- Pascal-P6 pcom/pint rebuilt from pinned sources; byte-identical decks and matching Pascal/C interpreter results on caller, module and array edits ([#2360](https://github.com/CrispStrobe/brickwright/pull/2360)).
+- Pascual desktop export CLI and browser-wasm target: relocatable ZIPs rebuild with Clang, eight apps run offline in Chromium 158; offline single-file translator matched native output for six programs ([#2341](https://github.com/CrispStrobe/brickwright/pull/2341), [#2351](https://github.com/CrispStrobe/brickwright/pull/2351), [#2361](https://github.com/CrispStrobe/brickwright/pull/2361)).
+- G-Pascal Code integration on the 6502 Breadboard: imported ROM compiles editor text, regression 42 → 54 → `Illegal factor` → 48, SB3 reopen reproduced 54 ([#2323](https://github.com/CrispStrobe/brickwright/pull/2323), bw-board [#838](https://github.com/CrispStrobe/bw-board/pull/838), bw-board [#839](https://github.com/CrispStrobe/bw-board/pull/839)).
+- Pascal-M on KIM-1 CP/M-65: local sample, policy-controlled media download, headless guest compile/run of HELLO.PAS, and Corsham/K-1013 guest proof with edited 48 after cold reopen ([#2330](https://github.com/CrispStrobe/brickwright/pull/2330), [#2344](https://github.com/CrispStrobe/brickwright/pull/2344), [#2350](https://github.com/CrispStrobe/brickwright/pull/2350), [#2366](https://github.com/CrispStrobe/brickwright/pull/2366)).
+
+## 2026-12-04
+
+- Standalone CL03 Linux Chromium runtime qualified with 13/13 real-browser scenarios and permanent hosted-archive evidence (pico-logo #5, e4c554af).
+- CL04 package-admission slice stages the 21 unchanged supplier files with an independent archive lock, strict local importer and production-byte preservation (docs/LOGO-WASM.md).
+- cowgol-wasm Emscripten glue loaded by SHA-256-verified blob URL and listed as ALLOWED in the dead-module test ([f03c7c2dd](https://github.com/CrispStrobe/brickwright/commit/f03c7c2dd), [1a2951797](https://github.com/CrispStrobe/brickwright/commit/1a2951797), [fb9002e65](https://github.com/CrispStrobe/brickwright/commit/fb9002e65))
+
+## 2026-12-03
+
+- Initial pico-logo CL01 Linux x86-64 text CLI and CL00 six-file host package completed in the supplier with MIT/BSD notices and integrity/refusal checks (pico-logo #2, 568ef32a).
+- Native serial CL02 session slice locally qualified: fresh globals per run, lifecycle callbacks, run-tagged output, latched Stop and poll/time/output limits (pico-logo #4, 85c19ea8).
+
+## 2026-12-01
+
+- Shared Code IDE first slice: Find/Replace/Go to line, cursor status, revision-bound highlights and capability-gated Pause/Continue/Step/Stop/Inspect, with Code and Debugger observing the same runner ([#1984](https://github.com/CrispStrobe/brickwright/pull/1984)).
+
+## 2026-11-29
+
+- Authored-source/owned-console infrastructure merged for reuse by the Academy and language routes ([#1855](https://github.com/CrispStrobe/brickwright/pull/1855)).
+- Full programming curriculum and Academy plan written (docs/ACADEMY-PLAN.md, docs/PYTHON-CURRICULUM.md, docs/CURRICULUM-LICENSING.md); EDU track planned, not implemented.
+
+## 2026-11-28
+
+- LP1a: shared SDCC package metadata drives downloader identities and the known-payload output guard; 46 focused source controls pass (lanes/2026-11-28-lp1-toolchain-inventory.md).
+- LP1b: all nine SDCC members pinned with SHA-256/byte-length verification for download, cache, offline inspection and blob resolution; 49 controls pass and a live-origin probe verified 6,737,737 bytes (64ea6915733cf6d6563dfe9424c8cc71b4731e06).
+
+## 2026-11-27
+
+- Recorded the Code runtime and game export plan and the initial evaluation report: Node/Chromium Skulpt/MicroPython/Pyodide probes, a pwasm host probe, eight reader semantic witnesses and a Linux pygame bundle with matching state/frame hashes
+- First G0/J3/G1 game export slices landed upstream: source-aware game model with capability report, editable bwgame-v1 JS export and Python+pygame export via `bw export-game`; 17 frame-identical and 18 trace-identical games (sb3-creator [#249](https://github.com/CrispStrobe/sb3-creator/pull/249))
+
+## 2026-11-05
+
+- Circuit/editor integration merged as [`81d8f492`](https://github.com/CrispStrobe/brickwright/commit/81d8f492) with circuit handoff PR1542; fast Build 40869114327 passed, full Build 40869128682 failed, later main Build41735633603 at [`f17192e8`](https://github.com/CrispStrobe/brickwright/commit/f17192e8) passed the named gates ([#1536](https://github.com/CrispStrobe/brickwright/pull/1536), [#1542](https://github.com/CrispStrobe/brickwright/pull/1542))
+
+## 2026-10-29
+
+- Reference-qualified study v2 accepted (run 40681635060: 31/31 designs, 4,260 values, 15 captures, one named refusal, adoption [#1478](https://github.com/CrispStrobe/brickwright/pull/1478)); four disagreements classified noncomparable ([#1495](https://github.com/CrispStrobe/brickwright/pull/1495)); scope rearm fix CUI PR128 merged with failing control PR129
+- CUI PR131 landed as `4b65f154`; PR1538 closed unmerged with its ancestry preserved in PR1536; claim PR1558 registered at [`f5acf3b3`](https://github.com/CrispStrobe/brickwright/commit/f5acf3b3) and its CI policy repair published at [`0f5dca52`](https://github.com/CrispStrobe/brickwright/commit/0f5dca52) ([#1538](https://github.com/CrispStrobe/brickwright/pull/1538), [#1558](https://github.com/CrispStrobe/brickwright/pull/1558), [#1536](https://github.com/CrispStrobe/brickwright/pull/1536))
+
+## 2026-10-25
+
+- Five-item imported-circuit/model-accuracy sequence reached its consumer endpoint, merged as [`b26ae0ae`](https://github.com/CrispStrobe/brickwright/commit/b26ae0ae): baseline run 40172711900 at Board `761153ff`/CUI `91d8434a` passed 312/312, private 307-structure imported cohort compared (67 pass, 8 partial, 4 disagree, 228 not-run) ([#1413](https://github.com/CrispStrobe/brickwright/pull/1413))
+- Importer/PMOS bulk/NMOS conservation/work preflight repairs landed in CUI PR120 `408c179a` and Lite adopted them at [`7f9edea2`](https://github.com/CrispStrobe/brickwright/commit/7f9edea2) ([#1397](https://github.com/CrispStrobe/brickwright/pull/1397))
+- LM741 false-zero supply current replaced by named refusal (Board PR704, descendant `83686751`) and opt-in ideal ADC view landed in CUI PR122 `1bc233c9`; joint adoption Build40264899201 passed all enabled checks ([#1413](https://github.com/CrispStrobe/brickwright/pull/1413))
+
+## 2026-10-24
+
+- 2026-10-15 circuit/instrument campaign closed: upstream LM741 CLI qualification, PR965 adoption of CUI `1db1bb9e` landed as [`5cb83052`](https://github.com/CrispStrobe/brickwright/commit/5cb83052), existing v0.1.26 TestFlight delivery verified by read-only audit run 40048235422 ([#965](https://github.com/CrispStrobe/brickwright/pull/965), [#1011](https://github.com/CrispStrobe/brickwright/pull/1011))
+- Fixed installed-consumer regression run 40057471489 passed 312/312 cases (264 ngspice, 48 analytic) and 87,488 independent checks; causal triage found no numerical defect to patch (no PR given)
+- Bounded scope-display disclosure landed in CUI PR117 (71/71 browser scenarios) and Lite adopted `420f3e15`; campaign run 40077158320 312/312 with all 240 waveform CSVs byte-identical, built GUI HOLD/wrap/warning checks passed ([#1334](https://github.com/CrispStrobe/brickwright/pull/1334))
+
+## 2026-10-21
+
+- Robot Lab virtual transports built for EV3, NXT, ev3dev, Powered Up/BOOST and SPIKE 2.x bridges (not yet wired into the pane)
+
+## 2026-10-19
+
+- Robot Lab RCX VM (R5) running in the lab via `rcx-virtual-hub.js` and a virtual `rcxDownload` target
+
+## 2026-10-17
+
+- Sim Lab physics runs in a worker with bit-identical results, `physics-worker.js`/`physics-client.js` left KNOWN_DEAD
+
+## 2026-09-25
+
+- Circuits Lite items 2-4 done: format-knowledge attribution in `THIRD-PARTY-NOTICES.md`, EDA trademark disclaimer derived by test, LGPL sparse-solver tripwire on lockfiles, sources and bundles
+- `avr-peripherals.js` superseded: avr8js adapter owns I2C, EEPROM and SPI (bw-board [#43](https://github.com/CrispStrobe/bw-board/pull/43), e8b927b)
+
+## 2026-09-21
+
+- RCX download hook `lib/rcx-download-hook.js` installed as `runtime.rcxDownload`, removing `rcx-protocol.js`/`rcx-serial.js` from the dead-module list
+- NQC tab landed: typed NQC compiled offline via `runtime.nqcCompile` and sent via `runtime.rcxDownload`, with `EDITABLE_ONE_WAY` editor rule
+
+## 2026-09-19
+
+- Minimal Musashi 68000 serial SBC machine landed upstream and exposed in Lite's machine picker with worker-run echo demo/raw ROMs, UART terminal and browser gate (bw-board [#818](https://github.com/CrispStrobe/bw-board/pull/818), `66ca0fd8a217c2499059b3cc9de525199f8c5f01`; date is the section's reconciliation date, not stated for the item).
+
+## 2026-09-15
+
+- Tang Nano 20K TN0/TN1/TN2/TN2b landed: board part with 3.3 V rule (bw-circuit-ui [#24](https://github.com/CrispStrobe/bw-circuit-ui/pull/24)), `gate-level` semantics (bw-board #6), pin moves ([#112](https://github.com/CrispStrobe/brickwright/pull/112)), flagged HDL surface ([#113](https://github.com/CrispStrobe/brickwright/pull/113)), pin bridge ([#114](https://github.com/CrispStrobe/brickwright/pull/114), [1b49723e9](https://github.com/CrispStrobe/brickwright/commit/1b49723e9))
+
+## 2026-09-12
+
+- bw-board and bw-circuit-ui became npm dependencies pinned to exact Git SHAs, superseding source-fork convergence; sb3-creator is the only vendored tree left.
+
 ## 2026-09-08
+
+- Retired the `w65c51.js` bw-board divergence via boolean snapshot IRQ (`b195fa04e`, Lite [`85df242cb`](https://github.com/CrispStrobe/brickwright/commit/85df242cb), run 34228430502); CUI sync at `e18dad586` 674/674 identical and AVR debug convergence [`f917c1f12`](https://github.com/CrispStrobe/brickwright/commit/f917c1f12) left 17 forks, all bw-board.
+- AVR TWI/SPI device event breakpoints at instruction-retire boundary (bw-board bc0ae45, Lite [4540cef3](https://github.com/CrispStrobe/brickwright/commit/4540cef3), runs 34254732092, 34255736047)
+- Z80 port/memory event-breakpoint parity via explicit retire boundary ([e64f24f5](https://github.com/CrispStrobe/brickwright/commit/e64f24f5), run 34257773471)
+- 6502 RAM/MMIO event-breakpoint parity on W65C02 with VIA at $6000 ([bd58c196](https://github.com/CrispStrobe/brickwright/commit/bd58c196), run 34259750895)
+- Code-tab Debugger button opens the existing persistent Circuit DebugPanel via `showCircuitDebugger()` ([a6d5e31c](https://github.com/CrispStrobe/brickwright/commit/a6d5e31c), run 34252014184)
 
 - **The debugger-history browser proof no longer races a program that pauses
   itself** (Lite `4218ebb1e9f9c1d3d29ee0971b9e4a596189eacd`; Build
@@ -255,6 +427,9 @@ plan or roadmap. Detailed commit, CI and ownership evidence remains in Git and
 
 ## 2026-09-06
 
+- ROADMAP 2.5 landed: per-gate timeouts with `audit-job-steps.mjs`, test steps print readings on red, declared GUI-scope redirect list (`check-gui-scope.mjs`), Node 22 preflight, docs-only push trigger paths, and heavy/light browser shards
+- 8086 P14 List/Grid full deferral evaluated and rejected, reverted (34044706850, 34045069712, [31a290564](https://github.com/CrispStrobe/brickwright/commit/31a290564))
+
 - **Source-test boundary completed** (`f17a8f4e8`, `fbfa7936f`). The bounded
   17-file suite runs against owned overlay sources before vendor/integration
   work, with explicit Node and dependency setup. It reports 133 passing tests
@@ -358,6 +533,17 @@ plan or roadmap. Detailed commit, CI and ownership evidence remains in Git and
 
 ## 2026-09-05
 
+- ROADMAP 2.4 first-load payload cut 69% (4,238 KB to 1,309 KB gzipped) via lazy builtin extensions, lazy render fonts, text-encoding alias, lazy asset manifests and lessons; `verify-boot-payload` ratchet added
+- Immutable caching for content-hashed assets in `vercel.json`, lesson-corpus walks moved to a separate `corpus` job, and per-file test census reporter (`check-test-run.mjs`) added
+- `verify-boot-payload` extended to hold the circuit-designer chunk boundary in bytes; first-load ratchet lowered 9 to 7 MB (measured on [115b4da18](https://github.com/CrispStrobe/brickwright/commit/115b4da18))
+- 8086 performance P3/P4 benchmark and commit attribution receipts completed (runs 33948023807, 33951019292); P1/P2 fast paths evaluated and reverted ([89a7e5e91](https://github.com/CrispStrobe/brickwright/commit/89a7e5e91))
+- 8086 P6 eager-JS split cut eager scripts to 4.73 MiB and isolated a 22.1 KiB DOS chunk; target picker moved to a `bw-debug-target-kinds` chunk (33952110716, 33953002119, 33959505220)
+- 8086 P8-P10: no-pin target selection stops fetching `sb3-creator.js`, pseudocode examples load only for the Tools menu, optional CodeMirror grammars lazy-loaded (33964040918, 33964687451, 33965722132, 33966231689)
+- 8086 P11 paint editor reducer and PaintEditor deferred; pre-Circuit payload fell to 6,543,080 bytes with first Costume at 379.7 ms (33967333844, 33973982315)
+- Debugger-only circuit deferral: `right`/`solo` layouts load the debugger without the hidden designer, removing 1.6 MB pre-Circuit (33962284105)
+- 8086 P12 react-virtualized List entry and P13 upload-only sanitation evaluated and rejected (33975427592, 33977434631, 33978075908)
+- smallerc-wasm `compiler.js` wired as the C-to-8086 route (`compileC8086`), five of five programs assemble as NASM, per `test/smallerc-to-i8086-asm.test.mjs`
+
 - **Browser acceptance split completed** (`e7410d1c6`, `c6bf1feb3`, later
   sharded). Browser gates run in a separate required heavy/light matrix job;
   deployment requires `build`, `corpus` and `browser`. The remaining exact-
@@ -386,3 +572,89 @@ checks passed on `e92f6c010`: Build `34316700731`, vendor `34316700662`, debugge
 `34316700640`. See `docs/CI-INPUT-ADOPTION-2026-09-09.md` for counts, scope,
 unchanged ROM evidence and upstream receipts. `docs/UPSTREAM-WIP.md` explains
 why agents batch deliberate pin adoption rather than chase every upstream SHA.
+
+## 2026-09-04
+
+- 80186 variant of the 8086 core and disassembler landed, graded against SingleStepTests/v20 (E6.8.1)
+- 8086 made a first-class GUI target: ASM tab keyboard and `mode13` graphics examples, offline pseudocode-to-8086 lowering (`buildPseudocode8086`) with preemptive scheduler, merged to main ([ce890fd83](https://github.com/CrispStrobe/brickwright/commit/ce890fd83))
+- Circuit examples reseat onto an 8086/8255 subsystem via `model/reseat.js`, gated by `test/reseat-gate-generated-8086.test.mjs` and `test/pseudocode-8086-reseat.test.mjs`
+
+## 2026-09-03
+
+- 8086 core and disassembler landed in bw-board, graded 646,000/646,000 against SingleStepTests/8086 (f9ecac4, 8a6a11f)
+
+## 2026-08-31
+
+- D2 first half: in-browser four-stage SDCC toolchain for five 8051 targets, no hosted fallback on local failure ([`61a86f994`](https://github.com/CrispStrobe/brickwright/commit/61a86f994), [`6899019aa`](https://github.com/CrispStrobe/brickwright/commit/6899019aa), [`d26d1415b`](https://github.com/CrispStrobe/brickwright/commit/d26d1415b), `00fefb4`, `47c5041`, [`5bf1cea15`](https://github.com/CrispStrobe/brickwright/commit/5bf1cea15), [`491d2dcb6`](https://github.com/CrispStrobe/brickwright/commit/491d2dcb6)); D12 partially closed for the STC `languages-protocols` listing.
+- D2 second half: 14 prebuilt AVR/ARM lesson images with provenance manifest and offline browser proof; D39 symbol-width fix; D38 AVR `bw_now()` (`9e7f2f0`, `5d6d83c`, [`4d4c66f9b`](https://github.com/CrispStrobe/brickwright/commit/4d4c66f9b), [`068c5bafc`](https://github.com/CrispStrobe/brickwright/commit/068c5bafc)).
+- Circuitikz `schematic.tex` export and full-precision CSV downloads for scope traces, spectra and sweeps vendored (bw-circuit-ui 9b3abdb, Lite [f9f997008](https://github.com/CrispStrobe/brickwright/commit/f9f997008))
+
+## 2026-08-30
+
+- D9 sweep cost re-audited as closed upstream with chunked, cancellable sweeps and analytical AC Bode (`134cad0`).
+- Deploy starvation fixed: build runs grouped per commit/PR, single `pages-deploy` group, fail-closed guard refusing to publish an older tree, held by `test/pages-deploy-ordering.test.mjs`; proven first in bw-pages-concurrency-proof (run 33296829625, [4643c623e](https://github.com/CrispStrobe/brickwright/commit/4643c623e))
+- `vendor-freshness.yml` concurrency regrouped (PR-only cancellation, push/schedule/manual keyed by run_id), pinned by `test/vendor-freshness-concurrency.test.mjs`
+- Service-worker failure-mode gate `scripts/verify-service-worker.mjs` built with four Chromium scenarios and mutations; fixed unbounded network-first documents (`raceWithCache`) and the missing `cached.ok` guard on the SWR path
+- bw-circuit-ui export surfacing measured empty (registry-driven menus) and schematic SVG/PNG export vendored; File-menu circuit actions no longer no-op before the Circuit tab opens (bw-circuit-ui e4046d0)
+- Dead-module ratchet triaged 16 to 13 entries; scan now walks `scripts/`, every entry must name its roadmap item (anchor gate), and `flyout-resize.js` deleted
+- `m74c922.js` 4x4 keypad encoder registered in `tier2-parts.js` and removed from KNOWN_DEAD
+
+## 2026-08-29
+
+- Engine/instrument batch: D18 LM358 gain (`999eb66`, `187694f`), D20 op-amp output limit (`18555e7`, `5abf9ea`), D21 meter input impedance (`3f1d194`), D23 first-solve capacitor state (`f87adcc`), D24 FFT (`7696656`, `9441e4f`, `2169d9b`), D31 per-channel V/div (`7696656`).
+- sb3-creator batch: D26 boolish truth test and refused prefix bitops (`32b1e1a`), D27 `ttl-clock-module` flip-flop (`56bd1ce`), D32 moving-average filter (`1d2606b`), D36 pull-up polarity, EXPECTED_DEAD empty (`934f594`).
+- Debugger batch: D25 8051 cycle step (`ecabd29`, `cf3c7c0`, `70c75d6`), D28 honest call-stack pane, D29 named write watchpoints with prev value (`3c31e48`, `cf3c7c0`, `70c75d6`).
+
+## 2026-08-28
+
+- ROADMAP 1.2 properties-rail width claim measured as not reproducible (776px open and closed); no CSS change needed
+- Collapsed stage column now shows a labelled clickable strip (`pane-strip.jsx`) over a still-mounted stage, and stage-size buttons fit the column to the stage (`FIT`, editor 866px to 1333px) (verify date)
+- Vercel Git integration disabled; `deploy-daily.yml` (manual plus nightly 02:00 Europe/Berlin) became the only deployment path and `scripts/vercel-ignore.sh` was deleted
+- ASM tab examples shipped in `lib/bw-asm/examples.js` (8051 blink/button/count, 6502 and Z80 blink), gated by assembling against the hosted `/assemble` in `test/asm-examples.test.mjs`
+- Extension security tasks 1, 2 and 4 shipped: gallery pinned by content hash, Scratch-Link `allowedServices` enforced, unpinned URLs sandboxed in a restricted worker
+- Section 5 cross-repo gates re-measured closed: stc12 and devices emitted-but-undefined both 0, 290 pass
+
+## 2026-08-25
+
+- Instrument and bench defects closed: D4 scope record length (`29f6da6`), D3 Bode numbers/CSV (`2c66851`), D8 `pc89-rl-step` split (`4512354`), D10 `pc50` rescale (`776a96e`), D11 discharge switch (`ac83352`).
+- D7 machine ROMs built reproducibly from source by `scripts/build-machine-roms.mjs` (`0a20e24`, `c3f25c1`, `fb1ae3a`, `2cb91f0`, `93838a2`); D37 interrupt bench on `eater6502-bench` (`8ea99e0`); D35 quasi pins (`553a639`).
+- Post-repair re-check (docs/POST-REPAIR-RECHECK.md): Lite suite at [`b8afbc5e3`](https://github.com/CrispStrobe/brickwright/commit/b8afbc5e3) re-derived every pinned wave quantity, 993 pass / 0 fail / 1 skip.
+
+## 2026-08-24
+
+- Compiled docs/WAVE-OPEN-DEFECTS.md and closed ten defects; `guided-lessons.jsx` now separates arming observables from completing ones, fixing 28 self-ticking `circuit-ready` checkpoints.
+
+## 2026-08-23
+
+- Milestone 11 scoped as upstream campaigns (bw-board E0–E4, bw-circuit-ui X0–X2) with Lite integration items in ROADMAP §3.5.
+- Example VM-execution gate `test/example-vm-execution.test.mjs` runs all 257 program-bearing examples in the real Scratch VM, mutation-proven with eight mutations.
+- Corpus-defect sweep of classes A–H over 274 examples and 2,098 circuit files fixed 65 defects upstream in sb3-creator `fix/milestone0-corpus`, each class gated; sibling pins moved to full `caeac2b…`/`b5761ad…`; CI run 32668122092 green (6469 tests, 0 fail).
+- Tier-3 lesson-achievability detector built and run over 79 lessons / 180 checkpoints: 6 defects found, 3 lessons repaired to v2 (docs/LESSON-ACHIEVABILITY-SWEEP.md).
+- Full technical reviews of waves 1–7 (docs/LESSON-REVIEW-WAVE-1..7.md) revised the defective lessons; `73-voltmeter` OLED restored by [`802fc1050`](https://github.com/CrispStrobe/brickwright/commit/802fc1050) + [`6f8d11c5c`](https://github.com/CrispStrobe/brickwright/commit/6f8d11c5c); `arduino-03-calibration` repaired upstream at [`d7325a272`](https://github.com/CrispStrobe/brickwright/commit/d7325a272), taking KNOWN_BROKEN from 13 to 0.
+- Eleven `devices_oled*`/`devices_tft*` opcodes defined; `KNOWN_MISSING_OPCODES` emptied ([802fc1050](https://github.com/CrispStrobe/brickwright/commit/802fc1050))
+- Cross-repo opcode gate moved inside Lite (`test/example-vm-execution.test.mjs`) so it cannot skip in CI
+
+## 2026-08-22
+
+- Milestone 0 ("what we already ship is correct") added to the plan and given precedence over new breadth.
+- stc12 bundled extension fixed to define all 28 emitted opcodes (20 to 30 blocks), found because `79-a2-sampler` was inert
+
+## 2026-08-21
+
+- Milestone 1 completed: bilingual first-run chooser with three canonical starter journeys, persistent dismissal, Settings reopen, local-only events and accessible keyboard behaviour, verified by production build, full tests and Playwright.
+- Shipped 0.1.5 (signed macOS) to external TestFlight with rewritten EN/DE App Store descriptions; build `6ab579dc-f98b-4a7c-9927-f3fd21b1e239` waiting for Beta App Review (0.1.4 shipped earlier the same way).
+- Shipped 0.1.6 to external TestFlight; build `38909d58-f93a-4446-abda-06b8ed74454f` VALID with export compliance and bilingual testing notes.
+- Started Milestone 4: always-visible bilingual capability contract for every Code tab and a persistent conversion report after Code ↔ Blocks operations.
+- Regression repair pass closed at deployed checkpoint [`5e044cf03`](https://github.com/CrispStrobe/brickwright/commit/5e044cf03): lessons moved off run controls, debugger dock/hidden execution preserved, green flag and SIM start MCU code, light-theme contrast fixed.
+- Added `npm run render:schematic` (with `--circuit`, `--all-variants`, `--check`); audited all 1,034 circuit variants to zero wire/symbol crossings and overlaps, with terminal-aware anchors, Manhattan detours and reviewed SVG baselines.
+- Milestone 2 vertical slice landed: versioned bilingual lesson schema, nine-lesson cross-domain catalog, prerequisite graph, live sidecar runner with resume/reset, hints, observable checkpoints and manual fallbacks (date approximate: completed by the 2026-08-21 releases).
+- Full 79-lesson bilingual engineering draft completed across waves 1–7, plus oscilloscope V/div, vertical centre, trigger and dual time cursors for Wave 2 (date approximate: completed before the 2026-08-23 reviews).
+- First Wave 1 technical-review revisions: diode lesson moved to the four-diode bridge and capacitor lesson to the two-switch stored-energy bench, both to content v2 (date approximate).
+- Debugger dock controls, right-dock pane opening without remount, and browser proof the debugger keeps running while hidden ([5e044cf03](https://github.com/CrispStrobe/brickwright/commit/5e044cf03), [062f57290](https://github.com/CrispStrobe/brickwright/commit/062f57290), [c15b75cf1](https://github.com/CrispStrobe/brickwright/commit/c15b75cf1))
+- Schematic corpus gates render all 1,034 circuit variants and fail on crossings or overlaps, with SVG baselines in `docs/schematic-baselines/`
+
+## 2026-08-10
+
+- Grey band at the robot's feet fixed by correcting default costume rotation centres, guarded by `test/default-costume-centre.test.mjs` ([155fc7f](https://github.com/CrispStrobe/brickwright/commit/155fc7f), [333fae8](https://github.com/CrispStrobe/brickwright/commit/333fae8))
+- Draggable pane divider replaced the cycling stage-size debug button, with pointerdown-based double-click ([77e6789](https://github.com/CrispStrobe/brickwright/commit/77e6789))
+- Playwright removed from the tracked package-lock.json after a concurrent `git add -A` committed it; probe-layout header warns to restore the lock ([c1692f0](https://github.com/CrispStrobe/brickwright/commit/c1692f0))

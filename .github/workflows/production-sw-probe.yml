@@ -13,6 +13,7 @@ on:
   # Self-test when the probe itself changes: it runs every step against the
   # live sites (read-only), which is also what puts it in the CI step census.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - .github/workflows/production-sw-probe.yml
       - scripts/probe-production-sw.mjs
@@ -31,7 +32,7 @@ jobs:
   # both live sites are probed in turn, and the example census only runs when
   # the Pages build (which carries a new pin or new examples) triggered it.
   probe:
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    if: "${{ (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:

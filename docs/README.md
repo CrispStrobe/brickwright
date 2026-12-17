@@ -18,6 +18,7 @@
 | Build, test, or contribute | [Development](DEVELOPMENT.md), [vendor and overlay rules](VENDORING-REGIME.md) |
 | Reproduce a failing test or check a CI shard | [Testing workflows](TESTING-WORKFLOWS.md) |
 | Update a package or verify an installed pin | [Dependency updates](DEPENDENCY-UPDATES.md) |
+| Plan a breadboard computer, expansion card or instrument | [Computer roadmap](BREADBOARD-ROADMAP.md), [laboratory tasks](BREADBOARD-LABS.md) |
 | Add a circuit example or update its expected readings | [Circuit example authoring](CIRCUIT-EXAMPLE-AUTHORING.md) |
 | Pause execution, inspect a target, or replay a trace | [Debugger workflows](DEBUGGER-WORKFLOWS.md) |
 | Capture logs and document a failure | [Diagnostic workflows](DIAGNOSTIC-WORKFLOWS.md) |
@@ -46,6 +47,6 @@ the routes exposed in the editor and CLI.
 
 - [Code-to-circuit bridge design](CODE-TAB-LANGUAGE-DEVICE-BRIDGE.md)
 - [Open development lanes](../LANES.md)
-- [Project roadmap](../ROADMAP.md)
+- [Project roadmap](../PLAN.md)
 - [MicroPython firmware build provenance](../BUILD.md)
 - [Repository migration notes](REPOSITORY-RENAME.md)

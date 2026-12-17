@@ -43,6 +43,33 @@ function editJSON(path, edit) {
     writeFileSync(path, JSON.stringify(value));
 }
 
+function fakeLinuxSDKs(t) {
+    const fixture = fakeBuild(t);
+    const linuxSdk = join(fixture.from, '..', 'linux-sdk');
+    const sourceCommit = 'a'.repeat(40);
+    const verifier = readFileSync(join(repo, 'scripts/verify-linux-x64-install.mjs'));
+    mkdirSync(join(fixture.repo, 'scripts'));
+    writeFileSync(join(fixture.repo, 'scripts/verify-linux-x64-install.mjs'), verifier);
+    const arch = {};
+    for (const architecture of ['x64', 'arm64']) {
+        const target = 'linux-' + architecture;
+        const dir = join(linuxSdk, `crispbasic-${target}-desktop-sdk-${sourceCommit}`);
+        mkdirSync(dir, {recursive: true});
+        const name = `crispbasic-${target}.tar.gz`;
+        const bytes = Buffer.from('pretend archive ' + target);
+        const archive = join(dir, name);
+        const receipt = join(dir, 'install-receipt.json');
+        writeFileSync(archive, bytes);
+        writeFileSync(receipt, JSON.stringify({
+            schemaVersion: 1, status: 'passed', target, host: {architecture}, ci: {GITHUB_SHA: sourceCommit},
+            sdk: {sourceCommit, version: pkg.version}, archive: {name, bytes: bytes.length, sha256: sha256(bytes)},
+            verifierSha256: sha256(verifier)
+        }));
+        arch[architecture] = {archive, receipt, name};
+    }
+    return {...fixture, linuxSdk, sourceCommit, arch};
+}
+
 const recordedAssets = [
     ...[['crispbasic.mjs', 'moduleSha256'], ['crispbasic.wasm', 'wasmSha256']].map(([path, field]) => ({
         path, record: fixture => join(fixture.from, 'build.json'),
@@ -68,6 +95,59 @@ test('a valid build stages the fixed layout with matching SHA256SUMS', t => {
         const [digest, name] = line.split('  ');
         assert.equal(sha256(readFileSync(join(out, name))), digest, name);
     }
+});
+
+test('release staging includes both qualified Linux SDKs and hashes every published file exactly once', t => {
+    const fixture = fakeLinuxSDKs(t);
+    const {files, sums} = stageRelease({...fixture, tag: 'v' + pkg.version});
+    const expected = [...releaseFiles(), ...['x64', 'arm64'].flatMap(arch =>
+        [`crispbasic-linux-${arch}.tar.gz`, `crispbasic-linux-${arch}-install.json`]), 'verify-linux-sdk.mjs'].sort();
+    assert.deepEqual([...files].sort(), expected);
+    assert.deepEqual(readdirSync(fixture.out).sort(), expected);
+    const names = new Set();
+    for (const line of sums.trim().split('\n')) {
+        const [digest, name] = line.split('  ');
+        assert.ok(!names.has(name), name);
+        names.add(name);
+        assert.equal(sha256(readFileSync(join(fixture.out, name))), digest, name);
+    }
+    assert.equal(names.size, files.length - 1);
+});
+
+test('a late Linux SDK failure preserves the staged release', t => {
+    const fixture = fakeLinuxSDKs(t);
+    stageRelease(fixture);
+    const before = readdirSync(fixture.out).map(name => [name, readFileSync(join(fixture.out, name))]);
+    const arm = fixture.arch.arm64;
+    const receiptBytes = readFileSync(arm.receipt);
+    for (const mutate of [
+        receipt => { receipt.status = 'failed'; },
+        receipt => { receipt.host.architecture = 'x64'; },
+        receipt => { receipt.ci.GITHUB_SHA = 'b'.repeat(40); },
+        receipt => { receipt.sdk.sourceCommit = 'b'.repeat(40); },
+        receipt => { receipt.sdk.version = '0.0.0'; }
+    ]) {
+        editJSON(arm.receipt, mutate);
+        assert.throws(() => stageRelease(fixture), /linux-arm64 SDK receipt does not match/);
+        writeFileSync(arm.receipt, receiptBytes);
+    }
+    editJSON(arm.receipt, receipt => { receipt.verifierSha256 = '0'.repeat(64); });
+    assert.throws(() => stageRelease(fixture), /linux-arm64 SDK verifier SHA-256/);
+    writeFileSync(arm.receipt, receiptBytes);
+    const changed = readFileSync(arm.archive);
+    changed[0] ^= 1;
+    writeFileSync(arm.archive, changed);
+    assert.throws(() => stageRelease(fixture), /crispbasic-linux-arm64.tar.gz SHA-256/);
+    for (const [name, bytes] of before) assert.deepEqual(readFileSync(join(fixture.out, name)), bytes, name);
+    assert.deepEqual(readdirSync(fixture.out), before.map(([name]) => name));
+});
+
+test('Linux SDK staging requires both targets and the expected commit', t => {
+    const fixture = fakeLinuxSDKs(t);
+    assert.throws(() => stageRelease({...fixture, sourceCommit: undefined}), /exact --source-commit SHA/);
+    rmSync(fixture.arch.arm64.receipt);
+    assert.throws(() => stageRelease(fixture), /ENOENT.*install-receipt.json/);
+    assert.throws(() => readdirSync(fixture.out), /ENOENT/);
 });
 
 test('a tampered binary, a wrong licence or a mismatched tag is refused before writing', t => {

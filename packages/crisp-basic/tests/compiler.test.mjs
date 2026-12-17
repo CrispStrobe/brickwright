@@ -34,29 +34,39 @@ for (const [name, statement] of forbidden) {
     });
 }
 
-// Raw memory exists only in hosted memory profile 1 (native target with
-// native-bbcsdl numbers); every other route refuses it at the source line.
-for (const [name, statement] of [
-    ['word indirection', 'PRINT !address%'],
-    ['byte indirection', 'PRINT ?address%'],
-    ['string indirection', 'PRINT $address%'],
-    ['memory DIM', 'DIM memory% 100']
+// Raw memory exists only in hosted memory profile 1. WASM supports checked
+// indirection, so keep its refusal on freestanding, which has no memory profile.
+for (const [name, statement, target, column] of [
+    ['byte indirection', 'PRINT ?address%', 'freestanding', 8],
+    ['memory DIM', 'DIM memory% 100', 'wasm32-wasi', 6]
 ]) {
     test(`compiler refuses ${name} outside hosted memory profile 1`, () => {
         assert.doesNotThrow(() => compileSource(`10 REM header\n\n120 ${statement}\n`, {target: 'native'}));
         assert.throws(
-            () => compileSource(`10 REM header\n\n120 ${statement}\n`, {filename: 'refused.bas', target: 'wasm32-wasi'}),
+            () => compileSource(`10 REM header\n\n120 ${statement}\n`, {filename: 'refused.bas', target}),
             (error) => {
                 assert.ok(error instanceof CompileError);
+                assert.equal(error.filename, 'refused.bas');
                 assert.equal(error.line, 3);
                 assert.equal(error.basicLine, 120);
+                assert.equal(error.column, column);
                 assert.equal(error.code, 'unsupported-memory-profile');
-                assert.match(error.message, /needs hosted memory profile 1; wasm32-wasi has no reserved native address range/);
+                assert.match(error.message, new RegExp(`needs hosted memory profile 1; ${target} has no reserved native address range`));
                 return true;
             }
         );
     });
 }
+
+test('WASM variable byte indirection uses checked logical memory access', () => {
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const {c, metadata} = compileSource('10 REM header\n\n120 PRINT ?address%\n', {target});
+        assert.equal(metadata.memoryProfile, 2);
+        assert.equal(metadata.rawMemory, undefined);
+        assert.match(c, /cb_wasm_string_view_byte\(cb_wasm_address\(/);
+        assert.doesNotMatch(c, /#define CB_HAS_RAW_MEMORY|cb_raw_peek|mmap|VirtualAlloc/);
+    }
+});
 
 test('forbidden spellings in comments and strings are ordinary data', () => {
     const result = compileSource('REM EVAL SYS [ ! ? $\nPRINT "EVAL";"SYS";"[";"!";"ELSE";"+"\nEND\n');

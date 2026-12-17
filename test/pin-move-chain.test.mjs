@@ -22,7 +22,7 @@
  *      makes, ~1 s each without blobs). Unset → that half is SKIPPED by name.
  *
  * Exempt BY ROLE, and why each class is history rather than a reference:
- *   - ledgers (LANES.md and lanes/*, CI-POINTERS.md, HISTORY.md, ROADMAP.md, PLAN.md, BLOCKED.md,
+ *   - ledgers (LANES.md and lanes/*, CI-POINTERS.md, HISTORY.md, PLAN.md and notes/*, BLOCKED.md,
  *     HANDOFF.md): records of what happened; a sha there is dated.
  *   - docs prose (docs/**.md EXCEPT docs/generated/**): narrative cites the
  *     commit it discusses. docs/generated is the opposite — it is one of the
@@ -82,6 +82,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import {hddBeforeFixtureControl, hddBeforeConcurrencyControl, hddHistoricalHashBody, studyBeforeConcurrencyPolicy} from './helpers/reviewed-concurrency-projections.mjs';
 import {hddBeforeRepositoryIdentityControl, hddWorkflowBeforeRepositoryIdentity} from './helpers/reviewed-repository-identity.mjs';
+import {workflowBeforeDraftGuard} from './helpers/reviewed-draft-guard.mjs';
 import {hddBeforeCrispBasicNoticeControl} from './helpers/reviewed-basic-oracle-notice.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -107,6 +108,9 @@ const HEX40 = /\b[0-9a-f]{40}\b/g;
 // The role is admitted only for these exact complete-file bytes; changing even
 // a comment refuses. Ordinary source and never-pinned receipt checks stay live.
 export const SEALED_STUDY_FILES = Object.freeze({
+    // Retain the supplier identities measured by the authored Controller qualification.
+    'docs/validation/native-app-final-gates-20261214/final-combination/controller-011/inputs.json': '1d64e5be2ac399466e4e5fcf94e386b75aa5e2760007eded0853f8bd1f1c2f9c',
+    'docs/validation/native-app-final-gates-20261214/final-combination/controller-011/qualification.json': 'e4117653fc41afa8590da17aa24c07137f3f66205d7966370f49bbfeab36b206',
     'docs/receipts/logo-wasm-admission-20261204/integration.log': '5553b94250c80dfad78b5e819cd1a0e10a4296e969076e1a0a205efb0502533e',
     'docs/receipts/project-state-publication-20261129/qualification.json': 'a91a125cb576b9bf9665b794e4faf4de4f9a168da90a1930c74abda0df31b466',
     'docs/validation/crispbasic-unit-gates-20261128/qualification.json': '41ad883476ce1b61b76bbeec4e6525ad201fc38712a40f5ea32dc120ec5b2c5c',
@@ -146,7 +150,7 @@ const HISTORICAL_X86_CUI_V5_V7 = '91d8434a79d373cef2837c137ab356356f1a3b44';
 const HISTORICAL_X86_V8_CUI = '1bc233c9297e03abb9b7eb603e045b4e92b0bb40';
 const CURRENT_X86_CUI = 'a5860b9cf6cb0e7f652130ce987d51dc42651b8b';
 // CURRENT_X86_CUI retains the F9 epoch meaning; only these F10 values are live.
-const LIVE_X86_CUI = 'ac8a1d98774287d2abf284420059e7f02f4a38cf';
+const LIVE_X86_CUI = 'a8e641fc47ad116c0c946f61ec973c6f3ba03379';
 // The CUI the consumed, whole-file-sealed F10 controllers were shipped at. Like
 // HISTORICAL_X86_F10_SB3, it stays in their exact F10 map field after the live
 // pin moves on (to LIVE_X86_CUI); no other position may carry it.
@@ -160,7 +164,7 @@ const HISTORICAL_X86_CURRENT_BOARD = '836867513c3e7fac420ddaa32c17e1c7b6d3e513';
 // the reviewed bodies (historicalSb3Spans) and this declaration may carry.
 const HISTORICAL_X86_SB3 = '1cbaeed325f5a890e43b78a4211acae8f801f2d2';
 // The live supplier identity follows the current pin, separate from consumed F10.
-const LIVE_X86_SB3 = '204cfc87e4f160f7c22103ee7c1c1665297bbf39';
+const LIVE_X86_SB3 = '03acb7ea3bdedc844c02b732d3c814f85875abdb';
 // Consumed F10 controllers remain whole-file sealed at this shipped epoch.
 const HISTORICAL_X86_F10_SB3 = '8e53c1621a1b9eeb42e0565f987c4c47ab598961';
 const HISTORICAL_X86_FINITE_V7_PINS = "FINITE_V7_PINS = {'bw-board':'" + HISTORICAL_X86_CURRENT_BOARD + "','bw-circuit-ui':'" + HISTORICAL_X86_V8_CUI + "','sb3-creator':'" + HISTORICAL_X86_SB3 + "'}";
@@ -249,11 +253,25 @@ const SEALED_GALLERY_RUN_FILES = Object.freeze({
 
 // These fixed validation outputs record runs at the source versions installed
 // when the measurements were taken. Bind each exact file to its original bytes.
-const SEALED_VALIDATION_RUN_FILES = Object.freeze({
-    'docs/validation/pico-firmware-profile-scope-20261128.json': '48bc39c4ebd341ea52e5bc30fb2042912ff7b353fada2649f1b6acae17f88552',
-    'docs/validation/pico-firmware-profile-scope-20261128/actual-skip-pointer-results.json': 'f6b1cc3fc4cfec20098a3ae179761381c5dbfe49f6cc8dadb01b627dd7b3ff9c',
-    'docs/validation/unit7-contracts-independent-20261128.json': '29dfb41b2a89571f29ed67612c5d5a7bf5e4d6b8a00fa4dd596f615b3d191cfb'
-});
+// One entry per dated run: every file of a run records the same measured Board pin.
+const DATED_VALIDATION_RUNS = Object.freeze([
+    Object.freeze({
+        'docs/validation/pico-firmware-profile-scope-20261128.json': '48bc39c4ebd341ea52e5bc30fb2042912ff7b353fada2649f1b6acae17f88552',
+        'docs/validation/pico-firmware-profile-scope-20261128/actual-skip-pointer-results.json': 'f6b1cc3fc4cfec20098a3ae179761381c5dbfe49f6cc8dadb01b627dd7b3ff9c',
+        'docs/validation/unit7-contracts-independent-20261128.json': '29dfb41b2a89571f29ed67612c5d5a7bf5e4d6b8a00fa4dd596f615b3d191cfb'
+    }),
+    // The 2026-12-14 native-app final gates ran at Board af38f0f2 / Circuit UI
+    // ac8a1d98; the wired 386DX merge moved both pins past them.
+    Object.freeze({
+        'docs/validation/native-app-final-gates-20261214/final-combination/board-execution/manifest.json': 'b81a148a3422c6a4991b70bf65e01336e0d7a26460df03d041c3599a583ef550',
+        'docs/validation/native-app-final-gates-20261214/final-combination/board-execution/qualification.json': 'd6c6ec99634255873119926393168b21164b1592b1aa07f595e12b9095ab1860',
+        'docs/validation/native-app-final-gates-20261214/final-combination/controller-011/inputs.json': '1d64e5be2ac399466e4e5fcf94e386b75aa5e2760007eded0853f8bd1f1c2f9c',
+        'docs/validation/native-app-final-gates-20261214/final-combination/controller-011/qualification.json': 'e4117653fc41afa8590da17aa24c07137f3f66205d7966370f49bbfeab36b206',
+        'docs/validation/native-app-final-gates-20261214/final-combination/record-generation/bw8051-check.log': 'ad602526f84b4f3c75fe366946a69bea6c69a95174cfcfe55605df9fcc7e26cc',
+        'docs/validation/native-app-final-gates-20261214/final-combination/record-generation/bw8051-sync.log': '3f27f2eb6053904e827636506ce4cd8b752a1111210b6473212cb1a768615f42'
+    })
+]);
+const SEALED_VALIDATION_RUN_FILES = Object.freeze(Object.assign({}, ...DATED_VALIDATION_RUNS));
 
 // These supplier-source captures record upstream work before adoption or an
 // explicitly rejected sync source; their source identity is not an installed pin.
@@ -345,7 +363,7 @@ export const roleOf = file => {
     if (Object.hasOwn(SEALED_GALLERY_RUN_FILES, file)) return 'receipt';
     if (Object.hasOwn(SEALED_VALIDATION_RUN_FILES, file)) return 'receipt';
     if (Object.hasOwn(SEALED_STUDY_FILES, file) || Object.hasOwn(SOURCE_COMPARISON_RECEIPTS, file)) return 'receipt';
-    if (/^(LANES|HISTORY|ROADMAP|PLAN|BLOCKED|HANDOFF|CI-POINTERS)\.md$/.test(file) || /^lanes\/[^/]+\.(md|tsv)$/.test(file)) return 'ledger';
+    if (/^(LANES|HISTORY|ROADMAP|PLAN|BLOCKED|HANDOFF|CI-POINTERS)\.md$/.test(file) || /^lanes\/[^/]+\.(md|tsv)$/.test(file) || /^notes\/[^/]+\.md$/.test(file)) return 'ledger';
     if (/^docs\/generated\//.test(file)) return 'code';
     // A dated run receipt records the pin it was MEASURED at; moving that sha
     // on a pin bump would falsify the evidence. Its own role rather than
@@ -748,6 +766,26 @@ const studyBeforeReviewedConcurrency = text => {
     return text.replace(REVIEWED_STUDY_CONCURRENCY, PREVIOUS_STUDY_CONCURRENCY);
 };
 
+// Portable packages pin independent releases whose individual files are verified
+// by their staging scripts. Admit only the source revision in each package's
+// declared field. The global app pin still applies to every other occurrence.
+const portablePackagePinFields = new Map([
+    ['scripts/package-portable-cpu.mjs',
+        /^const source = 'https:\/\/raw\.githubusercontent\.com\/CrispStrobe\/bw-board\/([0-9a-f]{40})\/';$/gm],
+    ['scripts/portable-pc-player-pin.json',
+        /^\{\n  "package": "@crispstrobe\/pc-emulator@[^"]+",\n  "commit": "([0-9a-f]{40})",$/gm]
+]);
+
+const portablePackagePinSpans = (file, text, known) => {
+    const field = portablePackagePinFields.get(file);
+    if (!field) return [];
+    const matches = [...text.matchAll(field)];
+    if (matches.length !== 1) return [];
+    const [match] = matches;
+    const repo = known.previous.get(match[1])?.repo || known.history.get(match[1]);
+    return repo === 'bw-board' ? [match.index + match[0].indexOf(match[1])] : [];
+};
+
 const sealedStudyBody = (file, text) => file === '.github/workflows/reference-qualified-instruments.yml' ?
     studyBeforeReviewedConcurrency(text) : text;
 
@@ -795,7 +833,7 @@ export const judgeFile = (file, text, known, frozenAdmissions = new Map()) => {
     const historical = new Set([...historicalSupplierSourceSpans(file, text, known),
         ...historicalCuiSpans(file, text, known),
         ...historicalBoardSpans(file, text, known), ...historicalV8CuiSpans(file, text, known),
-        ...historicalV10Spans(file, text, known)]);
+        ...historicalV10Spans(file, text, known), ...portablePackagePinSpans(file, text, known)]);
     const out = []; let lineAt = 0;
     body.split('\n').forEach((line, i) => {
         const offset = lineAt; lineAt += line.length + 1;
@@ -958,10 +996,25 @@ const historicalFixtureSpans = f => (file, text, known) =>
 const historicalJudgeWith = (recognize, recognizeBoard = () => [], recognizeV8 = () => [], recognizeV10 = () => []) => vm.runInNewContext(`(${judgeFile.toString()})`,
     {roleOf, PROVENANCE, COMMENT, CODE_EXT, HEX40, SEALED_STUDY_FILES, SEALED_GALLERY_RUN_FILES, SEALED_VALIDATION_RUN_FILES,
         assert, createHash, studyBeforeConcurrencyPolicy, sealedStudyBody,
-        historicalSupplierSourceSpans,
+        historicalSupplierSourceSpans, portablePackagePinSpans,
         historicalCuiSpans: recognize,
         historicalBoardSpans: recognizeBoard, historicalV8CuiSpans: recognizeV8, historicalV10Spans: recognizeV10});
 
+
+test('portable package pins are accepted only in the package source fields', () => {
+    for (const [file, field] of portablePackagePinFields) {
+        const text = readFileSync(path.join(ROOT, file), 'utf8');
+        const [[, sha]] = [...text.matchAll(field)];
+        const sample = {current: new Set(), previous: new Map(), history: new Map([[sha, 'bw-board']])};
+        assert.deepEqual(judgeFile(file, text, sample), []);
+        assert.equal(judgeFile(file, text + `
+"${sha}"
+`, sample).length, 1);
+        assert.equal(judgeFile('scripts/other-package.mjs', text, sample).length, 1);
+        const foreign = {...sample, history: new Map([[sha, 'bw-circuit-ui']])};
+        assert.equal(judgeFile(file, text, foreign).length, 1);
+    }
+});
 
 test('supplier source comparisons preserve exact evidence without admitting arbitrary never-pinned receipts', () => {
     for (const [file, rule] of Object.entries(SOURCE_COMPARISON_RECEIPTS)) {
@@ -1369,7 +1422,9 @@ test('reviewed fixture inverse retains sealed extents and rejects missing duplic
 
 test('reviewed repository identity restores the exact four historical workflow guards', () => {
     const review=JSON.parse(readFileSync(path.join(ROOT,'test/fixtures/i80386-repository-identity-review.json'),'utf8'));
-    const file=review.workflow.file,source=readFileSync(path.join(ROOT,file),'utf8');
+    // The later reviewed draft-guard hunks (6b54697e45) are inverted first, so
+    // the identity change's own after-profile stays byte-binding.
+    const file=review.workflow.file,source=workflowBeforeDraftGuard(file,readFileSync(path.join(ROOT,file),'utf8'));
     const held=hddWorkflowBeforeRepositoryIdentity(file,source);
     for(const [text,profile] of [[source,review.workflow.after],[held,review.workflow.before]]){
         assert.equal(Buffer.byteLength(text),profile.bytes);
@@ -1729,22 +1784,24 @@ test('gallery attachment roles reject altered bytes, moved paths and never-insta
 });
 
 test('dated validation runs retain the exact results and their measured Board pin', () => {
-    const measured = [...known.previous].find(([sha, identity]) =>
-        identity.repo === 'bw-board' && Object.keys(SEALED_VALIDATION_RUN_FILES).every(file =>
-            readFileSync(path.join(ROOT, file), 'utf8').includes(sha)));
-    assert.ok(measured, 'the dated validation runs contain a previously installed Board commit');
-    const [old] = measured;
-    const neverInstalled = {...known, previous: new Map(known.previous), history: new Map(known.history)};
-    neverInstalled.previous.delete(old);
-    neverInstalled.history.set(old, 'bw-board');
-    for (const file of Object.keys(SEALED_VALIDATION_RUN_FILES)) {
-        const text = readFileSync(path.join(ROOT, file), 'utf8');
-        assert.equal(roleOf(file), 'receipt');
-        assert.deepEqual(judgeFile(file, text, known), []);
-        assert.throws(() => judgeFile(file, text.replace(old, currentPins()['bw-board']), known),
-            /frozen validation run changed/);
-        assert.ok(judgeFile(file, text, neverInstalled).some(row => row.sha === old && /never a pin/.test(row.was)));
-        assert.ok(judgeFile(file + '.active', text, known).some(row => row.sha === old));
+    for (const run of DATED_VALIDATION_RUNS) {
+        const measured = [...known.previous].find(([sha, identity]) =>
+            identity.repo === 'bw-board' && Object.keys(run).every(file =>
+                readFileSync(path.join(ROOT, file), 'utf8').includes(sha)));
+        assert.ok(measured, 'the dated validation runs contain a previously installed Board commit');
+        const [old] = measured;
+        const neverInstalled = {...known, previous: new Map(known.previous), history: new Map(known.history)};
+        neverInstalled.previous.delete(old);
+        neverInstalled.history.set(old, 'bw-board');
+        for (const file of Object.keys(run)) {
+            const text = readFileSync(path.join(ROOT, file), 'utf8');
+            assert.equal(roleOf(file), 'receipt');
+            assert.deepEqual(judgeFile(file, text, known), []);
+            assert.throws(() => judgeFile(file, text.replace(old, currentPins()['bw-board']), known),
+                /frozen validation run changed/);
+            assert.ok(judgeFile(file, text, neverInstalled).some(row => row.sha === old && /never a pin/.test(row.was)));
+            assert.ok(judgeFile(file + '.active', text, known).some(row => row.sha === old));
+        }
     }
 });
 

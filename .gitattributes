@@ -46,6 +46,8 @@ services/pascal-variants/p5/notices/** -text
 services/crispbasic-browser/** -text
 services/crispbasic-browser/crispbasic.mjs -whitespace
 packages/crisp-basic/** -text
+# The EM22 source patch uses literal unified-diff context and is hashed in the package manifest.
+scripts/patches/ack-em22-console.patch -text -whitespace
 
 # The compiled Electron catalogue matches UTF-8 BASIC and compressed WASM byte for byte.
 overlay/scratch-gui/static/electron-wasm/** -text

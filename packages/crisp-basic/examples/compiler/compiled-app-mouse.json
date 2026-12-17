@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "org.crispbasic.examples.mouse",
+  "name": "Compiled SDL mouse example",
+  "entry": "compiled-app-mouse.bas",
+  "profile": "bbc-aot-v1",
+  "target": "linux-x64",
+  "numericProfile": "binary64",
+  "encoding": "latin1",
+  "capabilities": ["bbc.vdu", "bbc.keyboard", "bbc.mouse", "clock"],
+  "resources": [],
+  "build": {"optimization": "2"}
+}

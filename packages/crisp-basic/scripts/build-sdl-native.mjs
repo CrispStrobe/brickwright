@@ -39,7 +39,7 @@ for (const file of lock.files) {
     const bytes = git(['show', `${lock.commit}:${file.path}`]);
     if (digest(bytes) !== file.sha256) throw new Error('SDL source digest mismatch: ' + file.path);
     const path = join(work, file.path); mkdirSync(dirname(path), {recursive: true});
-    writeFileSync(path, patchSDLSource(file.path, bytes.toString('utf8')));
+    writeFileSync(path, patchSDLSource(file.path, bytes.toString('utf8'), {platform: selectedTarget.platform}));
 }
 copyFileSync(join(root, 'sdl/source-loader.h'), join(work, 'include/source-loader.h'));
 const includes = ['-I', join(work, 'include'), '-I', join(prefix, 'include'), '-I', join(prefix, 'include/SDL2'), '-I', join(prefix, 'include', triplet)];

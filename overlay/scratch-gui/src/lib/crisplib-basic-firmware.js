@@ -128,9 +128,10 @@ const pico2Profiles = [...displaySensorServo, 'gpio-motor', 'gpio-peripherals', 
 }));
 
 const avrProfiles = [['uno', 'Uno R3'], ['nano', 'Classic Nano', 'Klassischer Nano']]
-    .flatMap(([board, name, nameDe]) => ['l293d', 'gpio-peripherals', ...displaySensorServo].map(scenario => ({
+    .flatMap(([board, name, nameDe]) => ['l293d', 'gpio-peripherals', ...displaySensorServo, 'max7219-chain'].map(scenario => ({
         id: `avr-${board}-${scenario}`, group: 'atmega328p',
-        ...profileLabels(name, scenario, nameDe),
+        ...(scenario === 'max7219-chain' ? {label: `${name} · Two MAX7219 matrices`,
+            labelDe: `${nameDe ?? name} · Zwei MAX7219-Matrizen`} : profileLabels(name, scenario, nameDe)),
         fixture: `crisplib-avr-${scenario}/${board}.json`, args: ['build', scenario], extension: 'hex'
     })));
 

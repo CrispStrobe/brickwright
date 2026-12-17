@@ -10,6 +10,7 @@ name: Toolchain-gated BASIC tests
 # Every download is pinned by version and sha256, verified before extraction.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - '.github/workflows/toolchain-gated-tests.yml'
       - 'test/avr-basic-source-debug.test.mjs'
@@ -53,6 +54,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   toolchain_gated:
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:

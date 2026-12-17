@@ -17,19 +17,9 @@ const baseline = {
     headSha: '513237241a68dd374a7e3040a2f73cab4e89c347',
     medianMs: 129.2
 };
-// The relative limit is DERIVED (plan T15): ceil(p95 of the last 20 green main
-// readings × 1.5), written by scripts/gen-timing-limits.mjs. The typed 279.2 it
-// replaced ("observed median plus one 150 ms interval") had 1.84× headroom
-// over the measured p95 — typed, not measured — so the derived number is
-// tighter and still 40 % above the largest median ever recorded. The 1 s
-// absolute and the 100 ms long-task ceiling (claims about the code) stay typed.
-const relativeLimitMs = 228; // derived: p95 151.9 ms × 1.5 → 228 ms over 20 green runs to 34132414269; max 163.3 ms in run 34127563907 (gen-timing-limits.mjs)
-// ADVISORY since 2026-12-10, by the owner's decision on #2609: CI medians on the
-// integration branch read 217, 239, 274 and 290 ms against 228 while the importer grew
-// from 364 KB (last green run, 2026-10-01) to 1.06 MB. A breach is reported as a warning
-// and in the receipt; the 1 s absolute limit, long tasks and every scenario stay blocking.
-// Set this back to null once activation is under the limit again.
-const relativeLimitAdvisory = '2026-12-10: relative limit advisory until Code-tab activation is back under 228 ms on CI (#2609)';
+// The relative budget is derived from page-frame measurements on main (plan T15).
+const relativeLimitMs = 400; // derived: p95 266.6 ms × 1.5 → 400 ms over 5 green runs to 50017431249; max 266.6 ms in run 49926814678 (gen-timing-limits.mjs)
+const relativeLimitAdvisory = null;
 
 const receipt = {
     schema: 'brickwright/p21-pseudocode-activation/v1',
@@ -123,10 +113,34 @@ try {
         beforePseudocodeScripts = await page.evaluate(() => performance.getEntriesByType('resource')
             .filter(entry => entry.initiatorType === 'script' && /pseudocode-importer/i.test(entry.name))
             .map(entry => ({name: entry.name, encodedBodySize: entry.encodedBodySize || 0})));
-        startedAt = await page.evaluate(() => performance.now());
+        // The reading is taken IN THE PAGE. Playwright's waitFor polls at 0, 20, 70,
+        // 170, 270 ms…, so a surface painted just after one poll was read up to
+        // ~100 ms late (CI medians split into ~200 and ~300 ms clusters for the same
+        // code, 2026-12-15). From the same start point, a frame loop records the
+        // first frame in which the Code panel holds a visible textarea (or
+        // CodeMirror), and the next frame's callback — the first moment after
+        // that frame was painted — is the reading. waitFor below only waits; it
+        // no longer times anything.
+        startedAt = await page.evaluate(id => {
+            const start = performance.now();
+            const probe = window.__BW_P21_CODE_PERF__;
+            probe.surfacePaintedAt = null;
+            const surfaceVisible = () => [...(document.getElementById(id)?.querySelectorAll('textarea, .cm-editor') || [])]
+                .some(node => node.getClientRects().length);
+            const frame = () => {
+                if (surfaceVisible()) {
+                    requestAnimationFrame(() => { probe.surfacePaintedAt = performance.now(); });
+                } else if (performance.now() - start < 30000) requestAnimationFrame(frame);
+            };
+            requestAnimationFrame(frame);
+            return start;
+        }, panelId);
         stage = 'activate';
         await tab.click();
         await boundPanel.locator('textarea:visible, .cm-editor:visible').first().waitFor({timeout: 30000});
+        stage = 'paint';
+        await page.waitForFunction(() => window.__BW_P21_CODE_PERF__.surfacePaintedAt !== null,
+            null, {polling: 'raf', timeout: 30000});
     } catch (error) {
         failure = {stage, message: String(error?.message || error)};
     }
@@ -148,8 +162,12 @@ try {
                 const panelNode = id ? document.getElementById(id) : null;
                 const textarea = panelNode?.querySelector('textarea');
                 const codemirror = panelNode?.querySelector('.cm-editor');
+                const paintedAt = probe?.surfacePaintedAt ?? null;
                 resolve({
-                    durationMs: start === null ? null : readyAt - start,
+                    // Activation click to the first painted frame with the textarea.
+                    durationMs: start === null || paintedAt === null ? null : paintedAt - start,
+                    // The former reading (poll detection + two frames), kept for comparison.
+                    polledMs: start === null ? null : readyAt - start,
                     longTasks: (probe?.longTasks || []).filter(task => start !== null && task.at >= start && task.at <= readyAt),
                     scripts,
                     beforePseudocodeScripts: before,

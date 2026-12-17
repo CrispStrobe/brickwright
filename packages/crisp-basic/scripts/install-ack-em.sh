@@ -6,6 +6,9 @@
 set -eu
 prefix=${1:?Usage: install-ack-em.sh ABSOLUTE_PREFIX}
 case "$prefix" in /*) ;; *) printf '%s\n' 'The installation prefix must be absolute.' >&2; exit 2 ;; esac
+jobs=${JOBS:-2}
+case "$jobs" in ''|*[!0-9]*) printf '%s\n' 'JOBS must be a positive integer.' >&2; exit 2 ;; esac
+test "$jobs" -gt 0 || { printf '%s\n' 'JOBS must be a positive integer.' >&2; exit 2; }
 revision=13eee468bcae3f8374efb3413ed8f4cd4b340a1b
 source_dir=${ACK_SOURCE_DIR:-$prefix/src/ack}
 mkdir -p "$prefix/tmp"
@@ -34,8 +37,11 @@ if current not in (original, configured):
     raise SystemExit('Refusing to replace user changes to the ACK Makefile')
 (root / 'Makefile').write_text(configured)
 PY
-make -C "$source_dir" -j "${JOBS:-2}" OBJ="$prefix/build" PREFIX="$prefix" +compiler +em-interpreter
-cp -R "$prefix/build/staging/." "$prefix/"
+# ACK's bubblewrap rules resolve OBJ inside their source directory.
+object_dir=$(mktemp -d "$source_dir/.ack-em.XXXXXXXX")
+trap 'rm -rf -- "$object_dir"' EXIT
+make -C "$source_dir" OBJ="${object_dir##*/}" PREFIX="$prefix" NINJA="${NINJA:-ninja} -j $jobs" +compiler +em-interpreter
+cp -R "$object_dir/staging/." "$prefix/"
 cat >"$prefix/toolchain-provenance.json" <<EOF
 {"repository":"CrispStrobe/ack","commit":"$revision","platforms":["em44","em22","linux386"],"interpreter":"lib/ack/em_int","sourceAdjustment":"Makefile PLATS selects em44, em22 and linux386"}
 EOF

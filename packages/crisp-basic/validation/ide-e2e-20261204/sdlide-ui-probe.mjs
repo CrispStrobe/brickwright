@@ -43,13 +43,18 @@ export function verifyRunMenuColours(bitmap, dark) {
         foreground: dark ? 0xb8b8b8 : 0x686868, background, minimumBackground: 500});
 }
 
-export function verifyFileMenuHoverColours(title, row, dark, {windows = false} = {}) {
+export function verifyFileMenuHoverColours(title, row, dark, {windows = false, linux = false} = {}) {
     const theme = dark ? 'dark' : 'light';
     const foreground = dark ? 0xffffff : 0x001f3f;
     // The pinned SDL software renderer uses a different XOR blend on Windows.
     const background = windows ? (dark ? 0x40bfbf : 0x78f1ff) : (dark ? 0x407f7f : 0x80ffff);
+    const toolbarBackground = dark ? 0x404040 : 0xf0f0f0;
     verifyMenuColours(title, {label: `${theme} hovered File title`, bounds: [4, 5, 39, 23],
-        foreground, background, minimumBackground: 300});
+        foreground: dark ? 0xffffff : 0x000000, background: toolbarBackground, minimumBackground: 300});
+    verifyMenuColours(title, {label: `${theme} File focus outline`, bounds: [0, 2, 41, 5],
+        foreground: dark ? 0x007fff : 0x0080ff, background: toolbarBackground, minimumBackground: 32});
+    if (linux) verifyMenuColours(title, {label: `${theme} disabled toolbar Save`, bounds: [64, 36, 89, 61],
+        foreground: dark ? 0x7f7f7f : 0xb0b0b0, background: toolbarBackground, minimumBackground: 200});
     verifyMenuColours(row, {label: `${theme} highlighted New row`, bounds: [34, 32, 90, 50],
         foreground, background, minimumBackground: 450});
 }
@@ -123,12 +128,14 @@ IF (probeFlags% AND &C)<>&8 THEN ERROR 254,"Expected a hidden SDL window"
 
 export const checkHiddenCocoa = checkHiddenSDL('cocoa');
 
-export const menuTimingInput = (readyFile, hiddenDriver, profile, windows = false) => `CASE probeStage% OF
+// Flush the first Linux listing before waiting for the host's readiness
+// marker. The renderer's VDU output goes through a buffered pipe.
+export const menuTimingInput = (readyFile, hiddenDriver, profile, platform = process.platform) => `CASE probeStage% OF
 WHEN 0:
 IF a%(0)=0 THEN
 IF probeSample%=0 THEN
-${windows ? `probeWarmup%+=1
-IF probeWarmup%<20 THEN ENDPROC` : `SYS "access","${readyFile}",0 TO probeFile%
+${platform === 'win32' ? `probeWarmup%+=1
+IF probeWarmup%<20 THEN ENDPROC` : `${platform === 'linux' ? 'SYS "fflush",0\n' : ''}SYS "access","${readyFile}",0 TO probeFile%
 IF probeFile% THEN ENDPROC`}
 ENDIF
 ${hiddenDriver ? checkHiddenSDL(hiddenDriver) : ''}PROCprobeEvent(&401,menuX%(probeSample% MOD ${sdlideMenus.length}),9,"")
@@ -179,22 +186,28 @@ OTHERWISE: MOUSE r%(0),r%(1),r%(2)
 ENDCASE
 rc%=3`;
 
-// The first Run goes through SDLIDE's usual asynchronous child command.
-// Keep its private interpreter non-executable until just before the retry.
+// The first Run goes through SDLIDE's normal asynchronous child command.
+// Linux uses an invalid executable that still passes an access check.
 export const recoverySetup = 'probeStage%=50:recoveryDue%=0';
-export const recoveryInput = `CASE probeStage% OF
+export const recoveryInput = (linux = false) => `CASE probeStage% OF
 WHEN 50:
 IF a%(0)=0 THEN
-SYS "chmod", @lib$+"../bbcsdl", &180 TO recoveryResult%
-IF recoveryResult% THEN ERROR 254,"Cannot disable the preview child interpreter"
+${linux ? `SYS "rename", @lib$+"../bbcsdl", @lib$+"../bbcsdl.recovery-original" TO recoveryResult%
+IF recoveryResult% THEN ERROR 254,"Cannot move the preview child interpreter"
+SYS "rename", @lib$+"../bbcsdl.recovery-invalid", @lib$+"../bbcsdl" TO recoveryResult%` :
+        'SYS "chmod", @lib$+"../bbcsdl", &180 TO recoveryResult%'}
+IF recoveryResult% THEN ERROR 254,"Cannot prepare a failing preview child interpreter"
 PROCprobeEvent(&401,251,9,""):probeStage%=51
 ENDIF
 ENDPROC
 WHEN 51:
-IF a%(0)=4 THEN PROCprobeEvent(&303,0,0,"r"):probeStage%=52:recoveryDue%=TIME+25
+IF a%(0)=4 THEN
+${linux ? 'PROCprobeRunMenu\n' : ''}PROCprobeEvent(&303,0,0,"r"):probeStage%=52
+ENDIF
 ENDPROC
 WHEN 52:
-IF TIME>=recoveryDue% THEN
+REM SDLIDE polls its message box with INKEY(5) after drawing the dialog.
+IF a%(0)=5 THEN
 OSCLI "SCREENSAVE first-run-alert.bmp"
 PROCprobeEvent(&300,13,0,""):probeStage%=53:recoveryDue%=TIME+20
 ENDIF
@@ -203,9 +216,14 @@ WHEN 53:
 IF a%(0)=0 AND TIME>=recoveryDue% THEN probeStage%=0
 ENDPROC
 ENDCASE`;
-export const recoveryRetry = `probeFile%=OPENIN("chained.bmp")
+export const recoveryRetry = (linux, savedBytes) => `probeFile%=OPENIN("chained.bmp")
 IF probeFile% CLOSE#probeFile%:ERROR 254,"First Run unexpectedly reached the child program"
-SYS "chmod", @lib$+"../bbcsdl", &1C0 TO recoveryResult%
+probeFile%=OPENIN("hello.bbc")
+IF probeFile%=0 THEN ENDPROC
+recoveryBytes%=EXT#probeFile%:CLOSE#probeFile%
+IF recoveryBytes%<>${savedBytes} THEN ENDPROC
+${linux ? 'SYS "rename", @lib$+"../bbcsdl.recovery-original", @lib$+"../bbcsdl" TO recoveryResult%' :
+        'SYS "chmod", @lib$+"../bbcsdl", &1C0 TO recoveryResult%'}
 IF recoveryResult% THEN ERROR 254,"Cannot restore the preview child interpreter"
 `;
 

@@ -23,6 +23,7 @@ on:
       - 'package.json'
       - 'apps/tauri/src-tauri/Cargo.lock'
       - 'apps/tauri/src-tauri/**/Cargo.toml'
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -32,6 +33,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref_type != 'tag' && (github.event_name == 'push' || github.event_name == 'pull_request') }}
 jobs:
   check:
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

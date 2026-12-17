@@ -9,6 +9,192 @@ and [VALIDATION.md](VALIDATION.md) for the exact scope of each gate.
 
 ## [Unreleased]
 
+- Prevent compiled WASM file creation from introducing a file and directory path conflict.
+- Report conflicting file and directory paths before loading a browser SDL workspace.
+- Skip loading the browser SDL renderer when Stop cancels startup before its
+  factory begins.
+- Dispose a cancelled browser SDL renderer once, including when a Run
+  provider requests disposal during cancellation.
+- Bound browser SDL cancellation subscriptions during startup and across
+  child launches and URL requests.
+- Wake the SDLIDE browser debugger when the editor posts a command.
+- Preserve commands posted while an SDLIDE debug child starts.
+- Wake paused browser debug children on commands, Escape, or shutdown.
+- Let Stop end a browser debug child while it waits for the foreground.
+- Let Stop interrupt a browser debug child waiting for an explicit refresh.
+- Let interpreted browser BASIC sleep until its `WAIT` deadline or an interruption.
+- Wake interpreted browser `GET` and timed `INKEY` on keyboard input.
+- Wake browser `SOUND` when playback frees a slot in a full sound queue.
+- Transfer live compiled WASM output from the worker without cloning the
+  message payload, preserving independent byte snapshots for callbacks and
+  final results.
+- Retry a browser VDU write immediately when the renderer has already
+  freed buffer space by the time the writer tries to wait.
+- Generate smaller C functions for large WASM error-handling frames. Statement
+  groups and branch conditions run in separate helpers. BASIC jump targets
+  and error checkpoints stay in their original frame, reducing the work LLVM
+  needs to generate WebAssembly exception handling.
+  The compiler CLI accepts `--wasm-memory` to set the fixed memory size
+  for applications with larger arrays.
+- Build the locked SDLIDE for WASM with `--readable-menus` to improve
+  contrast and reduce renderer requests when drawing menus. The browser
+  variant requires a revision-27 SDL web pack.
+- Reuse browser SDLIDE menu widths when reopening the six top-level menus
+  with the bundled GUI font. When a recent-file label changes, measure it
+  again on the next open.
+- Save and restore browser SDLIDE menu backgrounds with SDL textures.
+  Menus whose rectangles cannot be captured use the bitmap commands.
+- Reduce browser `WIDTH` latency by measuring on the SDL GUI thread when
+  the event queue is empty and the input has no VDU controls.
+- Skip redundant browser SDL caret queries when earlier display work has
+  finished. Width requests use their own ordered measurement.
+- Sample `MOUSE` directly on the browser SDL GUI thread when the display
+  and SDL event queues are idle.
+- Apply browser SDL font changes and refresh settings directly on the GUI
+  thread when earlier display work has finished.
+- Let browser SDL nonblocking `INKEY` polls return while the GUI
+  finishes applying earlier drawing.
+- Read the browser SDLIDE viewport height once per toolbar redraw.
+- Return browser SDL initialization failures to the application without a
+  modal dialog, preserving the original error through renderer cleanup.
+- Yield to the browser as soon as the SDL event queue is empty after
+  drawing.
+- Wake the compiled browser SDL worker when VDU bytes, a renderer request,
+  or shutdown arrives.
+- Wake the browser SDL worker when an explicit `*REFRESH` frame completes.
+- Read `POS` and `VPOS` directly on the browser SDL GUI thread when
+  the display and event queues are idle.
+- Use the same idle path for browser SDL `POINT`, `TINT`, and screen
+  `GET(x,y)` reads.
+- Wake the browser SDL worker as soon as the renderer makes room in a
+  full SDL event queue.
+- Notify browser writers when the SDL worker frees space in the VDU
+  byte buffer.
+- Keep staged VDU bytes across partial writes and retries when the
+  browser renderer fills its byte buffer.
+- Use shared-memory notifications for browser SDL stream readiness,
+  completion and capture overflow.
+- Let idle browser SDL workers sleep until work, Escape or shutdown,
+  and publish completion once while retaining the canvas.
+- Wake compiled browser SDL keyboard waits when a key arrives, while
+  preserving the timeout for timed `INKEY`.
+- Use the renderer wake signal for positive compiled browser `WAIT`
+  and preserve its deadline and Escape handling.
+- Let browser graphics requests sleep until the renderer replies or
+  lifecycle shutdown wakes the request.
+- Let explicit browser `REFRESH` sleep until presentation,
+  a refresh-mode change or shutdown wakes the renderer worker.
+- Let a browser SDL producer sleep while the event queue is full.
+  Dequeuing an event or shutting down wakes it.
+- Let synchronous browser SDL commands wait for their acknowledgement
+  or a shutdown signal without a periodic retry.
+- Resume browser SDL work on a foreground event and wake background
+  workers on shutdown.
+- Wake parked browser VDU writers on available buffer space or
+  lifecycle shutdown.
+- Add opt-in pause, step, continue and stop controls to the browser SDL
+  interpreter. The SDLIDE browser host connects these controls to the
+  editor, including Step Over and Run to Cursor.
+- Inspect paused browser SDLIDE variables through a read-only snapshot of
+  the interpreter's scalar values and the names of its arrays and structures.
+- Run SDLIDE's Profile Program in the browser and report elapsed time and
+  statement counts by BASIC line.
+- Pass SDLIDE's Run to Cursor target before the browser interpreter starts
+  the program, removing the fixed startup wait for that launch path.
+
+- Edit INPUT and INPUT LINE in [compiled Linux SDL apps](docs/compiled-app-sdl.md#line-input).
+  The bounded editor handles navigation, insertion/deletion and a 255-byte
+  line while the SDL event loop remains responsive. A separate optional
+  byte-input table preserves host/control ABI 1 and catchable Escape. The
+  [form example](examples/compiler/compiled-app-line-input.bas) draws from
+  entered text and numeric values; history/clipboard and device qualification
+  remain separate work.
+
+- Draw with the mouse in [compiled Linux SDL apps](docs/compiled-app-sdl.md).
+  The development host supports MOUSE reads, pointer movement and system
+  cursors. The [paint example](examples/compiler/compiled-app-mouse.bas)
+  shows how to combine them with keyboard polling and WAIT.
+
+- Wait for complete palette presentation in browser qualification. Sample both
+  rectangles and the final text cell from one frame, then retain exact full-frame
+  equality with the SDL reference; partial or permanently wrong frames still fail.
+
+- Emit [callable compiled programs with a direct C host](docs/compiled-app-host.md).
+  The versioned provider receives bytes, input, time and graphics requests;
+  END, QUIT and unhandled errors return to its caller. One run per process
+  is supported; standalone SDL packages and reusable app instances remain open.
+- Handle optional pointer-lock rejection from the pinned browser fullscreen
+  caller, preserving the original Promise result and restoring the canvas
+  method on disposal. Keep WebKit page-error and parity checks in place.
+- Stage the x64 and ARM64 Linux desktop SDKs, their install receipts and a
+  standalone verifier alongside the WASM and compiled IDE release downloads.
+- Speed up compiled Linux IDE startup on X11. Keep SDLIDE menu labels and
+  disabled toolbar icons visible in software rendering, and let users retry
+  Run after a child fails to launch. [IDE validation](docs/ide-build-status.md)
+- Compile [named CrispLib Circuit calls](COMPILER.md#crisplib-circuit-firmware)
+  with the portable-integer C89 profile. Circuit providers stay opt-in.
+- Match the SDL web interpreter's missing `SYS` symbols on both WASM
+  compiler targets. Support TouchIDE's display origin, pan, zoom and audio
+  device lifecycle in the SDL web renderer. Add window flags, browser
+  fullscreen and selected VDU fields. Support TouchIDE's directory sort
+  through the locked sortlib and evaluate its virtual directory names
+  through `EVAL`. Add the WASM `PAGE` and `HIMEM` profile, static-word
+  indirection and the `@dir$` descriptor. Browser `CHAIN` can hand the same
+  SDL display to a tokenized BASIC program.
+  Support SDLIDE's browser window title, performance counter and render-scale
+  quality hint. The WASM compiler also supports the IDE tokeniser's
+  guarded read of the string accumulator after `EVAL`, aligned SDL
+  palette reads and writes, and selected VDU status bytes. The timer
+  routine can save and restore the guarded accumulator with `LOCAL $$Accs%%`.
+  Match the pinned browser backend’s mouse-capture and clipboard status
+  calls. Support equality and inequality with `@hwnd%` through SDL web.
+  Support both editors’ string-array descriptor moves and clears.
+  WASM targets can compile tokenized `.bbc` files and preserve definition
+  records as read-only data for TouchIDE's binary save routine. Support its
+  private clipboard and support bounded writes through BASIC string byte
+  views for renumbering. SDLIDE's
+  direct window flag query uses the SDL web mailbox. Its desktop print
+  request reports BASIC error 255 in the browser. Support SDLIDE's Undo
+  records and popup array initializers. Unchanged TouchIDE emits C for both
+  WASM targets with browser file I/O enabled. SDLIDE reaches its native
+  child-program launcher.
+- Support the two indirect SDL heap calls and packed `DIM(struct{})`
+  sizes used by SDLIDE Compare on both WASM targets. Rebind numeric
+  structures to checked BASIC or SDL memory and traverse the resulting
+  edit list.
+- Support SDLIDE's synthetic keyboard input on both WASM targets
+  through the revision 18 SDL web mailbox.
+- Support SDLIDE's scoped character width and height through the
+  revision 19 SDL web mailbox.
+- Save and restore SDLIDE's VDU state and pinned fonts through the
+  revision 20 SDL web mailbox.
+- Copy SDLIDE's 16 palette entries and clipping rectangle and detach VDU
+  resources through the revision 21 SDL web mailbox.
+- Allocate SDLIDE's packed dialog records on both WASM targets, share
+  numeric and string fields across record views, and dispatch stored
+  dialog callbacks through checked routine handles.
+- Read the graphics origin through the revision 22 SDL web mailbox and
+  share live list-box arrays through checked WASM bindings.
+- Prepare SDLIDE's script rendering on both WASM targets with SDL blend
+  composition, UTF-8 font sizing and checked VDU cursor references.
+- Draw SDLIDE's TrueType text through renderer-owned surfaces and
+  textures in the revision 24 mailbox. Unchanged SDLIDE emits C for both
+  browser targets.
+- Stop subprocesses of cancelled or timed-out WASM and AVR builds on
+  POSIX hosts.
+- List the managed WASM workspace with `*DIR` and spool output to managed
+  files. Compiled TouchIDE displays its file list and runs a program in
+  Chromium. Browser `CHAIN` publishes managed file changes before loading
+  the target program.
+- Lower SDLIDE’s quoted BASIC launcher and Help links to browser host
+  requests. Both compiled WASM launcher fixtures run a tokenized program
+  in a separate SDL session and keep the original session interactive.
+- Support SDLIDE’s toolbar VDU colour and cursor state in the browser.
+  Save and clear each localized field in one renderer request, and wake
+  the browser on shared-memory request completion where supported.
+- Exercise mixed byte and record writes across the native interpreter and
+  compiled C, with exact comparisons after exchanging and updating files.
+
 ## [0.1.0-dev.11] - 2026-12-12
 
 - Exercise save, reopen, edit, Run and exit in both compiled Linux IDEs after

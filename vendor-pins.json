@@ -1,7 +1,7 @@
 {
-  "bw-circuit-ui": "ac8a1d98774287d2abf284420059e7f02f4a38cf",
-  "bw-board": "af38f0f266724f9b13e557e9f12afa7bafdeb387",
-  "sb3-creator": "204cfc87e4f160f7c22103ee7c1c1665297bbf39",
+  "bw-circuit-ui": "a8e641fc47ad116c0c946f61ec973c6f3ba03379",
+  "bw-board": "32e0b1a22b3138814953cd288c9f40116386e572",
+  "sb3-creator": "03acb7ea3bdedc844c02b732d3c814f85875abdb",
   "stc-compiler-flasher": "30f43384a9f226de3c3cb753e119dd93ca2e81ff",
   "devices": "624cd047851e4434df5d99432dc4f1fe4035d505",
   "stc12": "65257390341f6af333ae45af6a1fcb44ffdbd041",
@@ -14,5 +14,5 @@
   "legoboostunified": "61cce197384885e33e0905780868b484057a49d4",
   "legonxt": "cc7b802cd4c149d401ef0d289baa975aed6ea443",
   "legopoweredup": "61cce197384885e33e0905780868b484057a49d4",
-  "crispbasic": "a0bc96da41df4d617cfd82eeaec6bb41b1680a47"
+  "crispbasic": "73240a9488f759f2489c3e99c6f2b21321e36940"
 }

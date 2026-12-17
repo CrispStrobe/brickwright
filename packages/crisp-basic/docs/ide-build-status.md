@@ -12,7 +12,7 @@ the editors as native code against the pinned BBCSDL SDL host.
 | Compiled SDLIDE and TouchIDE on Linux ARM64 | The relocated archive and both launchers passed headless checks. Both editors saved, reopened, edited again, ran and exited. TouchIDE also created a new file. [Linux ARM64 results](https://github.com/CrispStrobe/crispbasic/actions/runs/48937098662) |
 | Compiled SDLIDE and TouchIDE on macOS arm64 | Both editors build as ad-hoc signed Finder previews with the opt-in reference fonts. Local headless checks cover edit, save and Run in both editors, SDLIDE breakpoints and stepping, readable menus in light and dark mode, the PRINT tooltip and TouchIDE file operations. [Build and verification](../validation/ide-e2e-20261204/README.md#finder-previews-on-macos) |
 | Compiled SDLIDE and TouchIDE on Windows x64 and ARM64 | Relocated portable executables pass SDLIDE chooser, save, Run, light and dark menu rendering, PRINT tooltip, breakpoint and stepping checks, plus TouchIDE tap-to-Run and new-file creation. The same runs exercise standalone compiled graphics, timer progress and Escape during renderer reply publication. The six SDLIDE menu medians with the hidden native Windows SDL driver ranged from 9–14 ms on x64 and 8–10 ms on ARM64. [x64 CI](https://github.com/CrispStrobe/crispbasic/actions/runs/47857077336) · [ARM64 CI](https://github.com/CrispStrobe/crispbasic/actions/runs/47857084595) |
-| Web | The SDL web host has its own runtime and packaging tests. Full compiled SDLIDE and TouchIDE execution in a browser is still open. |
+| Web | Both WASM targets build both editors. Headless Chromium replay verified editing, saving, reopening, and running in TouchIDE. SDLIDE passed a headless edit, save, reopen, Backspace and F9 replay with exact saved tokenized bytes. [Build flags and remaining browser checks](ide-compiler-roadmap.md#full-browser-builds) |
 
 Versioned releases build and check packages for macOS, Linux and Windows on
 x64 and ARM64. macOS previews are ad-hoc signed and target macOS 15.
@@ -46,6 +46,441 @@ Each SDLIDE menu sample made ten renderer memory reads (operation 51,
 21–23 ms combined), eight SYS requests (operation 22, 16–17 ms combined),
 and one event poll (operation 24, under 2 ms). Profile the memory and SYS
 calls against the interpreter when repeating the menu check on a desktop.
+
+### Linux ARM64 mailbox comparison
+
+The [ARM64 comparison](https://github.com/CrispStrobe/crispbasic/actions/runs/48952177858)
+used the verified dev.11 archive and changed only the candidate's renderer
+provider. Each Run menu made ten memory reads across eight distinct ranges.
+One range was read three times. The candidate kept those reads in order,
+using the Linux file notification to wake as soon as the renderer published
+its reply. Sequence validation and the polling fallback still guard delivery.
+
+| SDLIDE headless probe | Dev.11 provider | Candidate provider |
+| --- | ---: | ---: |
+| Input ready, two runs | 930 ms, 977 ms | 695 ms, 694 ms |
+| Run menu, two runs | 92 ms, 72 ms | 47 ms, 55 ms |
+| Ten renderer memory reads | 19 ms, 18 ms | 12 ms, 15 ms |
+| Eight SYS requests | 19 ms, 17 ms | 9 ms, 10 ms |
+
+Both providers saved the same 233-byte file and produced the pinned child
+bitmap. The candidate reopened it under Xvfb, saved the 246-byte second
+edit, ran it and exited. The seven native renderer and event checks passed.
+The interpreter-backed edition completed the X11 menu and Run probe with
+a 24 ms warm menu median.
+
+The [fresh-window X11 comparison](https://github.com/CrispStrobe/crispbasic/actions/runs/48961153357)
+measured the first Run-menu opening in each editor instance on the same
+Ubuntu ARM64 runner with Xvfb.
+
+| SDLIDE route | Visible Run-menu opening |
+| --- | ---: |
+| Dev.11 compiled launcher | 126 ms |
+| Compiled launcher with reply notifications | 91 ms, 105 ms |
+| Pinned interpreter | 25 ms, 28 ms |
+
+All three captured compiled menus had identical pixels in the menu region.
+One dev.11 launch, one candidate launch and both interpreter launches
+produced the pinned child bitmap and exited cleanly. The second candidate
+opened its menu but timed out waiting for the child bitmap after the injected
+Run shortcut. An X11 window lookup error stopped the second dev.11 sample
+before timing. The samples establish visible menu equivalence for these
+fixtures. Repeatable desktop Run and physical-display timing remain open.
+
+### Linux x64 Run input and request trace
+
+The [diagnostic launcher and probe](https://github.com/CrispStrobe/crispbasic/tree/f96221da/validation/ide-e2e-20261204)
+ran sequentially in Xvfb on Ubuntu 24.04 x86-64 on a VPS. Both packages used
+the public dev.11 editor and runtime, with the current renderer provider in
+the candidate package. The launcher recorded renderer calls and responses
+while the probe sent X11 input and checked the child's files.
+
+| Provider | Click **Run Program** | Run-menu mnemonic **R** |
+| --- | ---: | ---: |
+| Dev.11 | 2 of 3, including one retry | 2 of 2 |
+| Current | 2 of 2 | 2 of 2 |
+
+Each successful run recorded the mouse-down event or `INKEY(4)` returning
+114, a successful `*RUN` reply, the child's startup marker and the pinned
+child bitmap. All eight successful samples captured identical menu pixels.
+The failed dev.11 attempt received no mouse-down event for the initial
+menu-opening click and never reached Run.
+
+Candidate menu samples took 201–515 ms on this VPS. Ten or eleven renderer
+memory reads totalled 34–133 ms and eight SYS requests totalled 45–86 ms.
+One memory range was read three times in each sample. SYS included three
+text-width calls taking 26–34 ms combined, two allocations and two frees.
+The data supports profiling repeated font-height reads and text measurement
+with their existing renderer ordering preserved.
+
+One candidate mnemonic sample delivered the key promptly and spent 2.15 s
+between acceptance and issuing `*RUN`. During that interval the editor made
+59 renderer memory reads, 60 writes and 46 VDU batches. The child startup
+marker appeared 429 ms after the successful `*RUN` reply. Profile the work
+before launch alongside the menu drawing when measuring Run latency.
+
+### Linux x64 in-process IDE preview
+
+The local in-process build can load the compiled editors in the pinned
+Linux SDL runtime. The compiled worker uses the same dispatcher as the
+macOS and Windows previews. The published Linux archive uses the
+separate-process launcher.
+
+On the VPS, with the same generated SDLIDE C and the same staged SDL
+runtime, the two dummy-display edit-and-run probes measured 30 and 41 ms
+from synthetic input to the first menu poll on the in-process route.
+The separate-process route measured 334 and 470 ms. The two build scripts
+use their usual optimization flags. Both routes saved the same 233-byte
+edit and reproduced the reference child bitmap. In-process TouchIDE also
+saved that edit, reproduced the child bitmap through CHAIN and created
+the expected starter file in a separate trial.
+
+With the uninstrumented dispatcher under Xvfb, the visible Run menu
+appeared in 49 ms for the mouse trial and 73 ms for the keyboard trial.
+Both matched the pinned menu pixels and child bitmap, and SDLIDE exited
+cleanly. The first X11 attempt timed out at menu detection. The repeat
+waited longer for the editor and watched the menu area below the toolbar.
+
+The opt-in Linux archive was extracted and exercised again from a path
+with spaces. Both packaged editors saved the same 233-byte edit and ran
+the fixture. A fresh SDLIDE launch reopened the exact save and produced
+the same child bitmap. The launcher stopped its runtime and removed the
+private session directory when it received SIGTERM.
+
+Both Linux SDLIDE launchers accept one document path. In Xvfb, the
+in-process and separate-renderer packages opened tokenized `.bbc` and
+text `.bas` fixtures using relative paths with spaces. Run wrote the
+marker and reference bitmap beside the selected program and preserved
+the original document bytes. The final Run-menu trials matched the
+pinned menu pixels and exited cleanly.
+
+On Linux, plain **Run Program** in the in-process preview now starts the
+child interpreter directly and reports an error if the OS cannot execute
+it. The previous package silently accepted an executable file with an
+invalid format. In the relocated-package recovery probe, SDLIDE showed
+the error, saved a 233-byte edit after the alert was dismissed, and ran
+the edited fixture after the original interpreter was restored. The
+child bitmap matched the reference. An X11 trial also ran a text BASIC
+document passed to the launcher from a path with spaces and verified
+that SDLIDE reaped the child while the editor stayed open.
+
+The headless recovery probe now waits for the error dialog's input loop
+before dismissing it. It checks the saved file's size before restoring
+the interpreter and compares the full edit and child bitmap after Run.
+The updated probe passed twice on Linux x64 and once on the retained
+macOS arm64 app using SDL's dummy display.
+
+Two debugger trials on the relocated Linux x64 package reached a
+breakpoint, stepped into and over code, stopped, then ran again and
+matched the reference child bitmap. The SDLIDE UI probe also verified
+the PRINT tooltip, readable File and Run menus in both themes, the File
+focus outline and the dimmed Save icon. TouchIDE completed rename, copy,
+paste, delete and new folder operations. These probes used SDL's dummy
+video driver. An X11 trial then set the breakpoint through the Run menu,
+stepped into and over code by keyboard, verified that Stop ended the
+debugged process, and reran the fixture. The menu action replaced an
+initial synthetic Ctrl+B chord that did not reliably set the breakpoint.
+The dummy-display debugger replay now uses the same Run-menu action.
+Its result includes the position of the breakpoint record in the child
+program when that file was observed. A position of zero means SDLIDE
+generated the child program without a breakpoint.
+
+### Linux ARM64 in-process IDE preview
+
+The [native ARM64 runner replay](https://github.com/CrispStrobe/crispbasic/actions/runs/49082952565)
+built both compiled editors from `4d229ebf` on Ubuntu 24.04 ARM64. It
+verified the archive, extracted it under a path with spaces and ran the
+packaged editors with SDL's dummy driver. The downloaded archive matched
+SHA-256 `89bfc9949819160188170bf7aaec67b1be5c10f225dd0ed297150b28451daccc`.
+
+SDLIDE displayed the expected missing-interpreter alert, saved the
+233-byte edit and ran it after the interpreter was restored. The debugger
+hit a breakpoint, stepped into and over, stopped the child and ran it
+again. TouchIDE saved the same edit and returned status 7 after CHAIN.
+All three runs matched the reference child bitmap. The Run-menu screenshot
+showed readable active and disabled commands. One headless Run-menu
+measurement was 4.6 ms. Physical desktop input and display timing remain
+open.
+
+The VPS cross-built the SDL runtime and both editor shared libraries
+from `8367cc0e` for AArch64, then packaged them with ARM64 Node 22 under
+QEMU user-mode emulation. The archive passed checksum verification and
+both launchers ran from an extracted path with spaces using SDL's dummy
+display.
+Both editors saved the same 233-byte edit and matched the reference
+child bitmap. SDLIDE completed Run and exited with status 0. TouchIDE
+completed CHAIN and returned the fixture's exit status 7.
+
+SDLIDE's light and dark File and Run menus passed the colour checks.
+The File menu focus outline, dimmed Save icon and PRINT tooltip also
+passed. TouchIDE completed rename, copy, paste, delete and new folder
+operations.
+
+The original ARM64 debugger reached a breakpoint and stalled on Step Into.
+Applying the existing ARM64 desktop debugger callback fixes to the Linux
+preview made Step Into, Step Over, Stop and Run pass in one emulated
+trial. A later replay missed the breakpoint under VPS load. The preview
+receipt records the packaged module's digest. Linux verification now
+cleans up detached renderer processes on timeout.
+
+The Run-menu replay completed twice in the relocated ARM64 package
+under QEMU. Both runs found the breakpoint record in the child program,
+stepped into and over code, stopped, then reran the fixture and matched
+the reference bitmap. The opt-in Linux ARM64 workflow now includes this
+probe in the same job as save and Run recovery.
+
+QEMU user-mode emulation returned success from `posix_spawn` for an
+invalid interpreter and exited the child with status 127. This prevented
+SDLIDE from seeing the launch error. The same invalid executable
+returned `ENOEXEC` from `posix_spawn` inside a headless ARM64 system VM
+booting Ubuntu's Linux 6.8 kernel.
+
+The packaged bridge also returned `ENOEXEC` in the VM. After a test
+interpreter was restored, the bridge launched it with the original
+document path, including spaces, and the child exited successfully.
+SDLIDE displayed the expected error dialog during the relocated-package
+replay. With the updated modal-input check, the VM captured the dialog
+frame before timing out. The document still contained its original
+218 bytes at that timeout.
+
+A subsequent system VM replay recorded the error dialog and its
+dismissal, saved the 233-byte edit, restored the interpreter, and ran
+the fixture. The saved program and child bitmap matched the reference
+hashes. The raw VDU stream and captured dialog both showed the expected
+launch error. The repeat run checked the diagnostic as printable text,
+matched both hashes again, and recorded a clean SDLIDE launcher exit.
+
+### Reopening compiled SDLIDE menus
+
+The compiled preview reuses the printable ASCII widths for its bundled
+default menu font while the current cell height matches. The first menu
+still measures the font. A custom face uses the live measurements on
+every opening.
+
+Headless X11 tests on Linux x64 opened the Run menu twice per editor.
+Before saving the pixels behind the menu, the second open made three
+renderer requests with the bundled-font cache, down from 16. Each first
+opening and both openings with a custom font still measured the table.
+The visible second opening took 217–241 ms with the cache and 370–442 ms
+in the two baseline trials. All five completed trials matched the
+menu pixels on both openings and the child bitmap after Run. An initial
+baseline trial delivered Escape but timed out comparing the whole
+closed-menu crop. Waiting for the restored menu area passed on retry.
+
+### Compiled SDLIDE status-bar measurement
+
+The compiled preview now measures the four ASCII status fields with one
+graphics font table per redraw. The renderer uses the same glyph advances
+as VDU printing. The existing measurement routine is the fallback when
+that table is unavailable.
+
+The [X11 probe](https://github.com/CrispStrobe/crispbasic/blob/5b6469f3/validation/ide-e2e-20261204/verify-linux-menu.py)
+waited for the visible Run-menu hint before sending the mnemonic, forcing
+both builds to restore the neutral status bar. In that paired Linux x64 VPS
+test, from accepted input to the start of `*RUN`:
+
+| Measurement | Release editor | Rebuilt editor |
+| --- | ---: | ---: |
+| Elapsed time | 709 ms | 273 ms |
+| Renderer requests | 186 | 68 |
+| Renderer memory writes | 56 | 1 |
+| Caret queries | 24 | 0 |
+
+Eight successful keyboard and click trials across the two builds matched
+the menu pixels, the status-bar pixels before and after Run, and the pinned
+child bitmap. Two initial click trials captured a toolbar change before
+the menu appeared. Both passed on retry when the probe waited for the
+complete expected menu. The comparison used Xvfb on the VPS.
+
+The compiled editor also reuses the active menu's font measurements when
+restoring the neutral status bar. Each redraw reads the glyph height once.
+Two warning-free Linux x64 builds, using the same pipe launcher and renderer,
+were compared under Xvfb. The interval ends at the first `*DISPLAY` request
+that restores the area behind the menu.
+
+| From accepted Run input to menu restoration | Before | With reuse |
+| --- | ---: | ---: |
+| Keyboard requests | 48 | 18 |
+| Keyboard elapsed time | 467 ms | 203 ms |
+| Mouse requests | 57 | 27 |
+| Mouse elapsed time | 947 ms | 370 ms |
+
+Both routes dropped 14 renderer memory reads and six SYS requests in that
+interval. Each route ran once per build. All four runs matched the menu,
+status-bar and child bitmap images, and exited cleanly. The time from input to
+child dispatch varied with the work after menu restoration.
+
+### Compiled SDLIDE toolbar hover
+
+The toolbar now reads the window height once per redraw and uses that
+height for the background, buttons and focus outline. The top-level menus
+keep their original label pixels inside the outline. The previous fill
+covered the active label in the compiled Linux preview.
+
+Headless X11 captures confirmed that the Run label stayed visible on hover
+in light mode at 960 × 600 and after resizing to 1024 × 648, and in dark
+mode at 960 × 600. In both light-mode comparisons the full interval from
+pointer movement to the visible outline contained 14 window-height reads
+before the change and three afterward, including the surrounding input and
+hit-testing work. Each candidate trial ran the fixture once and matched
+its reference bitmap.
+
+### Disabled toolbar icons on Linux
+
+The Linux software renderer now applies logical GCOL operations to the
+pixels already in a filled rectangle. SDLIDE uses those operations to dim
+disabled toolbar icons. With the released runtime, Save, Cut and Paste
+appeared as solid rectangles in both themes. Headless X11 captures from the
+same compiled editor showed the three dimmed glyphs with the rebuilt
+runtime. All four runs launched the fixture and matched its reference
+bitmap. The native VDU regression also confirmed clipped OR and AND
+rectangle fills against known pixel values.
+
+### Compiled SDLIDE on X11
+
+The Linux x64 package rendered all six menus in both themes at
+960 × 600 under Xvfb. Completed baseline runs had per-menu medians of
+44–137 ms from mouse-down to the observed menu frame. A short synthetic
+press sometimes needed a retry. The saved menu captures were readable in
+both themes, including inactive commands and toolbar glyphs.
+
+The portable in-process preview now defaults to the native X11
+framebuffer when using SDL's software renderer. An explicit
+`SDL_FRAMEBUFFER_ACCELERATION` setting takes precedence. The launcher
+also passes the setting to the child interpreter. [SDL2 framebuffer hint](https://wiki.libsdl.org/SDL2/SDL_HINT_FRAMEBUFFER_ACCELERATION)
+
+In an alternating Xvfb run with the same packaged interpreter and fixture,
+renderer creation took 147 ms and 442 ms with SDL's default framebuffer
+selection and 0.27 ms in both trials with the native framebuffer.
+All four trials matched the reference child bitmap and returned the
+fixture's exit status 7. These timings cover renderer creation on the
+VPS.
+
+With the original and updated launchers alternated in one Xvfb session,
+Run reached the child's startup marker in 338–512 ms with the original
+launcher and 148–162 ms with the updated launcher. All four editors
+exited cleanly and matched the reference child bitmap. A full X11
+menu replay with the updated launcher matched all 12 menu crops from
+the original launcher's light and dark captures. The explicit override
+and the dummy-display Run recovery also passed.
+
+The recovered X11 probe from `work/linux-ide-latency-20261212` ran seven
+fresh Xvfb windows on the VPS. Each run matched the child bitmap and
+exited cleanly. The in-process click and keyboard trials also matched
+the Run menu crop byte for byte. The hint capture showed the expected
+Run help text.
+
+| SDLIDE path | Input | Menu visible | Action to child marker |
+|---|---|---:|---:|
+| In-process preview | Click, two samples | 52–53 ms | 243–252 ms |
+| In-process preview | Menu mnemonic | 62 ms | 188 ms |
+| Pinned SDLIDE source | Click | 65 ms | 424 ms |
+| Separate renderer with request tracing | Click, two samples | 418–535 ms | 1,134–1,144 ms |
+| Separate renderer | Menu mnemonic | 417 ms | 830 ms |
+
+The separate-renderer traces recorded 22–23 memory reads in the menu
+interval, including 11–12 reads at one range. Both traces recorded a
+successful `*RUN` request. The in-process, interpreted and separate-renderer trials
+used their respective retained packages. [X11 probe instructions](../validation/ide-e2e-20261204/README.md)
+
+The Linux dummy-display menu probe now flushes the first listing for
+the readiness check and supplies the synthetic pointer position.
+It completed all 30 menu samples and exited cleanly.
+
+### Compiled TouchIDE on X11
+
+The same Linux x64 package was extracted under a path with spaces and
+run under Xvfb. Switching between the original and updated launchers
+kept the compiled editor and runtime fixed. Two taps on the fixture with
+each launcher preserved the source file, ran it through CHAIN in the
+same interpreter, matched the reference bitmap, and returned status 7.
+The updated launcher used SDL's native X11 framebuffer. TouchIDE's
+right-click file menu also ran the fixture through **Open**.
+
+The fixture marker appeared 471–478 ms after releasing the tap with
+the updated launcher and 494–517 ms with the original launcher. The
+file-list startup measurements overlapped. TouchIDE draws a selection
+highlight and waits 25 centiseconds before leaving its file menu. These
+trials qualify the X11 renderer change for TouchIDE's file workflows.
+With SDL's dummy driver, the updated package saved and reopened the
+exact 233-byte edit, ran it by tapping the file entry, and passed the
+rename, copy, paste, delete and new-folder checks.
+
+### Compiled IDEs on Wayland
+
+The relocated Linux x64 package ran under headless Weston 13 on the VPS
+with Pixman for the compositor and Mesa llvmpipe for the clients. The
+SDLIDE UI probe used a 960 × 600 output. It checked the File and Run
+menus in both themes, the focus outline, the disabled Save icon and the
+PRINT tooltip.
+
+At 640 × 500, both editors saved the exact 233-byte edit and matched the
+reference child bitmap. SDLIDE exited with status 0 after Run, and
+TouchIDE returned the fixture's status 7 after CHAIN. A startup trace
+confirmed that SDLIDE, its Run child and TouchIDE all used the native
+Wayland driver with `SDL_FRAMEBUFFER_ACCELERATION` unset. Input was
+injected through SDL during these headless checks.
+
+The Wayland recovery probe chose Run from the SDLIDE menu, checked the
+missing-interpreter alert, saved the edit, restored the interpreter and
+retried with F9. The recovered Run matched the reference child bitmap.
+TouchIDE also passed rename, copy, delete, paste and new folder checks
+under Wayland. A fresh Weston instance reopened the saved TouchIDE
+program byte for byte and reproduced its CHAIN output and exit status.
+
+On Ubuntu 24.04 x64, a separate replay used Weston 13's X11 backend
+inside a private Xvfb display. XTEST sent mouse and keyboard events to
+Weston, which delivered them to the unmodified packaged apps as Wayland
+input. The apps ran with `SDL_VIDEODRIVER=wayland` and no `DISPLAY`.
+The archive SHA-256 was
+`98b6fbebb9ef4996022e28a470e1b039bf6470fb8b4fbd6d109e01bd470f73d6`.
+
+SDLIDE ran the fixture by clicking **Run Program**, then again with F9.
+Both child processes exited and were reaped before the editor exited
+through **File → Exit**. TouchIDE opened the fixture by clicking
+`hello.bbc` and returned status 7 after CHAIN. All three 640 × 500
+program captures matched the reference bitmap. The Run and File menus
+were readable in screenshots of the compositor output. In a separate
+960 × 600 SDLIDE trial the compositor sized the child to that output,
+so its capture had different dimensions.
+
+### Compiled SDLIDE Run dispatch
+
+When the Run command is queued, the compiled editor defers its periodic
+input update and listing repaint until the main loop dispatches the command.
+The repaint remains pending. In headless Linux x64 trials, the following
+counts cover the interval from menu restoration to
+`*RUN`.
+
+| Input | Previous renderer requests | With dispatch priority |
+| --- | ---: | ---: |
+| Mouse | 70, 109, 13 | 12, 31, 18 |
+| Keyboard | 15, 11 | 11, 13 |
+
+Two of the previous mouse runs issued refresh requests and checked the
+clipboard before dispatch. All three new mouse runs dispatched without
+either. Mouse dispatch after menu restoration took 428, 895 and 66 ms
+before the change and 63, 304 and 115 ms with it. Keyboard timings varied.
+Each trial issued exactly one successful `*RUN` and matched the pinned
+menu and child bitmap. One status-bar capture overlapped the child window.
+Both builds matched the neutral status bar when the probe waited for that
+window to close.
+
+### Compiled preview path requests
+
+The desktop preview launcher now passes through the renderer's support for
+60-byte host text replies. This applies to the launcher's preferences and
+temporary directories as well as paths supplied by the renderer. The launcher
+also accepts the older 8-byte requests.
+
+On Linux x64 under Xvfb, the same dev.11 SDLIDE binary ran once per input
+method with each launcher. Host text requests fell from 740–745 to 208–216
+per run. From accepted Run input to dispatch of `*RUN`, they fell from
+20 to 7 for the keyboard and from 24 to 5 for a click. Dispatch took
+602 and 654 ms for the keyboard and 800 and 589 ms for a click, respectively.
+The four trials establish the reduction in requests. They showed mixed
+elapsed-time results. All four produced identical menu and status-bar images,
+ran the child from the expected workspace and matched the pinned child bitmap.
 
 ## 0.1.0-dev.10 package verification
 

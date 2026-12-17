@@ -98,7 +98,7 @@ on:
       - '!MBIT-BUILD.md'
       - '!PLAN.md'
       - '!README.md'
-      - '!ROADMAP.md'
+      # per-lane planning notes behind PLAN.md (ROADMAP.md was folded into these 2026-12-15)
       # lane claims, one file each since 2026-10-20 (LANES.md is their header)
       - '!lanes/*'
       - '!docs/*.md'
@@ -166,6 +166,7 @@ jobs:
   # Classify PR files before selecting the source, integrated, or browser jobs.
   # The requested tier and the source scope are independent.
   scope:
+    if: github.event.pull_request.draft != true
     name: change scope
     permissions:
       contents: read
@@ -256,7 +257,7 @@ jobs:
   basic:
     name: source checks
     needs: scope
-    if: needs.scope.outputs.basic == 'true'
+    if: "${{ (needs.scope.outputs.basic == 'true') && github.event.pull_request.draft != true }}"
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -278,7 +279,7 @@ jobs:
   # the event selected it. Label events have their own optional job results.
   full-ci-gate:
     name: full CI requested
-    if: always() && github.event_name == 'pull_request'
+    if: "${{ (always() && github.event_name == 'pull_request') && github.event.pull_request.draft != true }}"
     needs: [scope, guard, basic, build, unit, corpus, browser, fpga-surface, arcade-numeric-authoring]
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -355,6 +356,7 @@ jobs:
   # PRs are never superseded by this: the check is main-only and defaults to
   # running everything.
   guard:
+    if: github.event.pull_request.draft != true
     name: superseded check
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -384,7 +386,7 @@ jobs:
   unit:
     name: unit (${{ matrix.shard }}/8)
     needs: scope
-    if: needs.scope.outputs.fast == 'true'
+    if: "${{ (needs.scope.outputs.fast == 'true') && github.event.pull_request.draft != true }}"
     strategy:
       fail-fast: false
       matrix:
@@ -1004,7 +1006,7 @@ jobs:
         build_editor	${{ steps['build_editor'].outcome }}	${{ steps['build_editor'].conclusion }}
         gui_build_manifest	${{ steps['gui_build_manifest'].outcome }}	${{ steps['gui_build_manifest'].conclusion }}
         gui_pages_upload	${{ steps['gui_pages_upload'].outcome }}	${{ steps['gui_pages_upload'].conclusion }}
-    if: needs.scope.outputs.fast == 'true'
+    if: "${{ (needs.scope.outputs.fast == 'true') && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -1740,7 +1742,7 @@ jobs:
   # rejects with a run that has no jobs at all.
   browser:
     needs: [guard, scope]
-    if: needs.guard.outputs.superseded != 'true' && needs.scope.outputs.thorough == 'true' && needs.scope.outputs.browser == 'true'
+    if: "${{ (needs.guard.outputs.superseded != 'true' && needs.scope.outputs.thorough == 'true' && needs.scope.outputs.browser == 'true') && github.event.pull_request.draft != true }}"
     # TWO SHARDS OF ONE BODY. The gates below took 13–15 min in series (two
     # dispatch runs, 2026-09-06: labwired heavy tier 140 s, 8086 benchmark 107 s,
     # no-engine-artifact 46 s, AVR offline bench 34 s, debugger recording 30 s,
@@ -4066,6 +4068,7 @@ jobs:
         run: |
           PROOF_URL=http://localhost:8617/ node scripts/verify-chrome-sweep.mjs
           PROOF_URL=http://localhost:8617/ node scripts/verify-controller-panel.mjs
+          node scripts/verify-pocket-calculator.mjs http://localhost:8617/
           PROOF_URL=http://localhost:8617/ node scripts/verify-global-editor-undo.mjs
           PROOF_URL=http://localhost:8617/ node scripts/verify-faceplate-matrix.mjs
           PROOF_URL=http://localhost:8617/ node scripts/verify-instruments-scroll.mjs
@@ -5061,7 +5064,7 @@ jobs:
 
   corpus:
     needs: scope
-    if: needs.scope.outputs.fast == 'true'
+    if: "${{ (needs.scope.outputs.fast == 'true') && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -5114,7 +5117,7 @@ jobs:
   fpga-surface:
     name: fpga surface (flag-on)
     needs: [guard, scope]
-    if: needs.guard.outputs.superseded != 'true' && needs.scope.outputs.thorough == 'true' && needs.scope.outputs.fpga == 'true'
+    if: "${{ (needs.guard.outputs.superseded != 'true' && needs.scope.outputs.thorough == 'true' && needs.scope.outputs.fpga == 'true') && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -5316,10 +5319,10 @@ jobs:
           sha256sum packages/scratch-gui/package.json packages/scratch-gui/package-lock.json \
             packages/scratch-gui/node_modules/scratch-vm/src/index.js \
             packages/scratch-gui/node_modules/bw-circuit-ui/package.json
-          # CUI ced511b721f079edc2336d127be18885265d681c, package blob 5e7350ec27d713999faa0cf483e91f02bb88b329.
+          # CUI a8e641fc47ad116c0c946f61ec973c6f3ba03379, package blob a43bdb2b4cf95988fe0dc91c4d70f10a92d727d3.
           printf '%s  %s\n' \
             '814d2a96184f7b490905f25317197ec0dcea8128e234efcf3fe3f173f799300a' packages/scratch-gui/node_modules/bw-board/src/i8086.js \
-            '049efa386081a077c9ecf6d7cd94f62960305a93d65208ee338625ee8c8959b9' packages/scratch-gui/node_modules/bw-circuit-ui/package.json | sha256sum --check
+            'e486caa659b36f813c1e6961638e2ed7b4b239fca4b649e354a244e62eba1fb9' packages/scratch-gui/node_modules/bw-circuit-ui/package.json | sha256sum --check
       - name: Apply the scratch-vm overlay
         run: node scripts/apply-vm-overlay.mjs
       - name: Actual production IDE numeric/settings/source-loop authoring
@@ -5387,7 +5390,7 @@ jobs:
     # Both were hit while adding `guard`. Reordered and moved rather than widening
     # either regex: one keeps deploy tied to the job that produced its artifact,
     # the other keeps browser acceptance a hard requirement for publication.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.guard.outputs.superseded != 'true'
+    if: "${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.guard.outputs.superseded != 'true') && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-latest
     permissions:
       contents: read       # the compare API, for the ordering guard
@@ -5460,7 +5463,7 @@ jobs:
     # would otherwise send this job to smoke-test somebody else's tree and
     # report the verdict against ours — a green that means nothing, or worse, a
     # red attributed to the wrong commit.
-    if: needs.deploy.outputs.deployed == 'true'
+    if: "${{ (needs.deploy.outputs.deployed == 'true') && github.event.pull_request.draft != true }}"
     runs-on: ubuntu-latest
     # Smoke-test the deployed site in a headless browser. Catches GUI-breaking
     # regressions that pass all static guards — the unknown-cause class.
