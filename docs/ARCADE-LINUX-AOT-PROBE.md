@@ -942,6 +942,37 @@ node scripts/probes/arcade-linux-aot/verify-inferred-procedures.mjs /tmp/arcade-
 
 The audit and replay receipts are at `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-17-arcade-inferred-procedure-qualification/` on the VPS.
 
+### Cycle 112 after namespace handler state
+
+Namespaced code can keep a synchronous handler with two required number
+arguments and a void result. A typed procedure parameter can install a
+named routine or an inline callback. Inline callbacks can retain globals
+and namespace state. The compiler rejects stack captures, suspension,
+and nested handler dispatch. A slot begins unassigned and can be cleared
+with `undefined`.
+
+For `(handler || fallback)(column, row)`, the native compiler selects the
+callee before evaluating either argument. The selected routine finishes
+its current call if it assigns a replacement into the slot. Separate
+declarations of a reopened namespace each own their private slots.
+
+All 208 probe tests passed. Two MakeCode replays matched 54 sampled
+frames covering fallback selection, ordered argument side effects,
+replacement during a call, retained namespace state, and private slots
+across files.
+
+The focused audit re-ran 58 archive snapshots. Conway's now lowers its
+callback slot and reaches `_lifeImage`, a helper that returns its
+`Image` parameter. This snapshot still stops during lowering. The full
+corpus has **308 headless smoke passes out of 1,199**, with identical
+sampled RGB hashes for all continuing passes.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-namespace-handlers.mjs /tmp/arcade-namespace-handlers
+```
+
+The audit and replay receipts are at `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-17-arcade-namespace-handler-qualification/` on the VPS.
+
 ### Next Linux Arcade capabilities
 
 - **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
@@ -967,17 +998,16 @@ The audit and replay receipts are at `/mnt/storage/brickwright-corpora/native-li
   and ordering of sprite references returned from a procedure, and check
   callbacks that capture those references before supporting timed pickup.
   Re-audit Inventory and record any remaining arithmetic or timer gaps.
-- **Namespace handler state.** Use `jwunderl/arcade-conways` to qualify
-  a private `(number, number) => void` slot and a registration procedure
-  that assigns to it. Lower `(updateHandler || applyRules)(col, row)` so
-  an unassigned slot uses the fallback and each argument evaluates once
-  in source order. Retain the current callback for the duration of a call
-  if that callback installs a replacement. Preserve private scope across
-  reopened namespaces. Validate signature and lifetime at registration
-  and invocation. Compare fallback, first registration, replacement, and
-  captured state across generation updates against pinned MakeCode. Add
-  rejection tests for unsupported signatures or captures and report the
-  next diagnostic from the original Conway's snapshot.
+- **Image arguments and results.** Use `jwunderl/arcade-conways` to
+  qualify `_lifeImage(img: Image)` and pass its result through the existing
+  image consumers. Determine which consumers can preserve reference
+  identity with the current native image representation. Compare a
+  literal, a project-gallery image, a conditional choice, and a call
+  across files against pinned MakeCode. Where mutation or copying is
+  admitted, compare alias and clone behavior. Verify unsupported
+  ownership or mutation paths at the source diagnostic. Re-audit
+  Conway's and record its next blocker before extending the route to
+  optional image parameters or pixel operations.
 - **Legacy resource galleries.** Six projects were refused at a declared
   `.jres` file outside the existing `.g.jres` convention. Resolve an archived
   gallery and its matching authored helper in pinned PXT. Compare resource
