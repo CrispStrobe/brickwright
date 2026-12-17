@@ -28,9 +28,12 @@ try {
         await page.getByTestId('bw-code-examples-trigger').click();
         const examples = page.getByTestId('bw-code-examples-picker');
         await examples.getByTestId('bw-catalog-search').fill('Two-tone siren');
-        const siren = examples.getByRole('button', {name: 'Two-tone siren', exact: true});
+        const siren = examples.getByTestId('bw-catalog-item')
+            .filter({has: page.getByText('Two-tone siren', {exact: true})});
         try {
             await siren.click();
+            await examples.getByTestId('bw-catalog-variant-machine').selectOption(machine);
+            await examples.getByTestId('bw-catalog-variant').and(examples.getByTitle('07-buzzer-siren', {exact: true})).click();
         } catch (error) {
             const catalog = await examples.getByTestId('bw-catalog-panel').evaluate(element => ({
                 machine: element.dataset.device,

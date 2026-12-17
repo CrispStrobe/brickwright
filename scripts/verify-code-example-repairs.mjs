@@ -19,10 +19,31 @@ const examples = async (page, search) => {
     await picker.getByTestId('bw-catalog-search').fill(search);
     return picker;
 };
-const load = async (page, title) => {
-    const picker = await examples(page, title);
-    await picker.getByRole('button', {name: title, exact: true}).click();
-    await picker.waitFor({state: 'hidden'});
+const itemNamed = (page, catalog, title) => catalog.getByTestId('bw-catalog-item')
+    .filter({has: page.getByText(title, {exact: true})});
+const activeCatalog = async (page, language) => {
+    const machine = await page.getByTestId('bw-device-select').inputValue() || 'stage';
+    language ||= await page.locator('[data-code-language-tab][aria-pressed=true]').first()
+        .getAttribute('data-code-language-tab');
+    await page.getByTestId('bw-code-examples-trigger').click();
+    await page.getByTestId('bw-open-full-example-library').click();
+    const catalog = page.getByTestId('bw-catalog-panel');
+    await catalog.getByTestId('bw-catalog-machine-filter').selectOption(machine);
+    await catalog.getByTestId('bw-catalog-language-filter').selectOption(language);
+    return catalog;
+};
+const load = async (page, title, {language, variant} = {}) => {
+    const catalog = await activeCatalog(page, language);
+    await catalog.getByTestId('bw-catalog-search').fill(title);
+    const item = itemNamed(page, catalog, title);
+    await item.waitFor();
+    const expands = await item.getAttribute('aria-expanded') !== null;
+    await item.click();
+    if (expands) {
+        const choices = catalog.getByTestId('bw-catalog-variant');
+        await (variant ? choices.and(page.locator(`[title="${variant}"]`)) : choices).click();
+    }
+    await catalog.waitFor({state: 'hidden'});
 };
 const circuit = page => page.locator('[data-bw-circuit-stage-slot]:visible');
 async function checkHeaderWires (page, partId, terminals) {
@@ -61,7 +82,7 @@ const cases = {
         await chooseMachine(page, 'pico');
         const title = 'Area of a rectangle';
         const picker = await examples(page, title);
-        assert.equal(await picker.getByRole('button', {name: title, exact: true}).count(), 0);
+        await itemNamed(page, picker, title).waitFor();
         await page.keyboard.press('Escape');
         await selectCodeLanguage(page, '🐍 Py');
         await load(page, title);
@@ -338,7 +359,7 @@ const cases = {
     },
     async calliope (page) {
         await chooseMachine(page, 'kosmos-cp1');
-        await load(page, 'Double a number by adding it to itself');
+        await load(page, 'Double a number by adding it to itself', {language: 'cp1'});
         await page.getByTestId('bw-code-primary-run').click();
         await page.locator('[data-cp1-widget-slot]').waitFor();
         await chooseMachine(page, 'calliopemini');
@@ -390,10 +411,7 @@ const cases = {
             await profile.selectOption(id);
             const option = profile.locator(`option[value="${id}"]:checked`);
             await option.waitFor({state: 'attached'});
-            const picker = await examples(page, 'Write a first message');
-            const catalog = picker.locator(`[data-catalog=ready][data-device="${machine}"]`);
-            await catalog.locator(`[data-testid="bw-catalog-item"][title="basic-${id}-first-message"]`).click();
-            await picker.waitFor({state: 'hidden'});
+            await load(page, 'Write a first message', {variant: `basic-${id}-first-message`});
             await code(page).getByText(/OUT=HELLO/).waitFor();
             assert.equal(await profile.inputValue(), id);
             await page.getByTestId('bw-basic-run').filter({visible: true}).first().click();
