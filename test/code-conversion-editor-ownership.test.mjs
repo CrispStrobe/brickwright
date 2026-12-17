@@ -420,7 +420,7 @@ for (const field of ['_animationImport', '_makeCodeRequest']) {
     });
 }
 
-const installPseudocodeHandoff = new Function(extract('        this._onLoadPseudocode = event => {',
+const installPseudocodeHandoff = new Function(extract('        this._onLoadPseudocode = ',
     "        window.addEventListener('bw-load-pseudocode'"));
 function handoff (editor, detail) {
     installPseudocodeHandoff.call(editor);
