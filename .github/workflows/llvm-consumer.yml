@@ -150,7 +150,7 @@ jobs:
           const sha = bytes => createHash('sha256').update(bytes).digest('hex');
           assert.deepEqual(mirror, original);
           assert.equal(sha(mirror), record.integrity.manifest.sha256);
-          assert.equal(sha(archive), 'deb9d6ec0500054e4c8d62ab1601e9093571e20e3a75b45259fe646d8b056274');
+          assert.equal(sha(archive), '5693bdc102dd86c618c444bea05292f7e415121ee8378769c0f942e0aff0caec');
           writeFileSync('mos.tar.gz', archive);
           JS
           mkdir mos

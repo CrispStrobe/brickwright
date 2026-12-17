@@ -256,7 +256,7 @@ export async function ackPascalC89Available (loadCompiler = loadPackagedCompiler
         em44.languages?.includes('c') && em44.runner === 'em';
 }
 
-async function compilePackagedAck (files, entrypoints, expected, options, mixedRequest) {
+async function compilePackagedAck (files, entrypoints, expected, options, mixedRequest, debugSymbols = false) {
     const {signal, onProgress, optimize = 1, loadCompiler = loadPackagedCompiler} = options;
     const {language, platform} = expected;
     const format = ackArtifactFormat(expected);
@@ -270,7 +270,8 @@ async function compilePackagedAck (files, entrypoints, expected, options, mixedR
         // lineNumbers (ack -NL) gives em_int line stops for source debugging.
         const lines = options.lineNumbers && language !== 'em' && {lineNumbers: true};
         const request = mixedRequest ? {...mixedRequest, files, ...lines} : {language, ...model, files, entrypoints,
-            output, optimize, ...(ackWasmSupportsTargets && {target: platform}), ...lines};
+            output, optimize, ...(ackWasmSupportsTargets && {target: platform}), ...lines,
+            ...(debugSymbols && {debugSymbols})};
         const result = await compiler.compile(request, {signal, onProgress});
         if (mixedRequest) {
             const actual = result.pascalProvider;
@@ -320,6 +321,10 @@ async function compilePackagedAck (files, entrypoints, expected, options, mixedR
         if (platform === 'pdpv7') validatePdp11Program(artifact);
         if (platform === 'mcs51') validate8051Hex(new TextDecoder().decode(artifact));
         else if (format === 'ihx') ackFirmware(expected, artifact);
+        if (debugSymbols) {
+            if (!result.debugSymbols) throw new Error('The installed ACK compiler did not return Pascal debug symbols.');
+            return {artifact, pascalDebug: {request, debugSymbols: result.debugSymbols}};
+        }
         return artifact;
     } finally {
         compiler.dispose();
@@ -336,6 +341,17 @@ export async function compileAckProject (files, entrypoints, route, options = {}
         prepared[entry] = prepareAckSource(prepared[entry], expected, entry);
     }
     return compilePackagedAck(prepared, entrypoints, expected, options);
+}
+
+/** Compile a single EM44 Pascal editor document for named value inspection. */
+export async function compileAckPascalDebug (source, options = {}) {
+    options.signal?.throwIfAborted();
+    const route = expectedAckRoute(ackRouteFor('pascal', null, 'em44'));
+    if (!ackUsesPackagedCompiler(route)) throw new Error('Pascal symbol inspection requires the packaged ACK compiler.');
+    const entry = ackEntryFile('pascal');
+    const text = prepareAckSource(source, route, entry);
+    return compilePackagedAck({[entry]: text}, [entry], route,
+        {...options, lineNumbers: true, optimize: 0}, undefined, true);
 }
 
 export async function compileAck (source, route, options = {}) {

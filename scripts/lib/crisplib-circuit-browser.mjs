@@ -46,6 +46,7 @@ export async function runBench(language, bench, verify = true, source, target = 
     let device, firstOledByte;
     const dacReadings = [], adcCodes = [], rtcTimes = [];
     let adcVoltages;
+    const matrixRows = [];
     let eeprom, matrix, matrixPair, displayTest = false, sampledAdc = false;
     let busActive = false, previousSda = 1, repeatedStarts = 0;
     const netOf = (part, terminal) => board.nets.find(net =>
@@ -133,10 +134,15 @@ export async function runBench(language, bench, verify = true, source, target = 
             const memory = board.getDeviceState('eeprom').mem;
             eeprom = [memory[7], memory[8], memory[255], board.getDeviceState('protected').mem[8]];
         }
-        if (bench === 'max7219') {
+        if (bench === 'max7219' || bench === 'max7219-scroll') {
             const {digits, intensity, scanLimit, decodeMode, shutdown, displayTest: testing} = board.getDeviceState('matrix');
             displayTest ||= testing;
             matrix = {digits: [...digits], intensity, scanLimit, decodeMode, shutdown, displayTest: testing};
+            if (bench === 'max7219-scroll' && !shutdown && !decodeMode && intensity > 0) {
+                const row = matrix.digits.findIndex(mask => mask === 255);
+                if (row >= 0 && row <= scanLimit && matrix.digits.every((mask, index) => index === row || mask === 0) &&
+                    row !== matrixRows.at(-1)) matrixRows.push(row);
+            }
         }
         if (bench === 'max7219-chain') {
             matrixPair = ['matrix', 'far'].map(id => {
@@ -204,7 +210,7 @@ export async function runBench(language, bench, verify = true, source, target = 
         clearInterval(presentationTimer);
     }
     return {status, text, led, visibleLed, edges, contact, maxVelocity, minVelocity, expander, display, expelledLed, safeDirection, braked,
-        repeatedStarts, rtcTimes, dacReadings, eeprom, matrix, matrixPair, displayTest, adcCodes, adcVoltages, device, firstOledByte,
+        repeatedStarts, rtcTimes, dacReadings, eeprom, matrix, matrixPair, matrixRows, displayTest, adcCodes, adcVoltages, device, firstOledByte,
         outputPatterns, keypadReleased,
         elapsedMs: Number(board.getTime()) / 1e6, powered: board.powered,
         released: board.getPinStates().every(pin => pin.mode === 'input')};

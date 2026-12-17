@@ -77,10 +77,11 @@ import {
 } from '../../lib/circuit-machine-switch.js';
 import {
     ACK_PASCAL_C89_PROVIDER, ackRouteAvailable, ackRouteFor, ackAvailableRoutes, ackArtifactExportRoutes,
-    ackArtifactFormat, compileAck, ackMachineConfig, ackDiskImage, ackFirmware,
+    ackArtifactFormat, compileAck, compileAckPascalDebug, ackMachineConfig, ackDiskImage, ackFirmware,
     ackExternalEmSourceLanguage, ackUsesPackagedCompiler, isAckEm, isAckSourceLanguage, ackEntryFile,
     ackLineStopAuthored
 } from '../../lib/bw-lang/ack.js';
+import {ackWasmHasPascalDebug} from '../../lib/bw-lang/ack-packaged-profiles.js';
 import {createAckEmDebugSession, runAckEmWorker, runAckExternalEm} from '../../lib/bw-lang/ack-em-console.js';
 import {ACK_EM_MAX_IMAGE_BYTES, readAckEmImagePlatform} from '../../../static/ack-em22/runtime.mjs';
 import {PDP11_DEVICE, downloadPdp11Disk, readPdp11Disk, runAckPdp11} from '../../lib/bw-lang/ack-pdp11.js';
@@ -4682,17 +4683,20 @@ ${pseudo}`;
         this._ackDos386 = ackDos386;
         this.setState({busy: true, ...(keepConsole ? {} : {output: null}), status: `${status} · ${starting}`});
         try {
-            const compile = lineNumbers => compileAck(source, route, {signal: build.signal, pascalProvider, ...(lineNumbers && {lineNumbers}),
+            const compilerOptions = {signal: build.signal,
                 onProgress: progress => {
                     if (progress?.event !== 'start' || progress.index !== 0 || !current()) return;
                     this.setState(state => this._libraryBuild === build && current(state) ?
                         {status: `${status} · ${this.L.stCompiling}`} : null);
-                }});
+                }};
+            const compile = lineNumbers => compileAck(source, route, {...compilerOptions, pascalProvider,
+                ...(lineNumbers && {lineNumbers})});
             // With breakpoints set, an EM22/EM44 program runs under em_int line
             // stops. A package without line information runs it plainly.
             let bytes = null;
             let lined = false;
             let nativeLined = false;
+            let pascalDebug;
             if (this.ackNativeDebugRequested?.(route, download)) {
                 try {
                     bytes = await compile(true);
@@ -4702,7 +4706,17 @@ ${pseudo}`;
                 }
             } else if (this.ackEmDebugRequested?.(route, download)) {
                 try {
-                    bytes = await compile(true);
+                    const standalonePascal = lang === 'pascal' &&
+                        (!pascalProvider || pascalProvider === 'standalone-pascal');
+                    if (ackWasmHasPascalDebug && standalonePascal && route.platform === 'em44') {
+                        const compiled = await compileAckPascalDebug(source, compilerOptions);
+                        bytes = compiled.artifact;
+                        if (compiled.pascalDebug.debugSymbols.procedures.every(procedure => Array.isArray(procedure.locals))) {
+                            pascalDebug = compiled.pascalDebug;
+                        }
+                    } else {
+                        bytes = await compile(true);
+                    }
                     lined = true;
                 } catch (error) {
                     if (error?.code !== 'UNSUPPORTED_OPTION') throw error;
@@ -4718,7 +4732,7 @@ ${pseudo}`;
                 await downloadBlob(`ack-${route.platform}.${format}`, new Blob([image], {type: 'application/octet-stream'}),
                     {isCurrent: () => this._libraryBuild === build && current()});
             } else if (lined) {
-                await this.runAckEmDebug(route, image, {source, lang, selection, signal: build.signal, current});
+                await this.runAckEmDebug(route, image, {source, lang, selection, signal: build.signal, current, pascalDebug});
             } else if (format === 'elf' || ['mcs51', 'pdpv7'].includes(route.platform) || isAckEm(route.platform)) {
                 const fullEm = (route.platform === 'em44' && Boolean(pascalProvider)) ||
                     (crispBasicEmTargets.includes(route.platform) && compiledBasicTarget(source) === route.platform);
@@ -4784,7 +4798,7 @@ ${pseudo}`;
      * Stop; the console shows the output up to the current stop.
      */
     async runAckEmDebug (route, image, {source, lang, file = ackEntryFile(lang),
-        isAuthored = ackLineStopAuthored(lang), emText = null,
+        isAuthored = ackLineStopAuthored(lang), emText = null, pascalDebug,
         selection, signal, current}) {
         if (signal.aborted || !current()) return;
         const {createEmIdeAdapter, emModuleCodeLines} = await import('../../lib/bw-lang/em-ide-adapter.js');
@@ -4800,7 +4814,7 @@ ${pseudo}`;
         let unmirror;
         let finish;
         const ended = new Promise(resolve => { finish = resolve; });
-        const acquired = await createAckEmDebugSession(image, {file, source: identity, isAuthored,
+        const acquired = await createAckEmDebugSession(image, {file, source: identity, isAuthored, pascalDebug,
             onChange: () => {
                 if (!session || !current()) return;
                 if (handle) handle.publish(adapter.read());
