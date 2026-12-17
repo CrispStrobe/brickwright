@@ -335,6 +335,9 @@ void game_start_overlap_script(void (*run)(struct arcade_fiber *), size_t local_
 unsigned game_overlap_actor(const struct arcade_fiber *fiber, unsigned index);
 void game_start_tile_script(void (*run)(struct arcade_fiber *), const void *locals, size_t size);
 void game_start_fiber(void (*run)(struct arcade_fiber *), size_t local_size, bool repeat, bool immediate);
+void game_schedule_timer(void (*run)(struct arcade_fiber *), size_t size, int32_t delay,
+    struct arcade_fiber **pending);
+void game_throttle_timer(void (*run)(struct arcade_fiber *), size_t size, int32_t delay, uint64_t *until);
 void *game_fiber_locals(const struct arcade_fiber *fiber);
 void game_track_fiber_sprites(struct arcade_fiber *fiber, const size_t *offsets, size_t count);
 unsigned game_fiber_step(const struct arcade_fiber *fiber);

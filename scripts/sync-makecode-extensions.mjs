@@ -225,6 +225,17 @@ export const EXTENSIONS = [
         usedBy: ['MakeCode approved list, preferred (Sprites, Gameplay)']
     },
     {
+        id: 'arcade-timers',
+        spec: 'github:microsoft/arcade-timers#v1.1.0',
+        repo: 'microsoft/arcade-timers',
+        tag: 'v1.1.0',
+        commit: 'f378fb8b9b7fadb4ad1a38ca91ada5f9b4efdf4c',
+        licence: 'MIT',
+        holder: 'Microsoft Corporation',
+        target: 'arcade',
+        usedBy: ['Arcade Timers v1.1.0 projects and Linux differential replays']
+    },
+    {
         id: 'tilemaps',
         spec: 'github:microsoft/pxt-tilemaps#v1.12.0',
         repo: 'microsoft/pxt-tilemaps',

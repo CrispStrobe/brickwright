@@ -4711,6 +4711,7 @@ struct arcade_fiber {
     bool (*condition)(const struct arcade_fiber *);
     void *locals;
     struct tile_contact_chain *tile_chain;
+    struct arcade_fiber **pending_timer;
     struct arcade_sprite_ref overlap[2];
     size_t local_size;
     const size_t *sprite_offsets;
@@ -4718,7 +4719,7 @@ struct arcade_fiber {
     uint64_t due, order, timeout;
     unsigned step;
     struct arcade_button_queue queue;
-    bool repeat, after_frame, controller, continue_under_dialog;
+    bool repeat, after_frame, controller, continue_under_dialog, timer;
 };
 static struct arcade_fiber fibers[MAX_FIBERS], frame_script, startup_script;
 static bool frame_callbacks_pending, frame_music_ready;
@@ -4831,7 +4832,14 @@ static void run_resumed_fiber(struct arcade_fiber *fiber) {
     }
 }
 
+static void detach_pending_timer(struct arcade_fiber *fiber) {
+    if (!fiber->pending_timer) return;
+    *fiber->pending_timer = NULL;
+    fiber->pending_timer = NULL;
+}
+
 static void release_fiber(struct arcade_fiber *fiber) {
+    detach_pending_timer(fiber);
     if (fiber->overlap[0].generation) waiting_overlap_scripts--;
     free(fiber->locals);
     *fiber = (struct arcade_fiber){0};
@@ -4850,6 +4858,7 @@ static struct tile_contact_chain *available_tile_chain(void) {
 }
 
 static void run_independent_fiber(struct arcade_fiber *fiber) {
+    detach_pending_timer(fiber);
     // A controller or background move can pause independently of the scene's frame.
     struct tile_contact_chain *previous = tile_chain;
     tile_chain = available_tile_chain();
@@ -4929,6 +4938,33 @@ void game_start_fiber(void (*run)(struct arcade_fiber *), size_t local_size, boo
         game_button_event_enter(&fiber->queue);
         run_independent_fiber(fiber);
     } else schedule_fiber(fiber, clock_millis, true);
+}
+
+static struct arcade_fiber *new_timer(void (*run)(struct arcade_fiber *), size_t size) {
+    struct arcade_fiber *fiber = reserve_fiber();
+    *fiber = (struct arcade_fiber){.run = run, .timer = true};
+    if (size && !(fiber->locals = calloc(1, size))) {
+        SDL_OutOfMemory();
+        fail("Allocate Arcade timer callback");
+    }
+    return fiber;
+}
+
+void game_schedule_timer(void (*run)(struct arcade_fiber *), size_t size, int32_t delay,
+        struct arcade_fiber **pending) {
+    if (hud.game_over) return;
+    if (pending && *pending) release_fiber(*pending);
+    if (delay < 0) return;
+    struct arcade_fiber *fiber = new_timer(run, size);
+    fiber->pending_timer = pending;
+    if (pending) *pending = fiber;
+    schedule_fiber(fiber, clock_millis + (uint32_t)delay, delay == 0);
+}
+
+void game_throttle_timer(void (*run)(struct arcade_fiber *), size_t size, int32_t delay, uint64_t *until) {
+    if (hud.game_over || clock_millis < *until) return;
+    run_independent_fiber(new_timer(run, size));
+    if (delay >= 0) *until = clock_millis + (delay > 0 ? (uint32_t)delay : 1);
 }
 
 void game_start_overlap_script(void (*run)(struct arcade_fiber *), size_t local_size, unsigned first, unsigned second) {
@@ -5073,7 +5109,9 @@ static void tick_fibers(uint64_t millis, bool after_frame) {
         struct arcade_fiber *next = NULL;
         for (unsigned index = 0; index <= MAX_FIBERS; index++) {
             struct arcade_fiber *fiber = index == MAX_FIBERS ? &startup_script : &fibers[index];
-            if (dialog.active && !fiber->tile_chain && !fiber->overlap[0].generation) continue;
+            if (dialog.active && !fiber->timer && (after_frame || (!fiber->tile_chain && !fiber->overlap[0].generation))) {
+                continue;
+            }
             // Sequencer promises queued by startup continuations can settle in the same scene frame.
             const bool ready = fiber->order <= ready_through || (after_frame && fiber->continuation && !fiber->condition);
             if (fiber->after_frame == after_frame && fiber->order && ready && fiber->due <= millis &&
@@ -5208,6 +5246,7 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
         if (dialog.active) {
             if (parent_count != dialog_parent_count) delta = advance_dialog_frame();
             draw_dialog_frame(renderer, parent_count == dialog_parent_count ? page : dialog.page, delta);
+            if (fiber_order) tick_fibers(millis, true);
             return;
         }
         // The restored scene renders immediately with zero scene-time delta.

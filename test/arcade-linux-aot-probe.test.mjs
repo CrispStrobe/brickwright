@@ -366,11 +366,12 @@ for (const [label, before, after, diagnostic] of [
     });
 }
 
-test('backdrops accept a full screen and reject either dimension beyond it', () => {
+test('backdrops accept 160-pixel squares with runtime clipping', () => {
     const backdrop = (w, h) => 'scene.setBackgroundImage(img`\n' + Array(h).fill('2'.repeat(w)).join('\n') + '\n`)\n';
     assert.match(lowerArcadeProbe(backdrop(160, 120) + source), /game_backdrop\(160, 120, pixels\);/);
-    assert.throws(() => lowerArcadeProbe(backdrop(161, 120) + source), /up to 160 × 120/);
-    assert.throws(() => lowerArcadeProbe(backdrop(160, 121) + source), /up to 160 × 120/);
+    assert.match(lowerArcadeProbe(backdrop(160, 160) + source), /game_backdrop\(160, 160, pixels\);/);
+    assert.throws(() => lowerArcadeProbe(backdrop(161, 120) + source), /up to 160 × 160/);
+    assert.throws(() => lowerArcadeProbe(backdrop(160, 161) + source), /up to 160 × 160/);
 });
 
 const cameraSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/camera-game.ts', import.meta.url), 'utf8');
@@ -554,7 +555,7 @@ test('named Arcade images resolve in tilemaps, edits, sprites and backdrops', as
         /named-images-game\.ts:\d+:5 Declare each namespace member as an exported const/);
     assert.throws(() => lowerArcadeProbe(source.replace('sprites.create(heroImage', 'sprites.create(myTiles.wide')
         .replace('namespace myTiles {', `namespace myTiles {\n    export const wide = img\`${'2'.repeat(161)}\``),
-    'named-images-game.ts'), /named-images-game\.ts:\d+:\d+ Expected a rectangular Arcade image up to 160 × 120/);
+    'named-images-game.ts'), /named-images-game\.ts:\d+:\d+ Expected a rectangular Arcade image up to 160 × 160/);
 });
 
 test('Arcade tile overlap binds the watched image and callback location to native tile edits', async () => {
@@ -889,6 +890,20 @@ test('Arcade project loader requires manifest-scoped local files', async t => {
     });
     await writeFile(join(directory, 'images.g.jres'), 'bad json');
     await assert.rejects(read(['main.ts', 'images.g.jres']), /images\.g\.jres:/);
+});
+
+test('Arcade Timers require the pinned dependency and guard keyed callback semantics', () => {
+    const source = 'timer.throttle("hits", 120, () => { scene.setBackgroundColor(6) })';
+    const project = {'pxt.json': JSON.stringify({files: ['main.ts'],
+        dependencies: {device: '*', Timers: 'github:microsoft/arcade-timers#v1.1.0'}})};
+    assert.throws(() => lowerArcadeProbe(source, 'main.ts'), /Declare the pinned Arcade Timers/);
+    const output = lowerArcadeProbe(source, 'main.ts', project);
+    assert.match(output, /arcade_timer_0_schedule\(120, &arcade_throttle_key_0\)/);
+    assert.match(output, /game_throttle_timer\(arcade_timer_0_step, 0, delay, state\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('"hits"', '12'), 'main.ts', project),
+        /Use a literal Arcade debounce or throttle key/);
+    assert.throws(() => lowerArcadeProbe(source.replace('scene.setBackgroundColor(6)', 'pause(100)'),
+        'main.ts', project), /Use a throttle callback that completes without waiting/);
 });
 
 test('pinned Tilemaps uses separate WorldMap bindings and aliases a declared TileMapData', async () => {

@@ -18,12 +18,14 @@ const PYTHON_SOURCE = /^[A-Za-z0-9][A-Za-z0-9_.-]*\.py$/;
 const COMPANION = /\.g\.ts$/;
 const GALLERY = /^[A-Za-z0-9][A-Za-z0-9_.-]*\.g\.jres$/;
 const BUILTIN_DEPENDENCIES = new Set(['device', 'animation', 'controller', 'multiplayer']);
+export const ARCADE_TIMERS_SPEC = 'github:microsoft/arcade-timers#v1.1.0';
 export const ARCADE_TILEMAPS_SPEC = 'github:microsoft/pxt-tilemaps#v1.12.0';
 export const ARCADE_TEXT_SPEC = 'github:microsoft/arcade-text#v1.3.0';
 const STATUS_BAR_VERSIONS = new Set(['v0.4.1', 'v0.4.2',
     'efcd376357ae7215e65616a11283e03bceaa7fa2', '917b24b4a9b61b581734b2d44cd418f211a55586']);
 const supportedDependency = (name, version) => {
     if (BUILTIN_DEPENDENCIES.has(name)) return version === '*';
+    if (name === 'Timers') return version === ARCADE_TIMERS_SPEC;
     if (name === 'tilemaps') return version === ARCADE_TILEMAPS_SPEC;
     if (name === 'arcade-text') return version === ARCADE_TEXT_SPEC;
     if (name !== 'pxt-status-bar' || typeof version !== 'string') return false;
@@ -183,7 +185,7 @@ export async function readArcadeProbeInput (manifestPath, readSource) {
     if (unsupportedDependencies.length) {
         const unsupported = unsupportedDependencies.map(([name, version]) =>
             `${JSON.stringify(name)} ${JSON.stringify(version)}`).join(', ');
-        throw Object.assign(new Error(`${manifestPath}: The Linux Arcade probe supports only the bundled device, animation, controller and multiplayer dependencies, pinned pxt-status-bar versions, Arcade Text v1.3.0 and Tilemaps v1.12.0. Unsupported dependencies: ${unsupported}.`),
+        throw Object.assign(new Error(`${manifestPath}: The Linux Arcade probe supports only the bundled device, animation, controller and multiplayer dependencies, pinned pxt-status-bar versions, Arcade Text v1.3.0, Tilemaps v1.12.0 and Timers v1.1.0. Unsupported dependencies: ${unsupported}.`),
             {unsupportedDependencies});
     }
     const projectFiles = Object.create(null);

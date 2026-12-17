@@ -5,7 +5,7 @@ import {createRequire} from 'node:module';
 import {arcadeValues, TILE_LOCATION} from './lower-values.mjs';
 import {arcadeMusic} from './lower-music.mjs';
 import {lowerMovementPath} from './lower-movement.mjs';
-import {ARCADE_TEXT_SPEC, ARCADE_TILEMAPS_SPEC, arcadeProjectAssetLookup, arcadeProjectSources} from './project.mjs';
+import {ARCADE_TEXT_SPEC, ARCADE_TILEMAPS_SPEC, ARCADE_TIMERS_SPEC, arcadeProjectAssetLookup, arcadeProjectSources} from './project.mjs';
 import {lowerArcadeTilemap, lowerProjectTilemap, paletteIndex} from './lower-tilemap.mjs';
 
 const requireGui = createRequire(new URL('../../../packages/scratch-gui/package.json', import.meta.url));
@@ -244,6 +244,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = n
     const intervals = [];
     const updates = [];
     const backgroundFibers = [];
+    const timerCallbacks = new Map(), debounceKeys = new Map(), throttleKeys = new Map();
     let layerCount = 0;
     const overlaps = [];
     const spriteEvents = [];
@@ -548,12 +549,12 @@ game_continue_after_tile_move(${resume});`));
         if (reserved.has(key) || globals.has(key) || imageAssets.has(key)) {
             refuse(declaration.name, 'Declare a unique Arcade image name.');
         }
-        imageAssets.set(key, literalImage(declaration.initializer, 160, 120));
+        imageAssets.set(key, literalImage(declaration.initializer, MAX_SPRITE_IMAGE, MAX_SPRITE_IMAGE));
         if (!namespace) reserved.add(key);
     };
     const imageCall = (image, runtime, slot, suffix = []) => {
         const backdrop = runtime === 'game_backdrop' || runtime === 'game_parallax';
-        const rows = literalImage(image, backdrop ? 160 : MAX_SPRITE_IMAGE, backdrop ? 120 : MAX_SPRITE_IMAGE);
+        const rows = literalImage(image, MAX_SPRITE_IMAGE, runtime === 'game_parallax' ? 120 : MAX_SPRITE_IMAGE);
         const width = rows[0].length;
         const pixelValues = row => Array.from(row, paletteIndex).join(', ');
         const pixels = backdrop ? '\n    ' + rows.map(pixelValues).join(',\n    ') + '\n' : pixelValues(rows.join(''));
@@ -1465,8 +1466,38 @@ game_continue_after_tile_move(${resume});`));
         return `game_register_sprite_event(${spriteKind(kind)}, ${created}, ${event.symbol});`;
     }
 
+
+    function timerCall (form, scope, api) {
+        const method = /^timer\.(after|background|debounce|throttle)$/.exec(api)?.[1];
+        if (!method) return null;
+        if (projectDependencies?.Timers !== ARCADE_TIMERS_SPEC || scope.has('timer')) {
+            refuse(form, 'Declare the pinned Arcade Timers v1.1.0 package to call timer methods.');
+        }
+        const keyed = method === 'debounce' || method === 'throttle';
+        const args = call(form, keyed ? 3 : method === 'background' ? 1 : 2);
+        const callback = args.at(-1);
+        if (!syncCallback(callback)) refuse(callback, 'Use a parameterless Arcade timer callback block.');
+        const delay = method === 'background' ? '0' : integerExpression(args.at(-2), scope);
+        let state = null;
+        if (keyed) {
+            const key = args[0];
+            if (!ts.isStringLiteralLike(key)) refuse(key, 'Use a literal Arcade debounce or throttle key.');
+            const keys = method === 'debounce' ? debounceKeys : throttleKeys;
+            if (!keys.has(key.text)) keys.set(key.text, 'arcade_' + method + '_key_' + keys.size);
+            state = keys.get(key.text);
+        }
+        let entry = timerCallbacks.get(form);
+        if (!entry) {
+            entry = {callback, method, symbol: 'arcade_timer_' + timerCallbacks.size};
+            timerCallbacks.set(form, entry);
+        }
+        return `${entry.symbol}_schedule(${delay}, ${state ? '&' + state : 'NULL'});`;
+    }
+
     const visualCall = (form, scope) => {
         const api = name(form.expression);
+        const timer = timerCall(form, scope, api);
+        if (timer) return timer;
         if (api === 'sprites.onCreated' || api === 'sprites.onDestroyed') return lifecycleRegistration(form, scope);
         const effect = screenEffect(form, api, scope);
         if (effect) return effect;
@@ -3003,8 +3034,36 @@ arcade_resume_${step}:;`);
         }
         return code;
     }).reverse().flat();
-    const lifecycleHandlers = spriteEvents.flatMap(({callback, symbol}) => spriteCallback(callback, symbol));
+    const frameCode = generatedFrame();
+    const lifecycleHandlers = [], timerDeclarations = [], timerCode = [];
+    const timers = timerCallbacks.values();
+    // Lowering a callback may discover another registration of either kind.
+    for (let nextLifecycle = 0;;) {
+        if (nextLifecycle < spriteEvents.length) {
+            const {callback, symbol} = spriteEvents[nextLifecycle++];
+            lifecycleHandlers.push(...spriteCallback(callback, symbol));
+            continue;
+        }
+        const {value: timer, done} = timers.next();
+        if (done) break;
+        const {callback, method, symbol} = timer;
+        const fiber = {fields: [], steps: 0, musicUnderDialog: true};
+        const effects = statements(callback.body, new Map(globals), true, false, false, fiber);
+        const throttle = method === 'throttle';
+        if (throttle && fiber.steps) refuse(callback, 'Use a throttle callback that completes without waiting.');
+        const state = throttle ? 'uint64_t *state' : 'struct arcade_fiber **state';
+        const size = fiber.fields.length ? 'sizeof(struct ' + symbol + '_locals)' : '0';
+        const schedule = throttle ? 'game_throttle_timer' : 'game_schedule_timer';
+        timerDeclarations.push(`static void ${symbol}_schedule(int32_t delay, ${state});`);
+        timerCode.push(...fiberStep(fiber, symbol, effects), `static void ${symbol}_schedule(int32_t delay, ${state}) ${body([
+            `${schedule}(${symbol}_step, ${size}, delay, state);`
+        ])}`);
+    }
     const lifecycleDeclarations = spriteEvents.map(({symbol}) => `static void ${symbol}(unsigned);`);
+    const timerKeys = [
+        ...[...debounceKeys.values()].map(symbol => `static struct arcade_fiber *${symbol};`),
+        ...[...throttleKeys.values()].map(symbol => `static uint64_t ${symbol};`)
+    ];
     const glyphs = emitDialogGlyphs(dialogCodes);
     const registerGlyphs = glyphs ?
         ['game_set_dialog_glyphs(arcade_dialog_glyphs, sizeof(arcade_dialog_glyphs) / sizeof(*arcade_dialog_glyphs));'] : [];
@@ -3018,8 +3077,8 @@ arcade_resume_${step}:;`);
     return ['#include "host.h"\n#include "values.h"', `const char arcade_score_id[65] = "${scoreId}";`, ...(glyphs ? [glyphs] : []), ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
         ...[...worldmapLists.values()].map(({symbol}) => `static struct arcade_worldmap_list ${symbol};`), ...worldmapInitializers,
         ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames, ...movementPaths, ...music.declarations, ...registrationFlags,
-        'static unsigned arcade_loop_budget, arcade_script_depth;', ...sequenceSlots, ...spriteBindings, ...declared, ...lifecycleDeclarations, ...procedures, ...hudHandlers, ...lifecycleHandlers, ...statusHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, ...generatedBackground, ...startupPredicates, ...startup,
-        ...generatedFrame(),
+        'static unsigned arcade_loop_budget, arcade_script_depth;', ...sequenceSlots, ...spriteBindings, ...declared, ...lifecycleDeclarations, ...timerKeys, ...timerDeclarations, ...procedures, ...hudHandlers, ...lifecycleHandlers, ...statusHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, ...generatedBackground, ...startupPredicates, ...startup,
+        ...frameCode, ...timerCode,
         ...controllerHandlers,
         `const struct arcade_player_input arcade_player_inputs[ARCADE_PLAYERS] = ${controllerTable};`
     ].join('\n\n') + '\n';

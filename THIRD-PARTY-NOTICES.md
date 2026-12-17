@@ -1946,6 +1946,10 @@ compiler when a project's pxt.json names them. Unmodified:
   `61a8caa503dcd83a192d935f6251f61013d60848`, for Arcade projects. MIT, Copyright (c) Microsoft Corporation.
 . Vendored for: MakeCode approved list, preferred (Sprites, Gameplay).
 
+- **arcade-timers** v1.1.0 — `microsoft/arcade-timers` at
+  `f378fb8b9b7fadb4ad1a38ca91ada5f9b4efdf4c`, for Arcade projects.
+  MIT, Copyright (c) Microsoft Corporation.
+
 - **pxt-tilemaps** v1.12.0 — `microsoft/pxt-tilemaps` at
   `cbf18fad3ff0542b4d2c43eaf4b4b743f3e50fff`, for Arcade projects.
   MIT, Copyright (c) Microsoft Corporation.
