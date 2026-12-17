@@ -174,6 +174,10 @@ async function electronLive (page) {
         };
         requestAnimationFrame(paint);
     }));
+    await openCodeActions(page);
+    await page.getByTestId('bw-open-circuit-debugger-menu').click();
+    const stop = debuggerPane.getByTestId('bw-6502-stop');
+    await stop.click();
 }
 
 async function relatedRobot (page) {

@@ -125,7 +125,13 @@ const HostMount = ({host, style, slot = 'debug'}) => (
         data-debug-host-slot={slot === 'debug' || undefined}
         style={{display: 'flex', flexDirection: 'column', flex: '1 1 auto',
             minHeight: 0, minWidth: 0, ...style}}
-        ref={el => { if (el && host && host.parentElement !== el) el.appendChild(host); }}
+        ref={el => {
+            if (el && host && host.parentElement !== el) {
+                el.appendChild(host);
+                // The persistent DebugPanel can move without remounting its Code slot.
+                if (slot === 'debug') window.dispatchEvent(new CustomEvent('bw-code-debug-slot'));
+            }
+        }}
     />
 );
 

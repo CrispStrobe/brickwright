@@ -100,7 +100,7 @@ async function showCodeDebugger (page) {
         await openCodeActions(page);
         await page.getByTestId('bw-open-circuit-debugger-menu').click();
     }
-    await pane.waitFor();
+    await pane.locator('[data-bw-code-debugger-slot] [data-bw-code-debugger-host]').waitFor({state: 'attached'});
 }
 
 async function readyElectronScreen (page) {
@@ -117,6 +117,17 @@ async function select (page, id) {
     await profile(page).selectOption(id);
     await profile(page).locator('option[value="' + id + '"]:checked').waitFor({state: 'attached'});
     if (id === 'electron6502') await showCodeDebugger(page);
+}
+
+async function warmElectronController (page) {
+    // Visit both lazily loaded panes while the service worker can cache them.
+    await select(page, 'electron6502');
+    await typeIntoEditor(page, pixels.replace('210 END', '210 INPUT A'));
+    const [worker] = await Promise.all([execution(page), button(page, 'live').click()]);
+    await readyElectronScreen(page);
+    await showCodeDebugger(page);
+    await Promise.all([worker.waitForEvent('close'), button(page, 'stop').click()]);
+    await select(page, 'bbc6502');
 }
 
 async function assertNumbers (page, expected) {
@@ -164,9 +175,9 @@ async function languageService (page) {
     await page.keyboard.press('Control+Space');
     await page.locator('.cm-completionLabel').filter({hasText: /^LDA$/}).click();
     assert.equal(await source(page), multiply);
-    await page.keyboard.press('Control+z');
+    await page.keyboard.press('ControlOrMeta+z');
     assert.match(await source(page), /\nLD #0\n/);
-    await page.keyboard.press('Control+Shift+z');
+    await page.keyboard.press('ControlOrMeta+Shift+z');
     await moveCursor(page, 'BEQ done', 6);
     await page.keyboard.press('F12');
     await page.waitForFunction(() => {
@@ -192,6 +203,7 @@ async function gallery (page) {
     await picker.getByRole('button', {name: lessons[0].title.en, exact: true}).waitFor();
     await page.keyboard.press('Escape');
     await picker.waitFor({state: 'hidden'});
+    await warmElectronController(page);
     await disconnect(page);
     await runGallery(page, 'bbc6502', lessons, expected);
     await select(page, 'bbcw65c02');
@@ -898,6 +910,7 @@ async function offlineCollection (page, {bytes, record}) {
     await picker.getByRole('button', {name: lessons[0].title.en, exact: true}).waitFor();
     await page.keyboard.press('Escape');
     await picker.waitFor({state: 'hidden'});
+    await warmElectronController(page);
     await disconnect(page);
     await reloadOffline(page);
     await openProject(page, bytes, songProject);
@@ -1004,6 +1017,7 @@ async function offlineBrowser () {
     page = await newPage();
     await enter(page);
     await languageService(page);
+    await showCodeDebugger(page);
     await disconnect(page);
     await trace(page);
     await cancel(page);
