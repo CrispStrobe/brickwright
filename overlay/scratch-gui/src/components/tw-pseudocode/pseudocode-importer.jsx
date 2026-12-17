@@ -7813,6 +7813,7 @@ class PseudocodeImporter extends React.Component {
                     ...(command === 'patch' && {source: run.starter?.adapt(patch) ?? patch})});
             if (!current()) return;
             if (run.live) stop.live = true;
+            if (run.player) stop.liveDisplay = true;
             if (stop.reason === 'end' && run.seed) this._electronStarterState = run.starter.finish(stop);
             const line = stop.event?.kind === 'basic' ? stop.event.line : stop.event?.step?.source?.line;
             // Keep raw bytes in the snapshot. When the cursor moves via VDU,
@@ -9190,7 +9191,8 @@ class PseudocodeImporter extends React.Component {
                             if (variant.sourceLocale) {
                                 const edition = variant.editionLabel?.[locale] || variant.editionLabel?.en;
                                 const profile = getProfile(variant) && this.basicProfileLabel(getProfile(variant));
-                                return [...new Set([...(full ? (variant.routeLabel ? [variant.routeLabel] : [target, profile]) : []), edition].filter(Boolean))].join(' · ');
+                                const route = variant.routeLabel ? [variant.routeLabel] : [target, profile];
+                                return [...new Set([...(full || searchAll ? route : []), edition].filter(Boolean))].join(' · ');
                             }
                             const ackPlatform = variant.routes?.find(route => route.startsWith('ack:'))?.slice(4);
                             const ackRoute = ackPlatform && (device ? ackRouteFor(variant.language, device, ackPlatform) :

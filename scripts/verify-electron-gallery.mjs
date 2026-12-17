@@ -221,8 +221,12 @@ try {
             await get('code-examples-trigger').click();
             await get('catalog-search').fill('electron piano');
             await project.getByTestId('bw-catalog-item').click();
-            await project.getByTestId('bw-catalog-variant').first().waitFor();
-            assert.equal(await project.getByTestId('bw-catalog-variant').count(), 2);
+            const narrowChoices = project.getByTestId('bw-catalog-variant');
+            await narrowChoices.first().waitFor();
+            const wanted = galleryEntries.filter(entry => entry.groupId === 'electron-piano').map(entry => entry.id).sort();
+            assert.deepEqual((await narrowChoices.evaluateAll(items => items.map(item => item.dataset.variantId))).sort(), wanted);
+            const names = await narrowChoices.evaluateAll(items => items.map(item => item.getAttribute('aria-label')));
+            assert.equal(new Set(names).size, wanted.length, 'language and runtime identify each PIANO edition');
             assert.equal(await get('catalog-results').evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
             await page.screenshot({path: output + '/gallery-narrow-' + locale + '.png'});
             await get('open-full-example-library').click();

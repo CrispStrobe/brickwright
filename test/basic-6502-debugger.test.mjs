@@ -586,6 +586,8 @@ for (const backend of ['wasm32-wasi', 'wasm32-brickwright']) {
         assert.match(text(find('status')), /Write.*&3000/);
         assert.match(text(find('pixel')), /&3000 = FF/);
         assert.throws(() => find('variables'));
+        click('continue');
+        assert.equal(requests.pop()[0], 'continue');
         update({snapshot: {...frame, backend, reason: 'breakpoint', event: {kind: 'basic', line: 8, basicLine: 90, depth: 1},
             variables: {'title$': 'Piano', 'n%%': '9007199254740993'},
             arrays: {'score%': {bounds: [12, 7], values: ['1', '2'], partial: true}}}});
@@ -630,6 +632,9 @@ for (const backend of ['wasm32-wasi', 'wasm32-brickwright']) {
         update({snapshot: {...restored, live: true, backend}, checkpoint: {...checkpoint, visits: saved.starterVisits}});
         assert.match(text(find('status')), /Restored/);
         assert.deepEqual(restored.memory, patched.memory);
+        click('continue');
+        assert.equal(requests.pop()[0], 'continue');
+        update({snapshot: {...frame, live: true, liveDisplay: true, backend}});
         await act(async () => { await ref.current.resume('continue'); });
         const [resume, options] = requests.pop();
         assert.equal(resume, 'live');

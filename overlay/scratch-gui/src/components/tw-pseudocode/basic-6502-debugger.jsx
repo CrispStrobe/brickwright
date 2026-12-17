@@ -609,7 +609,10 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
             visits.current = visited;
             if (starterVisits !== undefined) options.starterVisits = starterVisits;
         }
-        if (command === 'live' || (livePause && command === 'continue')) {
+        // Compiled frames also support checkpoints during an ordinary trace.
+        // Keep Continue in the debugger unless that run entered the live display.
+        const resumeDisplay = livePause && (!compiled || snapshot.liveDisplay);
+        if (command === 'live' || (resumeDisplay && command === 'continue')) {
             if (!electron || (paused && !livePause)) return;
             if (!player.current) player.current = createLiveDisplay(setLiveStop);
             const active = player.current;
