@@ -6450,7 +6450,8 @@ ${document.code}` : document.code;
         if (result?.isCurrent() && this.state.conversionReport?.preserved) showCircuitDebugger();
     },
 
-    async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false, sourceIsCurrent} = {}) {
+    async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false, sourceIsCurrent,
+        exampleSelection = null} = {}) {
         if (pseudocode == null && this.state.lang === 'basic' && this.standaloneBasicProfile()) return;
         const vm = this.props.vm;
         const conversionRequest = {};
@@ -6758,6 +6759,7 @@ ${document.code}` : document.code;
             // Document restoration creates the buffers that React actually
             // publishes. Keep that revision's identity for the load receipt.
             let publishedBuffers = null;
+            let finishExample;
             await new Promise(resolve => publishEditor(state => {
                 const update = {
                     ...this.withRetainedDrafts(this.codeDocumentState(this.codeDocumentWithBuffers(nb, authoredDocument.lang, languageAtStart,
@@ -6772,8 +6774,12 @@ ${document.code}` : document.code;
                         changed: classified.changed, unsupported: classified.unsupported} : null
                 };
                 publishedBuffers = update.buffers;
+                if (exampleSelection) finishExample = this.ownCodeExampleConversion(exampleSelection, update, state);
                 return update;
-            }, resolve));
+            }, () => {
+                finishExample?.();
+                resolve();
+            }));
             // Existing callers may ignore this receipt. Multi-step loaders
             // use it to distinguish an applied conversion from an early
             // cancellation, and to revoke later work when its project/editor

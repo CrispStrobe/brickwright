@@ -37,6 +37,7 @@ function guiFixture ({receive = true, cad = async () => true, cadAvailable = tru
         setStarterOpen: set('open'), setStarterBusy: set('busy'), setStarterError: set('error'),
         setActiveLessonId: set('lesson'), setLessonInitialEvent: set('initial'), setLessonsOpen: set('lessonsOpen'),
         setRobotLabWanted: set('robots'), setCadPreference: set('cadPreference'), setCadWanted: set('cad'),
+        setCircuitView: set('rightView'),
         robotLabIndex: 5, cadTabIndex: 6,
         process: {env: {BW_ENABLE_CAD: cadAvailable}},
         loadCadModule: async () => ({openCadRobotProject: cad})
@@ -162,13 +163,14 @@ test('a CAD starter declined in the native prompt does not enable CAD or switch 
     assert.deepEqual(f.tabs, []);
 });
 
-test('opening a CAD example from Code acknowledges Code without completing onboarding', async () => {
+test('opening a CAD example from Code docks it next to Code without completing onboarding', async () => {
     const f = guiFixture();
     const answer = deferred();
     f.event('bw-open-cad-code-example', {id: 'robot-tt-rover', onResult: answer.resolve});
     const result = await Promise.race([answer.promise, new Promise(resolve => setImmediate(() => resolve(null)))]);
     assert.deepEqual(result, {ok: true});
-    assert.deepEqual(f.tabs, [6]);
+    assert.deepEqual(f.tabs, []);
+    assert.deepEqual(f.state.rightView, {fullWidth: true, dock: 'cad'});
     assert.equal(f.storage.has('complete'), false);
     assert.equal(f.state.open, true);
 });
