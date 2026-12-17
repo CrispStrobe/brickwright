@@ -1037,6 +1037,38 @@ node scripts/probes/arcade-linux-aot/verify-nullable-images.mjs /tmp/arcade-null
 
 The audit and replay receipts are at `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-17-arcade-nullable-image-qualification/` on the VPS.
 
+### Cycle 112 after legacy action animations
+
+Named top-level `animation.createAnimation` objects support
+`addAnimationFrame`, `attachAnimation`, `setAction`, and interval and
+frame queries. One clock advances each animation even while none of
+its attached sprites selects that action. Switching or repeating an
+action leaves the clock running. The animation displays its current
+frame on the next animation update, while an unmatched action leaves
+the sprite's current image in place.
+
+Attachments track sprite generations. Destroyed sprites are pruned and
+a sprite that reuses a slot needs its own attachment. Legacy and modern
+animation dispatchers run in scene registration order.
+`stopAnimation` clears the legacy action when stopping image
+animations. A modal scene covers the root dispatcher until the scene
+resumes.
+
+All 213 probe tests passed. Four replays matched 116 MakeCode frames
+across action switching, registration order, sprite slot reuse, and a
+modal pause. Each of the seven Falling Duck snapshots passed its legacy
+animation setup and now reaches `image.create(2, scene.screenHeight())`
+in the repeating obstacle script.
+
+The full corpus has **308 headless smoke passes out of 1,199**.
+All continuing passes retained their sampled RGB hashes.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-action-animations.mjs /tmp/arcade-action-animations
+```
+
+The audit and replay receipts are at `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-17-arcade-action-animation-qualification/` on the VPS.
+
 ### Next Linux Arcade capabilities
 
 - **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
@@ -1062,13 +1094,6 @@ The audit and replay receipts are at `/mnt/storage/brickwright-corpora/native-li
   and ordering of sprite references returned from a procedure, and check
   callbacks that capture those references before supporting timed pickup.
   Re-audit Inventory and record any remaining arithmetic or timer gaps.
-- **Legacy action animations.** Start with the seven Falling Duck
-  snapshots that now reach `animation.createAnimation`. Trace
-  `addAnimationFrame`, `attachAnimation`, and `setAction` in pinned PXT.
-  Determine when the first frame draws and how the scheduler handles
-  repeated actions, switching actions, unmatched actions, and sprite
-  destruction. Qualify those behaviors with a differential replay and
-  re-audit the seven original snapshots.
 - **Image and sprite lists.** Use `League-Microbit/bunny-hop` to qualify
   an empty `Image[]`, assignment of a literal list, `length`, and
   indexed selection in a projectile call. Use the seven archived wire
@@ -1078,12 +1103,15 @@ The audit and replay receipts are at `/mnt/storage/brickwright-corpora/native-li
   Compare against PXT and re-audit each original snapshot.
 - **Image allocation and mutation.** Start with
   `thrashman2015/blocky-boss-battle` and the Falling Duck gap image.
-  Qualify `image.create`, `clone`, `fill`, and `setPixel`. Define
-  ownership for aliases, sprite and backdrop references, and suspended
-  scripts. Compare aliasing, independent clones, clipping, and repeated
-  replacement against PXT. Prove that replacement has bounded memory
-  use. Qualify the constant `image.ofBuffer(hex…)` path separately
-  against `BioShrimpCoding/duckie`, including malformed data.
+  First qualify `image.create(2, scene.screenHeight())` and `fill` in
+  the repeating Falling Duck obstacle callback. Define ownership for
+  aliases, sprite and backdrop references, and suspended scripts. The
+  replay must cover visible edits, hitbox updates, and repeated allocation
+  and destruction with bounded memory. Then qualify `clone` and
+  `setPixel` with independent clone storage and out-of-bounds clipping.
+  Re-audit all seven Falling Duck snapshots. Qualify
+  `image.ofBuffer(hex…)` separately against `BioShrimpCoding/duckie`,
+  including malformed constant data.
 - **Boolean generation buffers.** Use `jwunderl/arcade-conways` to
   qualify `buffers = [[], []]` and indexed column and row initialization.
   Preserve the aliases created by indexing the two generation buffers,
