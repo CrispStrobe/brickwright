@@ -38,9 +38,16 @@ export async function dispatchCircuitRequest (host, packet) {
             if (d > 255 || (!threeBytes && c > 255)) return -1;
             return await host.serialTransfer('i2c', a, b * 65536 + (threeBytes ? c : c * 256 + d), threeBytes ? d : 0);
         }
-        case 8:
-            if (a > 16383 || b > 16383 || d > 256) return -1;
-            return await host.serialTransfer('spi', a * 16384 + b, d * 65536 + c);
+        case 8: {
+            if (a > 16383 || b > 16383) return -1;
+            if (d <= 256) return await host.serialTransfer('spi', a * 16384 + b, d * 65536 + c);
+            // Compact wire representation of two writes to the same MAX7219 register.
+            const register = c >> 8;
+            if (d < 512 || d > 767 || register < 1 || register > 15 || (b & 127) !== 127) return -1;
+            const pins = a * 16384 + b - 127 + (a >> 7);
+            const frame = register * 65536 + (d - 512) * 256 + (c & 255);
+            return await host.serialTransfer('spi', pins, frame);
+        }
         case 9:
             return b || c || d ? -1 : host.serialResult(a);
         default:
