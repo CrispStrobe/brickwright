@@ -1104,6 +1104,27 @@ node scripts/probes/arcade-linux-aot/verify-mutable-images.mjs /tmp/arcade-mutab
 
 The audit and replay receipts are at `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-17-arcade-mutable-image-qualification/` on the VPS.
 
+### Cycle 112 after packed images and parameter scoping
+
+The full audit remains at **315 native smoke passes out of 1,199**.
+All continuing passes retained each sampled RGB hash. All 217 probe
+tests passed. The two new differential fixtures matched 34 frames,
+and a replay built from all eight exported packed images in
+`BioShrimpCoding/duckie` matched another 10 frames. The existing gallery and
+mutable-image replays also matched 76 frames and the gallery fixture
+produced a SAMD51 UF2.
+
+The original Duckie snapshot now reaches its `Buffer[]` lighting state.
+`thrashman2015/blocky-boss-battle` reaches arithmetic on fractional
+sprite centers. The archived Python measurement converter now resolves
+its `choice` parameter and reports a separate collision with its
+`value()` function. `JonWoessner/jumpy-platformer` now reports the
+invalid packed payload in `apple.ts` at the image literal.
+
+The full corpus comparison, focused audit and headless receipts are at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-17-arcade-packed-images-scope-qualification/`
+on the VPS.
+
 ### Next Linux Arcade capabilities
 
 - **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
