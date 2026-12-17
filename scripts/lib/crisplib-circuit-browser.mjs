@@ -41,6 +41,8 @@ export async function runBench(language, bench, verify = true, source, target = 
         entry.pin === remapCrispLibArguments(target, 1, [pin])[0])?.terminal;
     const led = [], edges = [], contact = [];
     const outputPatterns = [];
+    const matrixFills = [];
+    const backlightLevels = [];
     let lastLatch, keypadReleased, stimulusChanged = false;
     const isI2cBatch = ['ds3231', 'mcp4725', 'at24c02', 'as5600', 'bmp280'].includes(bench);
     let device, firstOledByte;
@@ -82,7 +84,7 @@ export async function runBench(language, bench, verify = true, source, target = 
             const latch = board.getDeviceState('shift').latchReg;
             if (latch !== lastLatch) {
                 lastLatch = latch;
-                const count = bench === '74hc595' ? 8 : 7;
+                const count = 8;
                 const lit = Array.from({length: count}, (_, i) =>
                     -board.branchCurrent(`led${i}`, 'anode') > 0.0005 ? 1 << i : 0);
                 outputPatterns.push([latch, lit.reduce((mask, bit) => mask | bit, 0)]);
@@ -171,11 +173,12 @@ export async function runBench(language, bench, verify = true, source, target = 
             const state = board.getDeviceState('bmp');
             device = {mode: state.regs[0xf4], temperature: state.temperature, pressure: state.pressure};
         }
-        if (bench === 'ssd1306') {
+        if (bench === 'ssd1306' || bench === 'sh1106') {
             const state = board.getDeviceState('oled');
             firstOledByte = state.fb[0];
             device = {on: state.displayOn, mode: state.addrMode, pump: state.chargePump,
-                bytes: Array.from(state.fb.slice(380, 384)), final: state.fb[1023]};
+                bytes: Array.from(state.fb.slice(380, 384)), final: state.fb[1023], corner: state.fb[127],
+                title: Array.from(state.fb.slice(428, 436))};
         }
         if (bench === 'servo') {
             const state = board.getDeviceState('servo');
@@ -184,6 +187,18 @@ export async function runBench(language, bench, verify = true, source, target = 
         const lcd = board.getDeviceState('lcd');
         if (lcd) display = {row1: String.fromCharCode(...lcd.ddram.slice(0, 5)),
             row2: String.fromCharCode(...lcd.ddram.slice(42, 44)), on: lcd.displayOn};
+        if (bench === 'lcd20' && lcd) {
+            display.row4End = String.fromCharCode(...lcd.ddram.slice(78, 80));
+        }
+        if (bench === 'lcd20' || bench === 'hd44780') {
+            const backpack = board.getDeviceState('backpack');
+            if (backpack) {
+                const level = Boolean(backpack.outputReg & 8);
+                if (backlightLevels.at(-1) !== level) backlightLevels.push(level);
+            }
+        }
+        if (bench === 'max7219' && matrix && matrix.digits.every(value => value === matrix.digits[0]) &&
+            matrixFills.at(-1) !== matrix.digits[0]) matrixFills.push(matrix.digits[0]);
     });
     const visibleLed = [];
     // The Designer's LED reader is sampled at the canvas' 100 ms cadence.
@@ -212,7 +227,7 @@ export async function runBench(language, bench, verify = true, source, target = 
     }
     return {status, text, led, visibleLed, edges, contact, maxVelocity, minVelocity, expander, display, expelledLed, safeDirection, braked,
         repeatedStarts, rtcTimes, dacReadings, eeprom, matrix, matrixPair, matrixRows, displayTest, adcCodes, adcVoltages, device, firstOledByte,
-        outputPatterns, keypadReleased,
+        outputPatterns, keypadReleased, matrixFills, backlightLevels,
         elapsedMs: Number(board.getTime()) / 1e6, powered: board.powered,
         released: board.getPinStates().every(pin => pin.mode === 'input')};
 }

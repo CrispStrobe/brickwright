@@ -55,6 +55,7 @@ const KNOWN_UNWIRED = {
     'verify-crisplib-l293d-firmware.mjs': 'manual/local: installed simulator exercises a locally compiled Pico UF2 or STM32 BIN on a wired L293D.',
     'verify-crisplib-lcd20-firmware.mjs': 'manual/local: installed simulator compares the 20×4 display against the expected text from a supplied Pico UF2 or STM32 BIN.',
     'verify-crisplib-native-digital.mjs': 'manual/local: builds and replays CrispBASIC digital examples for STC89 and STM32. Requires CRISPLIB_SDK_DIR, SDCC and ARM GCC.',
+    'verify-crisplib-native-display.mjs': 'manual/local: builds and replays CrispBASIC display examples for STM32. Requires CRISPLIB_SDK_DIR and ARM GCC.',
     'verify-crisplib-microbit-v2-gallery.mjs': 'manual/local: served micro:bit V2 Circuit examples for all five consumers. Supports GPIO/motor, --spi-sensors, --i2c-peripherals and --snapshots.',
     'verify-crisplib-sensor-snapshots.mjs': 'manual/local: installed simulator checks the target firmware and decoded I²C sensor snapshots. Takes the target, a local image and optional sensor cases.',
     'verify-crisplib-stc89-measurements.mjs': 'manual/local: builds and replays CrispBASIC measurement lessons for STC89. Requires CRISPLIB_SDK_DIR and SDCC.',

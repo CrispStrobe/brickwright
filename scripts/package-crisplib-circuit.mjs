@@ -20,6 +20,8 @@ if (sdkPath) {
     const providerPaths = {
         'provider/circuit_devices.c': 'c/core/circuit_devices.c',
         'provider/oled-init.h': 'c/core/oled-init.h',
+        'provider/ssd1306_font.h': 'c/core/ssd1306_font.h',
+        'provider/ssd1306_canvas.inc': 'c/core/ssd1306_canvas.c',
         'provider/gpio.c': 'c/core/gpio.c',
         'provider/pcf8574.c': 'c/core/pcf8574.c',
         'provider/hd44780.c': 'c/core/hd44780.c',
@@ -40,15 +42,17 @@ if (sdkPath) {
     }
     const provider = Object.fromEntries(await Promise.all(Object.entries(providerPaths).sort()
         .map(async ([name, path]) => [name, await read(path)])));
+    provider['provider/circuit_devices.c'] = '#define CRISP_OLED_SHORT_TRANSPORT\n' +
+        provider['provider/circuit_devices.c'];
     // Keep the eight trusted compilation units in the installed ACK package.
     // These prefixed definitions and their adapters share the existing provider unit.
     provider['provider/ack_em_circuit.c'] += '\n' +
-        ['l293d_circuit', 'circuit_api', 'circuit_basic', 'circuit_text', 'circuit_text_basic']
+        ['l293d_circuit', 'ssd1306_canvas', 'circuit_api', 'circuit_basic', 'circuit_text', 'circuit_text_basic']
             .map(name => `#include "${name}.inc"\n`).join('');
     const basicModules = Object.fromEntries(await Promise.all(Object.entries({
         gpio: 'gpio-debounce', pwm: 'gpio-pwm', motor: 'gpio-motor', pcf8574: 'pcf8574', hd44780: 'hd44780',
         ds3231: 'ds3231', mcp4725: 'mcp4725', at24c02: 'at24c02', max7219: 'max7219', mcp3008: 'mcp3008',
-        bh1750: 'bh1750', as5600: 'as5600', ssd1306: 'ssd1306', bmp280: 'bmp280', servo: 'servo',
+        bh1750: 'bh1750', as5600: 'as5600', ssd1306: 'ssd1306', 'oled-canvas': 'oled-canvas', 'oled-data': 'oled-data', bmp280: 'bmp280', servo: 'servo',
         sensors: 'i2c-sensors', 'digital-controls': 'digital-controls', 'gpio-peripherals': 'gpio-peripherals'
     }).map(async ([key, file]) => [key, await read(`bindings/basic/${file}.bas`)])));
     for (const transport of ['i2c-transfer', 'spi-transfer']) {

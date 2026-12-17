@@ -88,25 +88,21 @@ try {
             }
         } else if (scenario === 'oled-text' || scenario === 'sh1106-text') {
             const sh1106 = scenario === 'sh1106-text';
-            const face = `[data-part-face="${sh1106 ? 'sh1106' : 'ssd1306'}"] canvas`;
-            const screen = page.locator(face);
+            const face = `[data-part-face="${sh1106 ? 'sh1106' : 'ssd1306'}"] [data-oled-pixels]`;
             // gate-shapes-allow (EVENT-AS-STATE): synchronisation before checking the complete framebuffer and rendered pixels below.
-            await screen.waitFor({state: 'visible'});
+            await page.locator(face).waitFor({state: 'visible'});
             await page.waitForFunction(({expected, selector}) => {
                 const state = window.__board?.getDeviceState('oled');
-                const canvas = document.querySelector(selector);
-                if (!state?.displayOn || !canvas || !expected.every((byte, i) => byte === state.fb[i]))
+                const path = document.querySelector(selector)?.querySelector('path')?.getAttribute('d');
+                if (!state?.displayOn || !path || !expected.every((byte, i) => byte === state.fb[i]))
                     return false;
-                const pixels = canvas.getContext('2d').getImageData(0, 0, 128, 64).data;
-                return expected.every((byte, i) => {
-                    const x = i % 128, page = Math.floor(i / 128);
-                    for (let bit = 0; bit < 8; bit++) {
-                        const y = page * 8 + bit;
-                        if (pixels[(y * 128 + x) * 4] !== ((byte & (1 << bit)) ? 255 : 0))
-                            return false;
-                    }
-                    return true;
-                });
+                const rendered = new Uint8Array(1024);
+                for (const [, x, centerY, length] of path.matchAll(/M(\d+) (\d+)\.5h(\d+)/g)) {
+                    const y = Number(centerY);
+                    const start = (y >> 3) * 128 + Number(x);
+                    for (let i = 0; i < Number(length); i++) rendered[start + i] |= 1 << (y & 7);
+                }
+                return expected.every((byte, i) => byte === rendered[i]);
             }, {expected: expectedOledFrame(sh1106), selector: face}, {timeout: 180000});
         } else if (scenario === 'lcd20') {
             // gate-shapes-allow (EVENT-AS-STATE): synchronisation before checking display power, contrast, all four rendered rows and dimensions.

@@ -18,9 +18,13 @@ export const resolveCrispBasicPinMap = resolvePortableGpioController;
  * Keeps the circuit's component state and controls; FNmillis starts at zero
  * relative to the acquired board time. Never calls board.reset(), which would
  * revoke someone else's clock lease. Solver batches yield outside lease.run().
+ * An OLED panel reserves enough steps for a full 1 KiB I²C upload and its
+ * framing. Wired programs without one keep the standard solver budget.
  */
 export function createCrispBasicBoardHost({board, signal, SimulationError, clock = null,
-    maxTimeMs = 60000, maxSolverSteps = 65536, maxTraceEvents = 4096,
+    maxTimeMs = 60000, maxSolverSteps = board?.getParts?.().some(part =>
+        part.kind === 'ssd1306' || part.kind === 'sh1106') ? 262144 : 65536,
+    maxTraceEvents = 4096,
     maxStepsPerBatch = 16, yieldTask = () => new Promise(resolve => setTimeout(resolve, 0)),
     onInvalidate = () => {}} = {}) {
     if (typeof SimulationError !== 'function') throw new TypeError('SimulationError constructor is required');
