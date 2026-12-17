@@ -14,7 +14,7 @@ import starterLessons from '../overlay/scratch-gui/src/lib/code-example-electron
 import lessons, {electronLessons, w65c02Lessons, z80Lessons} from '../overlay/scratch-gui/src/lib/code-example-basic-6502.js';
 import {shareOfBudget} from './lib/gate-budget.mjs';
 import {p5BuildServer} from './lib/p5-build-server.mjs';
-import {selectCodeLanguage} from './lib-code-actions.mjs';
+import {openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -94,9 +94,29 @@ const moveCursor = (page, needle, offset = 0) => editor(page).evaluate((el, {nee
     view.dispatch({selection: {anchor: index + offset}, scrollIntoView: true});
 }, {needle, offset});
 
+async function showCodeDebugger (page) {
+    const pane = page.locator('[data-debugger-solo-pane]');
+    if (!await pane.isVisible()) {
+        await openCodeActions(page);
+        await page.getByTestId('bw-open-circuit-debugger-menu').click();
+    }
+    await pane.waitFor();
+}
+
+async function readyElectronScreen (page) {
+    const screen = page.getByTestId('bw-screen-face-electron');
+    await screen.getByTestId('bw-screen-face-canvas').waitFor();
+    await page.waitForFunction(() => {
+        const canvas = document.querySelector('[data-testid="bw-screen-face-electron"] canvas');
+        return canvas && (canvas.width !== 300 || canvas.height !== 150);
+    });
+    await screen.locator('[tabindex="0"]').focus();
+}
+
 async function select (page, id) {
     await profile(page).selectOption(id);
     await profile(page).locator('option[value="' + id + '"]:checked').waitFor({state: 'attached'});
+    if (id === 'electron6502') await showCodeDebugger(page);
 }
 
 async function assertNumbers (page, expected) {
@@ -214,6 +234,7 @@ async function pickLesson (page, title) {
     if (!await choice.count()) await picker.getByTestId('bw-catalog-search').fill(title);
     await choice.click();
     await picker.waitFor({state: 'hidden'});
+    if (await profile(page).inputValue() === 'electron6502') await showCodeDebugger(page);
 }
 
 async function runGallery (page, cpu, rows, expected) {
@@ -253,17 +274,22 @@ async function runGallery (page, cpu, rows, expected) {
 }
 
 async function playStarter (page) {
-    const ready = () => button(page, 'live-state').filter({hasText: 'Waiting'}).waitFor();
-    const stop = reason => page.locator('[data-testid="bw-6502-status"][data-reason="' + reason + '"]').waitFor();
+    const ready = () => readyElectronScreen(page);
+    const stop = async reason => {
+        await showCodeDebugger(page);
+        await page.locator('[data-testid="bw-6502-status"][data-reason="' + reason + '"]').waitFor();
+    };
     await pickLesson(page, 'Starter · INTRO · DE');
     await button(page, 'live').click();
     await ready();
     await page.keyboard.press('Space');
     await page.keyboard.press('3');
     await page.keyboard.press('Enter');
+    await showCodeDebugger(page);
     const launch = button(page, 'next-workshop').filter({hasText: 'PIANO · DE'});
     let [worker] = await Promise.all([execution(page), launch.click()]);
     await ready();
+    await showCodeDebugger(page);
     await button(page, 'pause').click();
     await stop('paused');
     await button(page, 'watches').fill('&72');
@@ -310,9 +336,10 @@ async function playStarter (page) {
 
 async function saveSong (page, keys, notes, project) {
     const [worker] = await Promise.all([execution(page), button(page, 'live').click()]);
-    await button(page, 'live-state').filter({hasText: 'Waiting'}).waitFor();
+    await readyElectronScreen(page);
     for (const key of keys) await page.keyboard.press(key);
     await Promise.all([worker.waitForEvent('close'), page.keyboard.press('q')]);
+    await showCodeDebugger(page);
     await page.locator('[data-testid="bw-6502-status"][data-reason="end"]').waitFor();
     await openProgress(page);
     await button(page, 'save-work').click();
@@ -358,6 +385,7 @@ async function openProject (page, buffer, project) {
     await page.waitForFunction(({id, source}) => document.querySelector('[data-testid="bw-basic-profile"]')?.value === id &&
         document.querySelector('[data-testid="bw-code-editor"] .cm-content')?.cmTile?.root.view.state.doc.toString() === source, project);
     assert.equal(await page.getByTestId('bw-device-select').inputValue(), '');
+    if (project.id === 'electron6502') await showCodeDebugger(page);
 }
 
 async function restoreProject (page, buffer, project) {
@@ -882,9 +910,10 @@ async function offlineCollection (page, {bytes, record}) {
     await importProgress(page, record);
     await pickLesson(page, starterLessons.find(row => row.id === 'starter-piano-de-expanded').title.en);
     await button(page, 'live').click();
-    await button(page, 'live-state').filter({hasText: 'Waiting'}).waitFor();
+    await readyElectronScreen(page);
     await page.keyboard.press('d');
     await page.keyboard.press('q');
+    await showCodeDebugger(page);
     await page.locator('[data-testid="bw-6502-status"][data-reason="end"]').waitFor();
     await openProgress(page);
     const changed = await exportProgress(page);

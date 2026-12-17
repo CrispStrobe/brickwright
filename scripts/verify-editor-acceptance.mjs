@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {createReadStream} from 'node:fs';
-import {stat} from 'node:fs/promises';
+import {readFile, stat} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {extname, resolve, sep} from 'node:path';
@@ -51,7 +51,7 @@ async function robotReady (page, file) {
 async function gesture (page, label, value) {
     await page.getByTestId('bw-settings-menu-trigger').click();
     const setting = page.getByLabel(label, {exact: true});
-    if (!await setting.isVisible()) await page.getByText('3D navigation', {exact: true}).click();
+    if (!await setting.isVisible()) await page.getByLabel('3D navigation', {exact: true}).getByText('3D navigation', {exact: true}).click();
     await setting.selectOption(value);
 }
 
@@ -127,8 +127,8 @@ async function servo (page) {
             return window.__bwExampleBench?.device === board &&
                 code.toLowerCase().includes(`pin servo = ${pin}`) &&
                 data?.parts.some(part => part.id === 'MCU' && part.kind === kind) &&
-                data?.wires.some(wire => wire.from === 'MCU' && wire.fromTerminal?.toLowerCase() === pin &&
-                    wire.to === 'SERVO_servo' && wire.toTerminal === 'signal');
+                data?.wires.some(wire => (wire.from.part || wire.from) === 'MCU' && wire.fromTerminal?.toLowerCase() === pin &&
+                    (wire.to.part || wire.to) === 'SERVO_servo' && wire.toTerminal === 'signal');
         }, {board, kind, pin});
     }
 }
@@ -143,13 +143,7 @@ async function electron (page) {
     await card.locator('[data-variant-id="electron-intro-basic-ii-standalone-en"]').click();
     await page.locator('[data-bw-stage-dock="controller"]').waitFor();
     assert.equal(await page.getByTestId('bw-basic-profile').inputValue(), 'basic-ii');
-    await openCodeActions(page);
-    await page.getByTestId('bw-open-circuit-debugger-menu').click();
-    const debuggerPane = page.locator('[data-debugger-solo-pane]');
-    const outline = debuggerPane.getByTestId('bw-code-outline-toggle');
-    await outline.click();
-    await debuggerPane.getByTestId('bw-code-outline').waitFor();
-    assert.equal(await page.locator('.cm-editor').getByTestId('bw-code-language-tools').count(), 0);
+
 }
 
 async function electronLive (page) {
@@ -159,10 +153,15 @@ async function electronLive (page) {
     const editor = page.locator('.cm-content');
     await editor.click();
     await page.keyboard.press('ControlOrMeta+a');
-    await page.keyboard.insertText('10 MODE 0\n20 PRINT "CONTROLLER SCREEN"\n30 GOTO 30');
+    const pixels = await readFile(new URL('../packages/crisp-basic/examples/assembler/electron/pixels.bas', import.meta.url), 'utf8');
+    await page.keyboard.insertText(pixels.replace('210 END', '210 INPUT A'));
     await openCodeActions(page);
     await page.getByTestId('bw-open-circuit-debugger-menu').click();
-    await page.locator('[data-debugger-solo-pane]').getByTestId('bw-6502-live').click();
+    const debuggerPane = page.locator('[data-debugger-solo-pane]');
+    await debuggerPane.getByTestId('bw-code-outline-toggle').click();
+    await debuggerPane.getByTestId('bw-code-outline').waitFor();
+    assert.equal(await page.locator('.cm-editor').getByTestId('bw-code-language-tools').count(), 0);
+    await debuggerPane.getByTestId('bw-6502-live').click();
     const screen = page.getByTestId('bw-screen-face-electron').getByTestId('bw-screen-face-canvas');
     await screen.waitFor();
     await screen.evaluate(canvas => new Promise((resolve, reject) => {
@@ -201,7 +200,7 @@ try {
     for (const [name, run] of Object.entries(cases)) {
         if (process.argv.length > 2 && !process.argv.slice(2).includes(name)) continue;
         const page = await browser.newPage({locale: 'en-US', viewport: {width: 1560, height: 900}, serviceWorkers: 'block'});
-        page.setDefaultTimeout(45000);
+        page.setDefaultTimeout(Number(process.env.BW_ACCEPTANCE_TIMEOUT) || 45000);
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
         await page.addInitScript(() => {
@@ -214,7 +213,20 @@ try {
             assert.deepEqual(errors, []);
             console.log(`PASS ${name}`);
         } catch (error) {
-            console.error(`FAIL ${name}`, error, errors);
+            console.error(`FAIL ${name}`, error, errors, await page.evaluate(() => {
+                const runtime = window.__brickwrightStore?.getState().scratchGui.vm.runtime;
+                const bench = runtime?.circuitModel?.toJSON?.();
+                const attr = (selector, attribute) => document.querySelector(selector)?.getAttribute(attribute);
+                return {panes: [...document.querySelectorAll('[data-bw-stage-dock]')].map(e => e.dataset.bwStageDock),
+                    debuggerVisible: Boolean(document.querySelector('[data-debugger-solo-pane]')),
+                    tools: document.querySelector('[data-testid="bw-code-language-tools"]')?.textContent,
+                    basic: document.querySelector('[data-testid="bw-basic-profile"]')?.value,
+                    code: document.querySelector('.cm-content')?.innerText.slice(0, 320),
+                    status: attr('[data-testid="bw-code-editor"]', 'data-code-operation-status'),
+                    bench: window.__bwExampleBench, firstParts: bench?.parts.slice(0, 5).map(({id, kind}) => [id, kind]),
+                    firstWires: bench?.wires?.slice(0, 4), electron: document.querySelector('[data-testid="bw-6502-debugger"]')?.textContent.slice(0, 320)
+                };
+            }).catch(() => null));
             failures.push(name);
         } finally {
             await page.close();
