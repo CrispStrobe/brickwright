@@ -218,6 +218,12 @@ test('Circuit Sim starts wired blocks and supports a second run after stop', () 
     actions.length = 0;
     run.call({...circuit, _coupledBoard: {}}, window, CustomEvent);
     assert.deepEqual(actions, ['simulation-only'], 'a coupled board already has an owner');
+    for (const phase of ['preparing', 'compiling', 'running']) {
+        actions.length = 0;
+        vm.runtime.cadCircuitSimulation = {state: () => ({phase})};
+        simulate();
+        assert.deepEqual(actions, [], `CAD owns Circuit Run while ${phase}`);
+    }
 });
 
 test('the circuit tab shows a runner\'s board only while its run lives', () => {
