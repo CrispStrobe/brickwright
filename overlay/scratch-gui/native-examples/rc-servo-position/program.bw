@@ -1,0 +1,13 @@
+DEVICE STC12C5A60S2
+CLOCK 11059200
+PIN servo = P1.3 OUTPUT
+PART arm = SERVO 1
+
+WHEN flag clicked:
+  set arm angle to 90
+  wait 1 seconds
+  set arm angle to 30
+  wait 1 seconds
+  set arm angle to 150
+  wait 1 seconds
+  set arm angle to 90

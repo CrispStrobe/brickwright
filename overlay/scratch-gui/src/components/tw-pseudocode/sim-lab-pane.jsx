@@ -404,7 +404,6 @@ const DOCK_PROPERTIES_PX = 1280;
 /** What is hidden in Build stays hidden for the browser session (view state, not the model). */
 const HIDDEN_STORAGE_KEY = 'bw-sim-lab-hidden';
 /** The legacy mouse preset remains available to existing Simulate sessions. */
-const MOUSE_PRESET_KEY = 'bw-sim-lab-mouse-preset';
 /** Set once the coach marks were put away on this device (sim-lab-coach.jsx). */
 const COACH_KEY = 'bw-sim-lab-coach-done';
 
@@ -1864,7 +1863,7 @@ class SimLabPane extends React.Component {
             signal.addEventListener('abort', cancelProgram, {once: true});
             if (signal.aborted) cancelProgram();
             try {
-                if (!await this.loadExample({handoff, preparedProgram, request: program})) return false;
+                if (!await this.loadExample({handoff, preparedProgram, request: program, syncCode: true})) return false;
             } finally {
                 signal.removeEventListener('abort', cancelProgram);
             }
@@ -1985,7 +1984,7 @@ class SimLabPane extends React.Component {
      * Code tab, built into blocks as the arena's reference solutions are; the robot goes
      * onto the mat the program is written for.
      */
-    async loadExample ({onlyIfEmpty = false, onReady, handoff, preparedProgram, request = new AbortController()} = {}) {
+    async loadExample ({onlyIfEmpty = false, onReady, handoff, preparedProgram, syncCode = false, request = new AbortController()} = {}) {
         const entry = this.shippedModel();
         if (this.disposed || request.signal.aborted || !entry?.example || handoff?.isCurrent() === false) return false;
         const vm = this.props?.vm;
@@ -2036,7 +2035,7 @@ class SimLabPane extends React.Component {
         }
         if (this.state.status === 'running') this.pause({programRequest: request});
         if (!current()) return false;
-        const publishSource = async lang => {
+        const publishSource = async (lang, source = code) => {
             let cancel;
             try {
                 return await new Promise((resolve, reject) => {
@@ -2044,7 +2043,7 @@ class SimLabPane extends React.Component {
                     cancel = () => resolve(false);
                     signal.addEventListener('abort', cancel, {once: true});
                     window.dispatchEvent(new CustomEvent('bw-load-pseudocode', {
-                        detail: {code, lang, device: handoff?.device, source: `sim-lab:${entry.file}`, signal, isCurrent: current,
+                        detail: {code: source, lang, device: handoff?.device, source: `sim-lab:${entry.file}`, signal, isCurrent: current,
                             applySource: handoff?.applySource, onComplete: result => {
                                 if (!current() || result?.cancelled) resolve(false);
                                 else if (result?.ok === true) resolve(true);
@@ -2058,9 +2057,11 @@ class SimLabPane extends React.Component {
         };
         try {
             let loaded;
-            if (blocksExample) loaded = await this.loadBlocksExample(code, current, target, preparedProgram?.blocks);
-            else if (entry.example.endsWith('.nqc')) {
-                loaded = await this.loadRcxExample(code, current, handoff && (() => publishSource('nqc')));
+            if (blocksExample) {
+                loaded = await this.loadBlocksExample(code, current, target, preparedProgram?.blocks);
+                if (loaded && syncCode && current()) loaded = await publishSource('blocks', vm.toJSON());
+            } else if (entry.example.endsWith('.nqc')) {
+                loaded = await this.loadRcxExample(code, current, (syncCode || handoff) && (() => publishSource('nqc')));
             } else loaded = await publishSource();
             if (!loaded) {
                 if (current()) this.setState({programLoading: false});
@@ -2358,7 +2359,6 @@ class SimLabPane extends React.Component {
                     }
                 });
             }
-            this.view.setMousePreset(this.storedMousePreset());
             this.view.canvas.setAttribute('aria-label', this.t('canvasLabel'));
             this.view.setPorts(insight.ports.map(item => ({...item, label: this.portLabelText(item)})));
             this.view.setMotion({joints: insight.joints, gears: insight.gears, tints: insight.tints.bodies});
@@ -4024,14 +4024,6 @@ class SimLabPane extends React.Component {
         const m = this.lib && target && this.lib.CATALOG.get(target);
         const c = m && m.connectors.find(x => x.id === connector);
         return c ? c.type : null;
-    }
-
-    storedMousePreset () {
-        try {
-            return localStorage.getItem(MOUSE_PRESET_KEY) === 'studio' ? 'studio' : 'brickwright';
-        } catch {
-            return 'brickwright';
-        }
     }
 
     /**

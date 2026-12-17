@@ -3,7 +3,8 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import {confirmAsync} from '../../lib/native-dialog.js';
 import {createLiveDisplay, literalOperands, visitWorkshop, workshopTarget} from '../../lib/basic-electron-live.js';
-import {inspectPixel, paintDisplay, paintDetail} from '../../lib/basic-electron-video.js';
+import {inspectPixel, paintDisplay, paintDetail, electronRgbaFrame} from '../../lib/basic-electron-video.js';
+import {createFrameChannel} from '../../lib/screen-session.js';
 
 const LABELS = {
     en: {
@@ -444,20 +445,30 @@ const ElectronDisplay = ({snapshot, t}) => {
 
 const LiveScreen = ({frame, player, waiting, t}) => {
     const canvas = React.useRef(null);
+    const frames = React.useMemo(createFrameChannel, []);
+    const [mirrored, setMirrored] = React.useState(false);
     React.useLayoutEffect(() => {
-        canvas.current?.focus();
+        const send = (key, pressed) => player.key({key, preventDefault () {}, stopPropagation () {}}, pressed);
+        const release = globalThis.window?.bwMountScreenSession?.({face: 'electron', title: 'Acorn Electron', frames,
+            keyDown: key => send(key, true), keyUp: key => send(key, false), help: t.focus});
+        setMirrored(Boolean(release));
+        if (!release) canvas.current?.focus();
+        return () => release?.();
+    }, [frames, player, t.focus]);
+    React.useLayoutEffect(() => {
         const away = () => player.pause();
         globalThis.window?.addEventListener('blur', away);
         return () => globalThis.window?.removeEventListener('blur', away);
     }, [player]);
     React.useLayoutEffect(() => {
-        if (frame && canvas.current) paintDisplay(canvas.current, frame);
-    }, [frame]);
+        if (frame && mirrored) frames.publish(electronRgbaFrame(frame));
+        else if (frame && canvas.current) paintDisplay(canvas.current, frame);
+    }, [frame, frames, mirrored]);
     return <div className="play">
-        <canvas ref={canvas} width={frame?.width || 320} height={frame?.height || 256} tabIndex={0}
+        {!mirrored && <canvas ref={canvas} width={frame?.width || 320} height={frame?.height || 256} tabIndex={0}
             aria-label={t.focus} data-testid="bw-6502-live-screen"
             onKeyDown={event => player.key(event, true)} onKeyUp={event => player.key(event, false)}
-            onBlur={player.release} />
+            onBlur={player.release} />}
         <div>
             <strong data-testid="bw-6502-live-state">{waiting ? t.waiting : t.running}</strong>
             <p>{t.focus}</p>

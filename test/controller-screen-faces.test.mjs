@@ -67,7 +67,12 @@ test('a screen face binds only to its own session and hides without one outside 
     assert.deepEqual([cpc, c64, code, button].map(widget => isScreenFaceVisible(widget, 'play', sessions)),
         [true, false, true, true]);
     assert.deepEqual([cpc, c64, code].map(widget => isScreenFaceVisible(widget, 'play', {})), [false, false, false]);
-    assert.deepEqual(Object.keys(SCREEN_FACES), [CODE_SCREEN_FACE, 'cpc', 'c64']);
+    const electron = addScreenFace(panel, 'electron');
+    assert.equal(screenFaceLabel('electron', 'de'), 'Acorn Electron');
+    assert.equal(isScreenFaceVisible(electron, 'play', sessions), false);
+    const electronSession = {face: 'electron', frames: createFrameChannel()};
+    assert.equal(screenFaceSession(electron, {electron: electronSession}), electronSession);
+    assert.deepEqual(Object.keys(SCREEN_FACES), [CODE_SCREEN_FACE, 'cpc', 'c64', 'electron']);
 });
 
 test('the Controller render binds the Code display and the running machine to their faces', () => {
