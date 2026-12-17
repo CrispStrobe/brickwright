@@ -46,3 +46,10 @@ redistributable rtrussell BBC BASIC (Z80) COM over its CP/M BDOS shim, adds
 `10 PRINT 6*7`, and checks `42` appears in the CRTC shared-RAM screen under
 the 40-column terminal geometry (skips only when no BBCBASIC.COM sibling is
 present; present here).
+
+
+MUSIC-02 engine proof added to `bw-board/test/m6502-music-workstation.test.mjs`:
+a hand-assembled VIA PA0-PA3 active-low piano scans four keys, emits VIA B
+note-on/off events without retrigger while held, prioritises simultaneous
+keys, falls back on release, retunes AY R0 per row, silences on all-up, and
+shows a broken key row leaves the other rows working.

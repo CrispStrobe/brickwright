@@ -99,7 +99,7 @@ serial and Aurora benches. Preserve those configurations.
 | Task | Scope and prerequisite | Done when |
 |---|---|---|
 | MUSIC-01 · P0 | Recreate the combined ENG-11 fixture, seat it with PART-03 and expose it via UI-03. | From reset at 1 MHz, a bounded 11,000-step run produces VIA B `$55`, varying PCM and one 13-pixel note. Check the measured period against the declared model. Moving MODE to A1 diagnoses A0. |
-| MUSIC-02 · P0 | Turn the tone into a VIA-scanned piano. | Press, hold, release and simultaneous keys produce the expected sequence of note-on and note-off events. A missing row changes only the relevant keys. |
+| MUSIC-02 · P0 ✅ | Turn the tone into a VIA-scanned piano. | Press, hold, release and simultaneous keys produce the expected sequence of note-on and note-off events. A missing row changes only the relevant keys. |
 | MUSIC-03 · P1 | Add three voices, mixer noise and envelopes after MUSIC-02. | Solo and mute each voice independently, compare the envelope and noise trace with a reference, then verify reset silences playback. |
 | MUSIC-04 · P1 | Display a score, add a pattern sequencer and make a tracker row editable. | Save a four-bar pattern, change one note and replay it. Only the expected step changes in the display and audio trace. Reopening retains the edit and tempo. |
 | MUSIC-05 · P1–P3 | Publish assembly first, then C via LLVM-MOS and CrispBASIC as each target supports this map. | Each advertised profile rebuilds edited source, uses the right vectors and agrees on an ordered sequence of register writes. Unavailable profiles give an actionable reason. |
