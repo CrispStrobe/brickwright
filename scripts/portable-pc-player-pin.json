@@ -1,6 +1,6 @@
 {
-  "package": "@crispstrobe/pc-emulator@0.36.10",
-  "commit": "bc556f6959fd17de6a8f6c4b70974e8aab8745f9",
+  "package": "@crispstrobe/pc-emulator@0.36.11",
+  "commit": "d016175137a2897f5b8d02989307a3368a1cc45e",
   "files": {
     "LICENSE": "e53c4e17a0971ca6cac5010a19876b77a896e3ce172b1f61d934dfd14c595d6d",
     "NOTICE.md": "7faeb57533c07b9a21d2bc18cafdae8332b44648a7061f7d94c203d686d6ae04",
@@ -39,7 +39,7 @@
     "src/experimental/vga-memory.js": "966109bdc8c55992474175dae31dcff4a6d609a64a0cbf2db7b6976e16ee001a",
     "src/funscii-font.js": "b41f8a2b5dabcf17161898de257e0931bc87a90ed27640994fd922770bc173c6",
     "src/hercules-card.js": "6e3af9bce88edbc609b2f8a07dc464b8a1fb60ce5fd800a4d345dac61367752b",
-    "src/i80386-adapter.js": "1f76b3a46c3b3601ffe56a69e9cafa7bafc319649bb874a7ec557ad8ad2bf6c7",
+    "src/i80386-adapter.js": "a618c1b094cbba4e8ef37a1027dfbccb64d5610d8416eb844ad2e516963e19da",
     "src/i80386-ata-layout.js": "3792e1d33cc55255e7db10c9e03be9b0e595c88c5dc4423650ed8a1f715004ae",
     "src/i80386-blank-floppy.js": "6549b047ee33196c9af193e7a3e0404ab3b6634467e725aa09721f91e24fd2cd",
     "src/i80386-debug.js": "62416b1c328df9bba397448d85c04f97f0e156943af84184c9c0ab40969928ef",
