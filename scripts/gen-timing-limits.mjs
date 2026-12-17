@@ -75,7 +75,7 @@ export const applyToScript = (text, entry, newestRun) => {
     const m = text.match(LITERAL);
     if (!m) return {text, change: null, missing: true};
     const d = derive(entry, Number(m[2]));
-    const line = `${m[1]}${d.limit}; ${commentFor(d, newestRun)}`;
+    const line = `${m[1]}${d.limit}; ${commentFor(d, entry?.readings?.[0]?.run ?? newestRun)}`;
     const next = text.replace(LITERAL, line);
     return {text: next, change: next === text ? null : `${m[2]} → ${d.limit}${d.provisional ? ' (provisional)' : ''}`};
 };
