@@ -6,7 +6,10 @@ links, including the wired 386DX checkpoint in PLAN, HISTORY, machine notes
 and the target matrix. The companion repositories own their own task lists.
 
 The work is limited to planning. No implementation, media, dependency or
-CI changes are included. Verify task IDs, dependencies, coverage, links,
-the 386DX merge record and the Markdown-only diff.
+CI changes are included. Validation covered task IDs, definitions of done, topic coverage,
+links and the 386DX merge record. The five task lists render in GitHub
+Flavored Markdown. The lane reader and whitespace checks passed.
 
-**Status** Open for documentation only.
+**Status** Documentation complete. Check the [task map](../docs/BREADBOARD-ROADMAP.md)
+and [laboratory projects](../docs/BREADBOARD-LABS.md) for individual open
+deliverables. Implementation remains unclaimed by this entry.
