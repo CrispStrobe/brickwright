@@ -83,9 +83,9 @@ ACK EM BASIC, CrispBASIC, CrispLogo, Cowgol and ACK Pascal.
 
 The wired replay checks both states of the decimal point, the LCD text and
 backlight, the MAX7219 row pattern after fill and clear, and the OLED pixels
-after sending a buffered frame. All 60 bench, language and target combinations
-passed on Uno and Pico. CrispBASIC passed all six benches on Nano, Mega,
-ESP8266, micro:bit, STM32F030 and STC89 as well. The scrolling MAX7219 example
+after sending a buffered frame. All 240 bench, language and controller
+combinations passed on the eight hosted profiles: Uno, Nano, Mega, Pico,
+ESP8266, micro:bit, STM32F030 and STC89. The scrolling MAX7219 example
 advanced through all eight rows on each hosted target. All 25 documentation
 quick starts ran directly from the published source blocks. On STM32F030 and STM32G030, the
 CrispBASIC toolchain compiled five new API exercises per controller. The
