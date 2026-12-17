@@ -53,3 +53,46 @@ a hand-assembled VIA PA0-PA3 active-low piano scans four keys, emits VIA B
 note-on/off events without retrigger while held, prioritises simultaneous
 keys, falls back on release, retunes AY R0 per row, silences on all-up, and
 shows a broken key row leaves the other rows working.
+
+
+MUSIC-03 engine proof added to `bw-board/test/m6502-music-workstation.test.mjs`:
+the workstation ROM silences the AY on reset and waits for a VIA key, then
+starts three independent tone voices (440/521/651 Hz); each voice solos and
+mutes independently with matching rendered pitch, noise-only channel C with
+continuing-decay envelope is checked tick-by-tick against the datasheet
+LEVELS/LFSR reference and a same-state reference trace, and system reset
+returns to silence and can restart. `AY38912.reset()` also implements hardware
+reset.
+
+
+`bw-parts` PART-04 is now checked: `test/z80-terminal-pinouts.js` verifies the
+Z80 text-terminal parts set (Z80, MC6850 ACIA, MC6845 CRTC, 74HC244 input
+buffer, 74HC374 output latch and the 9-terminal keyboard module), maps ACIA
+`cs2b` and CRTC `csb`/`rsb`, both 74HC244 `/OE` pins, keyboard `d0-d7`/`da`,
+and rejects reversed buffer/latch bit order or a missing second buffer enable.
+The `ps2` sidecar note and diagram now explicitly identify the parallel
+keyboard interface rather than a raw PS/2 socket.
+
+
+`bw-parts` PART-01 is now recorded in `docs/BREADBOARD-WORKING-SET.md` and
+gated by `test/breadboard-working-set.js`: 22 required kinds across the TTL
+stack, music workstation and Z80 text terminal, with absent art, absent
+seating and unsupported-behavior failure categories, plus byte comparison
+against the editor's vendored parts when available. All P0 parts rows
+(PART-01 through PART-04) are now complete.
+
+
+Partial UI-04 progress: `bw-board` MC6845 `videoFrame()` now reports
+`fontMissing` whenever the fallback glyph table is in use, and
+`bw-circuit-ui` `VdpScreen` shows a visible "FONT ROM MISSING" badge for that
+frame (`test/vdp-keyboard.html?missingfont` regression).
+
+
+ENG-14 is complete in `bw-board`: `test/z80-vdp-extract.test.mjs` proves a
+wired Z80 TMS9918 decode at ports $98-$9F with MODE on A0, and the extractor
+now carries a 256-bit `selectMask` for every port device into `Z80Machine`
+runtime dispatch (all aliases/mirrors, including non-contiguous ones). The old
+ACIA $80-$FF window collides with the VDP at $98; moving ACIA /CS2 from ground
+to A4 releases $98/$99 and keeps $80/$81, guest writes reach VRAM through all
+four register-pair aliases and serial through all eight ACIA aliases, and
+legacy fixed-port configs still work without a mask.
