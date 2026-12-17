@@ -183,6 +183,9 @@ const TEXT = {
         rcxExampleNeedsHub: 'The example requires a virtual RCX in the scene.',
         rcxFailed: 'The RCX program could not be loaded: {error}',
         routeUnavailable: 'Not available: this build has no managed Renode runtime with lockstep.',
+        codeSceneNotReady: 'Wait for the robot model and its program to finish loading, then press Run again.',
+        codeModelChanged: 'The Robots pane is showing a different model. Reload this example from Code to run it.',
+        codeNeedsSimulation: 'Choose the Blocks simulation route in Robots before running this Code example.',
         realTime: '{f}× real time', firmwareFailed: 'Could not start the SPIKE firmware: {error}',
         stopping: 'Stopping the program…',
         firmwareReloading: 'The program changed: starting the emulated hub again with the new program…',
@@ -315,6 +318,9 @@ const TEXT = {
         rcxExampleNeedsHub: 'Das Beispiel benötigt einen virtuellen RCX in der Szene.',
         rcxFailed: 'Das RCX-Programm konnte nicht geladen werden: {error}',
         routeUnavailable: 'Nicht verfügbar: Dieser Build hat keine verwaltete Renode-Laufzeit mit Lockstep.',
+        codeSceneNotReady: 'Warte, bis Robotermodell und Programm geladen sind, und drücke dann erneut Start.',
+        codeModelChanged: 'Im Roboterbereich ist ein anderes Modell geöffnet. Lade dieses Beispiel erneut im Code-Tab.',
+        codeNeedsSimulation: 'Wähle im Roboterbereich die Blocks-Simulation, bevor du dieses Code-Beispiel startest.',
         realTime: '{f}× Echtzeit', firmwareFailed: 'Die SPIKE-Firmware konnte nicht starten: {error}',
         stopping: 'Das Programm hält an…',
         firmwareReloading: 'Das Programm hat sich geändert: Der emulierte Hub startet neu mit dem neuen Programm…',
@@ -552,6 +558,7 @@ class SimLabPane extends React.Component {
         window.addEventListener('pointercancel', this.onDrivePointerEnd, true);
         document.addEventListener('visibilitychange', this.onDriveVisibility);
         window.addEventListener(ROBOT_LAB_EVENTS.open, this.openRequestedCodeExample);
+        window.addEventListener(ROBOT_LAB_EVENTS.runCode, this.runRequestedCode);
         this._menuMounted = true;
         this.unregisterMenu = registerEditorMenuActions('robots', () => this.editorMenuActions());
         try { this.bindRuntime(); }
@@ -1180,6 +1187,7 @@ class SimLabPane extends React.Component {
         window.removeEventListener('pointercancel', this.onDrivePointerEnd, true);
         document.removeEventListener('visibilitychange', this.onDriveVisibility);
         window.removeEventListener(ROBOT_LAB_EVENTS.open, this.openRequestedCodeExample);
+        window.removeEventListener(ROBOT_LAB_EVENTS.runCode, this.runRequestedCode);
         this._menuMounted = false;
         attempt(() => this.unregisterMenu?.());
         // Flush the last Build edit before handing control to another pane.
@@ -3149,13 +3157,52 @@ class SimLabPane extends React.Component {
         pending.program.abort();
     }
 
+    /** Run the compiled Code draft on this scene after its hub is ready. */
+    runRequestedCode = async event => {
+        const detail = event.detail;
+        if (event.defaultPrevented || !detail?.onResult || detail.vm !== this.props.vm) return;
+        event.preventDefault();
+        const {session} = this;
+        const current = () => !this.disposed && this.props.vm === detail.vm && this.session === session &&
+            robotExampleIsCurrent(detail);
+        const entry = this.shippedModel();
+        if (!current()) { detail.onResult({ok: false, cancelled: true}); return; }
+        let unavailable;
+        if (!session || this.state.programLoading || this.state.modelOpening) unavailable = this.text.codeSceneNotReady;
+        else if (!entry || modelKey(entry) !== detail.example) unavailable = this.text.codeModelChanged;
+        else if (this.state.route !== 'scratch') unavailable = this.text.codeNeedsSimulation;
+        if (unavailable) {
+            detail.onResult({ok: false, error: unavailable});
+            return;
+        }
+        if (!this.hasRobotProgram()) {
+            this.setState({runNeedsProgram: true});
+            detail.onResult({ok: false, error: this.text.runNeedsProgram});
+            return;
+        }
+        this.setState({runNeedsProgram: false});
+        try {
+            await this.run();
+            if (!current()) detail.onResult({ok: false, cancelled: true});
+            else if (this.state.status === 'running') detail.onResult({ok: true});
+            else detail.onResult({ok: false, error: this.state.message || this.text.exampleFailedUnknown});
+        } catch (error) {
+            if (!current()) detail.onResult({ok: false, cancelled: true});
+            else detail.onResult({ok: false, error: error?.message || this.text.exampleFailedUnknown});
+        }
+    };
+
     /** Toolbar Run can prepare the bundled example in an empty workspace. */
     async runFromToolbar ({loadExample = false} = {}) {
         const {session, shippedRequest} = this;
         if (this.disposed || !session || this.state.programLoading || this.state.modelOpening ||
             this.toolbarStarting?.session === session) return;
-        const previous = this.toolbarStarting;
         const {vm} = this.props;
+        const codeExample = !loadExample && this.state.route === 'scratch' && this.shippedModel();
+        if (codeExample && !window.dispatchEvent(new CustomEvent(
+            'bw-run-active-code', {cancelable: true, detail: {editor: 'robots', vm, example: modelKey(codeExample)}}
+        ))) return;
+        const previous = this.toolbarStarting;
         const runtime = vm?.runtime;
         const program = new AbortController();
         const request = this.toolbarStarting = {session, program};

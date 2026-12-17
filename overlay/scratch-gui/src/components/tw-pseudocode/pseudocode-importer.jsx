@@ -2154,7 +2154,23 @@ class PseudocodeImporter extends React.Component {
         if (!this._unmounted) this.setState({busy: false, status: ''});
     }
 
+    activeRobotLabCodeExample () {
+        const example = this._robotLabCodeExample;
+        return example && this.props.vm === example.vm && this.props.vm?.runtime === example.runtime &&
+            this.state.lang === 'pseudocode' && this.state.codeExampleTitle === example.title &&
+            this.state.codeDocument?.target === example.target ? example : null;
+    }
+
     runActiveCode = event => {
+        if (event.detail.editor === 'robots') {
+            const example = this.activeRobotLabCodeExample();
+            if (this.props.isVisible && example && event.detail.vm === example.vm &&
+                event.detail.example === example.id) {
+                event.preventDefault();
+                return this.runStagePseudocode();
+            }
+            return;
+        }
         if (event.detail.editor === 'blocks') {
             const vm = this.props.vm;
             const runtime = vm?.runtime;
@@ -11114,7 +11130,10 @@ class PseudocodeImporter extends React.Component {
             // with "Deploy to Pico" as its one way to run.
             const simulated = primary.run.some(option =>
                 option.id === nativeProfile?.id || option.id === 'microbit-pseudocode');
-            if (!codeDevice) primary.run.unshift(stage);
+            if (this.activeRobotLabCodeExample()) {
+                primary.run.unshift({...stage, id: 'robot-lab-pseudocode',
+                    label: german ? 'In Roboter ausführen' : 'Run in Robots'});
+            } else if (!codeDevice) primary.run.unshift(stage);
             else if (!simulated && codeLanguageRoutes('pseudocode', codeDevice, profileEnvironment)
                 .some(route => route.id === 'blocks-circuit' && route.available !== false)) {
                 primary.run.unshift({...stage, label: primary.run.length ?
