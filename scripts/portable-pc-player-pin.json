@@ -1,6 +1,6 @@
 {
-  "package": "@crispstrobe/pc-emulator@0.36.1",
-  "commit": "2d7a49ce6b9f26764e477089095dcc478ce20c75",
+  "package": "@crispstrobe/pc-emulator@0.36.3",
+  "commit": "f37dc935a3d393e5e3800f0a24d7a83482a307f2",
   "files": {
     "LICENSE": "e53c4e17a0971ca6cac5010a19876b77a896e3ce172b1f61d934dfd14c595d6d",
     "NOTICE.md": "7faeb57533c07b9a21d2bc18cafdae8332b44648a7061f7d94c203d686d6ae04",
@@ -10,8 +10,8 @@
     "player/pointer.js": "66502184a43049828a19f5f89ccd68026862bdd53ff712b7b2e6d6f235434ed9",
     "player/style.css": "92e71a80e84a0c5ada86a96daa97c73069e0a93a86ca03ce897deebc18ea47d4",
     "src/adc0809.js": "92926d8bd4315fa837d6cce7bc3770148960d181802eb52ba5d9aa013e5f64af",
-    "src/at-8042-a20.js": "c400c04a519f361e80186a6907b72affb1a00f248d27f625cea7954e0d2a3704",
-    "src/at-ps2-mouse.js": "019506a26c1cdaf2b748ea0b96189329cab990c4de529cc8dfa85cd3850cd5a8",
+    "src/at-8042-a20.js": "46fca5adad5a75121ade284f511e8ca90ef0424c2e3998a41741d5ce7257a5d8",
+    "src/at-ps2-mouse.js": "06f2912e390f0e563b2ab7b52c03e0187e4340c6dae43ff7faa1d8e14a7ef508",
     "src/at-system-control.js": "2cbf93360a69a541e3c7bd7674a3f87385096cf53c7460c1523981c9f5e1beda",
     "src/audio-bus.js": "95a263b2432f8309b76a64a0b6dcf0ddcc1dd61aeabb7a8727505f343e26ba08",
     "src/ay-3-8912.js": "cf34ec93b1a16c292a971e721b6d2ceb791a3a9739140d8c73f0b2aa5cfe3be1",
