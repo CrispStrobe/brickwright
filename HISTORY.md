@@ -5,6 +5,20 @@ moves here from [PLAN.md](PLAN.md) in the same commit that deletes it there; lan
 detail stays in `notes/`. Detailed commit, CI and ownership evidence remains in Git
 and `LANES.md`.
 
+## 2026-12-16
+
+- [#2781](https://github.com/CrispStrobe/brickwright/pull/2781)
+  ([a8df9387c](https://github.com/CrispStrobe/brickwright/commit/a8df9387c4d3e7c217d1bb688c9a70b5e513a606))
+  merged the wired 386DX SRAM, POST and COM1 lessons in Machines with a
+  Controller terminal. [Hosted acceptance](https://github.com/CrispStrobe/brickwright/actions/runs/49236786253)
+  covers the edited-wire failure and return to POST.
+- The related merge sequence completed with [#2806](https://github.com/CrispStrobe/brickwright/pull/2806)
+  ([3205239a2](https://github.com/CrispStrobe/brickwright/commit/3205239a29d03c2cbdd43e1ea56f48eb5427ccf1)),
+  [#2805](https://github.com/CrispStrobe/brickwright/pull/2805)
+  ([6b9f0d854](https://github.com/CrispStrobe/brickwright/commit/6b9f0d85414e28ca4f5ca978526b8df3c86fa163))
+  and [sb3-creator #308](https://github.com/CrispStrobe/sb3-creator/pull/308)
+  ([03acb7ea3](https://github.com/CrispStrobe/sb3-creator/commit/03acb7ea3bdedc844c02b732d3c814f85875abdb)).
+
 ## 2026-12-15
 
 - Reusable emulators EMBED-10: FreeDOS functional parity across the x86 runtime candidates is recorded (docs/REUSABLE-EMULATORS.md).

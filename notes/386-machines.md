@@ -5,13 +5,20 @@ Detail for the `386-machines` lane. Open tasks with their definition of done are
 were moved here verbatim from the old PLAN.md and ROADMAP.md (ROADMAP.md was removed on
 2026-12-15); they are context and evidence, and any status they state is as of their own date.
 
-## Task detail (triage of 2026-12-15)
+## Wired lesson checkpoint on 16 December 2026
 
-The fuller wording of the tasks that PLAN.md condenses, as extracted from the
-sections below when PLAN.md and ROADMAP.md were restructured.
+[Brickwright #2781](https://github.com/CrispStrobe/brickwright/pull/2781)
+merged the memory, POST and COM1 lessons. The earlier extracts below
+describe the pre-merge state. Continue with the [wired PC tasks](../docs/BREADBOARD-ROADMAP.md#bb-pc)
+and [W386 milestones](../docs/TARGET-EMULATOR-PERFORMANCE.md#wired-386dx-breadboard).
+Use the edited circuit for each observation. The separate functional PC
+remains available for machine-level checks.
 
-- Land the combined app PR for the wired 386DX lessons (SRAM/POST, COM1 UART) with the exact supplier pins.
-  *Done when:* the combined app PR is merged on main with green CI (verify whether done).
+## Remaining task detail
+
+Use these conditions with the current plan. The historical notes below retain
+the state of the earlier proposals.
+
 - Wire PIC and PIT register accesses and timer output, then qualify interrupt acknowledge and ordered bus ownership changes (W386 milestones).
   *Done when:* the corresponding W386 milestones in docs/TARGET-EMULATOR-PERFORMANCE.md are qualified by lessons running on the edited circuit.
 - Compare accelerated wired execution with clock stepping, then drive ISA, DOS and protected-mode exercises from the same edited circuit.
