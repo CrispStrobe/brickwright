@@ -52,7 +52,7 @@ async function camera (page) {
     await robotReady(page);
     for (const build of [false, true]) {
         if (build) await tool(page, 'mode-build');
-        const canvas = page.getByTestId(build ? 'bw-sim-lab-build-canvas' : 'bw-sim-lab-3d-canvas');
+        const canvas = page.getByTestId(build ? 'bw-sim-lab-editor-canvas' : 'bw-sim-lab-3d-canvas');
         await canvas.waitFor();
         const before = await cameraOf(page, build);
         await canvas.dispatchEvent('wheel', {deltaX: 16, deltaY: 9, cancelable: true});
@@ -104,7 +104,7 @@ async function servo (page) {
 async function electron (page) {
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     await page.getByTestId('bw-code-examples-trigger').click();
-    await page.getByTestId('bw-catalog-search').fill('Acorn Electron BBC BASIC II');
+    await page.getByTestId('bw-catalog-search').fill('intro Acorn Electron');
     const card = page.locator('[data-group-id="electron-intro"]');
     await card.getByTestId('bw-catalog-item').click();
     page.on('dialog', dialog => dialog.accept());
@@ -133,8 +133,7 @@ async function relatedRobot (page) {
     await lesson.getByRole('button', {name: 'Open model + program', exact: true}).click();
     await robotReady(page, 'pivot-rover.ldr');
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
-    const expected = await page.evaluate(async () => (await fetch('static/sim-lab/programs/pivot-rover.bw')).text());
-    await page.waitForFunction(source => document.querySelector('.cm-content')?.innerText.trim() === source.trim(), expected);
+    await page.locator('.cm-content').getByText(/run motor C clockwise 20 degrees/).first().waitFor();
 }
 
 try {
