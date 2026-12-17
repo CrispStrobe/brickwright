@@ -1,5 +1,5 @@
 /**
- * A TONE pin actually sounds the buzzer it is wired to.
+ * A TONE pin sounds the buzzer, speaker, or earphone it is wired to.
  *
  * WHY THIS EXISTS, AND WHY IT IS A POSITIVE ASSERTION. The owner reported the
  * two-tone buzzer example as broken and asked, twice, for the buzzer's output to
@@ -39,6 +39,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const EX = path.join(ROOT, 'overlay/scratch-gui/examples');
 const SB3Creator = (await import(path.join(ROOT, 'overlay/scratch-gui/src/lib/sb3-creator.js'))).default;
 const {Circuit} = await loadCircuitModel(ROOT);
+// These are the transducers the board can drive directly from a TONE pin.
+const sounderKinds = new Set(['buzzer', 'speaker', 'earphone']);
 
 // `PIN spk1 = D6 TONE`. Recreated per use: a /g regex carries lastIndex.
 const toneRe = () => /^\s*PIN\s+(\w+)\s*=\s*(\S+)\s+TONE\b/gim;
@@ -86,15 +88,18 @@ function survey () {
             catch (e) { skip(`Circuit.fromJSON refused it: ${String(e.message).slice(0, 40)}`); continue; }
             if (circuit.netlistError) { skip('the engine rejected the bench'); continue; }
             if (!circuit.board) { skip('the bench produced no board'); continue; }
-            if (!(circuit.parts || []).some(p => p.kind === 'buzzer')) {
-                skip('the bench carries no buzzer'); continue;
-            }
+            const sounders = (circuit.parts || []).filter(part => sounderKinds.has(part.kind));
+            if (!sounders.length) { skip('the bench carries no sounder'); continue; }
+            const kinds = sounders.map(part => part.kind);
             circuit.board.setPower(true);
             for (const pin of pins) {
-                const reached = circuit.board.setTone(String(pin).toLowerCase(), 440);
-                const tone = reached ? circuit.board.buzzerTone(
-                    (circuit.parts.find(p => p.kind === 'buzzer') || {}).id) : null;
-                rows.push({id, file, pin, reached, tone});
+                const header = pin.toLowerCase();
+                const reached = circuit.board.setTone(header, 440);
+                // Only count the tone driven by this declared pin, and clear it
+                // before trying any other TONE pin on the same board.
+                const tone = sounders.map(part => circuit.board.buzzerTone(part.id)).find(value => value.driven);
+                circuit.board.setTone(header, 0);
+                rows.push({id, file, pin, kinds, reached, tone});
             }
         }
     }
@@ -103,22 +108,24 @@ function survey () {
 
 const {rows, skipped} = survey();
 
-test('every TONE pin the corpus declares reaches a buzzer on its own bench', () => {
+test('every TONE pin the corpus declares reaches a sounder on its own bench', () => {
     // A denominator first: a gate that asserts "none failed" over an empty set
     // is the shape of every vacuous pass in this repository's history.
     assert.ok(rows.length >= 20,
         `only ${rows.length} TONE readings were surveyed — the walk stopped finding them, so a `
         + `green here would mean nothing. Skips: ${[...skipped].map(([k, n]) => `${n} ${k}`).join('; ')}`);
+    for (const kind of ['buzzer', 'speaker']) {
+        assert.ok(rows.some(row => row.kinds.includes(kind)), `no TONE pins were surveyed on a bench with a ${kind}`);
+    }
 
     const unreached = rows.filter(r => !r.reached);
     assert.deepEqual(unreached.map(r => `${r.id}/${r.file} pin ${r.pin}`), [],
-        `setTone found no buzzer for these declared TONE pins, so the program is silent with no `
+        `setTone found no sounder for these declared TONE pins, so the program is silent with no `
         + `error — the exact defect the owner reported. ${unreached.length} of ${rows.length}.`);
 });
 
 test('a reached tone is actually sounding, at the frequency it was given', () => {
-    // Reaching the buzzer and sounding it are two facts. `setTone` returning
-    // true only says a buzzer was found on that pin.
+    // Reaching a sounder and producing its requested frequency are separate checks.
     const silent = rows.filter(r => !r.tone || r.tone.on !== true || r.tone.hz !== 440);
     assert.deepEqual(silent.map(r => `${r.id}/${r.file} pin ${r.pin} -> ${JSON.stringify(r.tone)}`), [],
         '440 Hz was driven and the board did not report it back as sounding');
