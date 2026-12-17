@@ -295,6 +295,7 @@ const crispLibLessons = [
     {id: 'mcp4725', title: {en: 'CrispLib MCP4725 DAC', de: 'CrispLib-MCP4725-DAC'}},
     {id: 'at24c02', title: {en: 'CrispLib AT24C02 EEPROM', de: 'CrispLib-AT24C02-EEPROM'}},
     {id: 'max7219-chain', title: {en: 'CrispLib Two MAX7219 matrices', de: 'CrispLib Zwei MAX7219-Matrizen'}},
+    {id: 'max7219-scroll', title: {en: 'CrispLib MAX7219 scrolling rows', de: 'CrispLib-MAX7219: laufende Zeilen'}},
     {id: 'max7219', title: {en: 'CrispLib MAX7219 LED matrix', de: 'CrispLib-MAX7219-LED-Matrix'}},
     {id: 'mcp3008', title: {en: 'CrispLib MCP3008 ADC', de: 'CrispLib-MCP3008-ADC'}},
     {id: 'bh1750', title: {en: 'CrispLib BH1750 light sensor', de: 'CrispLib-BH1750-Lichtsensor'}},
@@ -437,7 +438,7 @@ UNTIL FALSE`), null, 'stage', {
     ...[buttonLed, dcMotor, dcMotorPwm].map(example => entry(example, 'basic', example.source, example.machine, 'circuit',
         {profile: CRISPBASIC_CIRCUIT_PROFILE, connectCircuit: true})),
     ...crispLibLessons.flatMap(lesson => circuitLanguages.map(language =>
-        circuitExample(lesson, language, lesson.id, lesson.id === 'keypad-4x4'))),
+        circuitExample(lesson, language, lesson.id, ['keypad-4x4', 'max7219-scroll'].includes(lesson.id)))),
     ...circuitDiagnostics,
     ...circuit.flatMap(example => [
         entry(example, 'pseudocode', example.pseudocode, 'pico', 'circuit'),
