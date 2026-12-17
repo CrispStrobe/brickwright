@@ -450,6 +450,11 @@ disables automatic reports in Stream Mode. Re-enabling reports clears pending
 motion before the next streamed packet.
 [Portable 386 player pointer behavior](https://github.com/CrispStrobe/bw-board/blob/f37dc935a3d393e5e3800f0a24d7a83482a307f2/packages/pc-emulator/README.md#browser-player)
 
+Version 0.36.4 restores custom ATA geometry from the player export filename
+when the layout field is blank. The player validates the layout against the
+image size, and a manual entry takes precedence.
+[Portable 386 player ATA disks](https://github.com/CrispStrobe/bw-board/blob/25ae8e557ff463b7c102d7a9a0b0cbedf1ba6d7a/packages/pc-emulator/README.md#browser-player)
+
 ## Licensing and release evidence
 
 Retain the existing license and notices on each file and track contributions
