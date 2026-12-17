@@ -11,7 +11,7 @@ import {readFileSync} from 'node:fs';
 import {hardwareCodeExamples} from '../overlay/scratch-gui/src/lib/code-example-hardware.js';
 import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
 import readCowgol from '../overlay/scratch-gui/src/lib/sb3-creator-cowgol-reader.js';
-import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
+import {codeCompileSignature, codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {createCodeDocument, selectCodeDocumentLanguage, selectPascalEngine, addCodeProjection,
     CODE_DOCUMENT_MAX_BYTES, OWNED_CONSOLE_EXECUTION} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
@@ -24,7 +24,7 @@ const methods = [
     'async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false,\n' +
         '        keepPythonDraft = false} = {}) {',
     'readAutosave () {', 'writeAutosave () {', 'selectedSqlProfile () {', 'async fromBlocks () {',
-    'async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false, sourceIsCurrent} = {}) {'
+    codeCompileSignature
 ].map(signature => codeEditorMethod(source, signature)).join('\n');
 const exampleMethods = [
     'async chooseCodeExample (example, selectedMachine, circuitRequest, fromPicker = false) {',

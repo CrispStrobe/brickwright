@@ -8118,10 +8118,10 @@
     },
     "pc75-alarmgeber": {
       "source": "pc75-alarmgeber/circuit.json",
-      "input": "e9370d859598bb34324e1254419faf678c4fa8b0c77972970cb89512f18cd6a6",
-      "renderer": "07608d931c45a450bd33eb349ada6b53318acd8add9e1bed7a60ae6db2028c72",
-      "artwork": "ba265594a8a989e6cf86604527ec3b3b28ba3068bdf5d48d3145bfe3f153ecbf.svg",
-      "bytes": 7943
+      "input": "74950a7dc790d2213b7f262d400acc1466d92eaec1c7c354841747d5d3317d4d",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "8e1f3790dcc3f108f720d701ccd50fd1694105229afaf5a98556b82006a14485.svg",
+      "bytes": 8548
     },
     "pc76-alarmschaltung": {
       "source": "pc76-alarmschaltung/circuit.json",

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {scopeAfter} from './helpers/js-scope.mjs';
-import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
+import {codeCompileSignature, codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {conversionFailure} from '../overlay/scratch-gui/src/lib/bw-conversion-error.js';
 import {loadCircuitModel} from '../scripts/lib/polarity-oracle.mjs';
 import {STC_FIRMWARE_EXAMPLES, STC_FIRMWARE_ASSET_ROOT, loadStcFirmwareExample}
@@ -550,7 +550,7 @@ function actualCompile (h, {prepareGate = null, parseError = null} = {}) {
     });
     const Compiler = codeDocumentEditorClass(importerSource,
         codeEditorMethod(importerSource,
-            'async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false, sourceIsCurrent} = {}) {'),
+            codeCompileSignature),
         {DOS_LANG: {}, window: h.window, codeArtworkMatches: () => false, captureCodeArtwork: () => null,
             conversionFailure});
     Object.setPrototypeOf(component, Compiler.prototype);

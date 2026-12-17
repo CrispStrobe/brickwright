@@ -10,7 +10,7 @@ import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import basicToPseudocode from '../overlay/scratch-gui/src/lib/sb3-creator-basic.js';
 import {conversionFailure} from '../overlay/scratch-gui/src/lib/bw-conversion-error.js';
-import {codeDocumentEditorClass, codeDocumentLabels} from './helpers/code-document-editor.mjs';
+import {codeCompileSignature, codeDocumentEditorClass, codeDocumentLabels} from './helpers/code-document-editor.mjs';
 import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
 import {validateCrispBasicPseudocode, crispBasicModeError, CRISPBASIC_PSEUDOCODE_MARKER} from '../overlay/scratch-gui/src/lib/sb3-creator-crispbasic-mode.js';
 import {extractCrispBasicEditorMethods} from '../scripts/lib/crispbasic-editor-harness.mjs';
@@ -24,7 +24,7 @@ function extract(start, end) {
 }
 const methods = extractCrispBasicEditorMethods(source) +
     extract('    convertedSource ({pseudocode, warnings = []}) {', '    /**\n     * Is the RCX extension loaded?') +
-    extract('    async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false, sourceIsCurrent} = {}) {',
+    extract('    ' + codeCompileSignature,
         '    // Read the running project into all languages at once.');
 const readerImport = '(await import(/* webpackChunkName: "sb3-creator-basic" */ \'../../lib/sb3-creator-basic.js\')).default';
 assert.equal(methods.split(readerImport).length - 1, 2, 'both real BASIC-reader consumers are exercised');

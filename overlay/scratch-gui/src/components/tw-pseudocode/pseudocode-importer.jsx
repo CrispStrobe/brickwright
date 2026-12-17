@@ -2154,7 +2154,23 @@ class PseudocodeImporter extends React.Component {
         if (!this._unmounted) this.setState({busy: false, status: ''});
     }
 
+    activeRobotLabCodeExample () {
+        const example = this._robotLabCodeExample;
+        return example && this.props.vm === example.vm && this.props.vm?.runtime === example.runtime &&
+            this.state.lang === 'pseudocode' && this.state.codeExampleTitle === example.title &&
+            this.state.codeDocument?.target === example.target ? example : null;
+    }
+
     runActiveCode = event => {
+        if (event.detail.editor === 'robots') {
+            const example = this.activeRobotLabCodeExample();
+            if (this.props.isVisible && example && event.detail.vm === example.vm &&
+                event.detail.example === example.id) {
+                event.preventDefault();
+                return this.runStagePseudocode();
+            }
+            return;
+        }
         if (event.detail.editor === 'blocks') {
             const vm = this.props.vm;
             const runtime = vm?.runtime;
@@ -2388,7 +2404,10 @@ class PseudocodeImporter extends React.Component {
                 this._codeArtwork = null;
                 let receipt;
                 try {
-                    receipt = await this.compile({strict: Boolean(complete), sourceIsCurrent: isCurrent});
+                    const selection = detail.source?.startsWith('sim-lab:') && detail.applySource &&
+                        this._codeExampleSelection?.robotLab ? this._codeExampleSelection : null;
+                    receipt = await this.compile({strict: Boolean(complete), sourceIsCurrent: isCurrent,
+                        exampleSelection: selection});
                 } catch (error) {
                     if (isCurrent()) complete?.({ok: false, message: error.message});
                     else cancelled();
@@ -8201,6 +8220,22 @@ class PseudocodeImporter extends React.Component {
         }));
     }
 
+    ownCodeExampleConversion (request, patch, state) {
+        if (!request || !this.ownsCodeExampleSelection(request, state)) return null;
+        // The compiler publishes new derived buffers with the same authored
+        // source. Admit that exact commit before componentDidUpdate sees it.
+        request.next = patch;
+        return () => {
+            if (request.next !== patch) return;
+            const accepted = this.ownsCodeExampleSelection(request);
+            request.next = null;
+            if (accepted) {
+                request.buffers = this.state.buffers;
+                request.route = this._codeRunRoute;
+            }
+        };
+    }
+
     compileCodeExample (...args) { return importerAction(this, 'compileCodeExample', args); }
 
     replaceCatalogExample (example = null) {
@@ -11114,7 +11149,10 @@ class PseudocodeImporter extends React.Component {
             // with "Deploy to Pico" as its one way to run.
             const simulated = primary.run.some(option =>
                 option.id === nativeProfile?.id || option.id === 'microbit-pseudocode');
-            if (!codeDevice) primary.run.unshift(stage);
+            if (this.activeRobotLabCodeExample()) {
+                primary.run.unshift({...stage, id: 'robot-lab-pseudocode',
+                    label: german ? 'In Roboter ausführen' : 'Run in Robots'});
+            } else if (!codeDevice) primary.run.unshift(stage);
             else if (!simulated && codeLanguageRoutes('pseudocode', codeDevice, profileEnvironment)
                 .some(route => route.id === 'blocks-circuit' && route.available !== false)) {
                 primary.run.unshift({...stage, label: primary.run.length ?
