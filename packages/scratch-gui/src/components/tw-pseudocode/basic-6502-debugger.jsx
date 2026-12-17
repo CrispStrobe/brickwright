@@ -507,7 +507,7 @@ const OperandEditor = ({source, snapshot, onApply, t}) => {
 
 const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
     {snapshot, busy, locale, cpuLabel = 'NMOS 6502', machine, source, exampleInput, lessons, checkpoint, localCheckpoint, compilerAvailable,
-        onWorkshop, onResume, onStop, onLine, onBackendChange, starterState, savedStarter, onStarter}, ref
+        onWorkshop, onResume, onStop, onLine, onBackendChange, starterState, savedStarter, onStarter, liveDisplay}, ref
 ) {
     const t = LABELS[/^de/i.test(locale || '') ? 'de' : 'en'];
     const electron = machine === 'electron';
@@ -609,7 +609,10 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
             visits.current = visited;
             if (starterVisits !== undefined) options.starterVisits = starterVisits;
         }
-        if (command === 'live' || (livePause && command === 'continue')) {
+        // Compiled frames also support checkpoints during an ordinary trace.
+        // Keep Continue in the debugger unless that run entered the live display.
+        const resumeDisplay = livePause && (!compiled || liveDisplay);
+        if (command === 'live' || (resumeDisplay && command === 'continue')) {
             if (!electron || (paused && !livePause)) return;
             if (!player.current) player.current = createLiveDisplay(setLiveStop);
             const active = player.current;
@@ -650,7 +653,8 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
                 {next && <button type="button" className="run" data-testid="bw-6502-next-workshop"
                     disabled={busy || cannotBuild} onClick={() => onWorkshop(next)}>{t.open} · {next.title[/^de/i.test(locale || '') ? 'de' : 'en']}</button>}
                 {command('continue', paused ? t.resume : t.run, 'F5')}
-                {electron && !paused && <button type="button" data-testid="bw-6502-live" title={t.playHint}
+                {electron && (!paused || (compiled && livePause && !liveDisplay)) &&
+                    <button type="button" data-testid="bw-6502-live" title={t.playHint}
                     disabled={busy || cannotBuild || !addresses || !watches} onClick={() => resume('live')}>{t.live}</button>}
                 {command('step', compiled ? t.cpuStep : t.step, 'F11')}
                 {command('basic', t.basic, 'F10')}
@@ -770,6 +774,7 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
 
 Basic6502Debugger.propTypes = {
     snapshot: PropTypes.object,
+    liveDisplay: PropTypes.bool,
     busy: PropTypes.bool.isRequired,
     locale: PropTypes.string,
     cpuLabel: PropTypes.string,

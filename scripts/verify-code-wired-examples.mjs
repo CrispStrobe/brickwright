@@ -54,15 +54,21 @@ try {
         }
 
         await page.getByTestId('bw-code-examples-trigger').click();
-        const catalog = page.getByTestId('bw-code-examples-picker');
-        const example = catalog.getByRole('button', {name: title, exact: true});
-        await example.waitFor();
+        await page.getByTestId('bw-open-full-example-library').click();
+        const catalog = page.getByTestId('bw-catalog-panel');
+        await catalog.getByTestId('bw-catalog-machine-filter').selectOption(machine);
+        await catalog.getByTestId('bw-catalog-language-filter').selectOption(compiler ? 'c' : 'pseudocode');
+        const search = catalog.getByTestId('bw-catalog-search');
+        const exampleNamed = name => catalog.getByTestId('bw-catalog-item')
+            .filter({has: page.getByText(name, {exact: true})});
         if (compiler) {
             for (const recipe of eater6502Examples) {
-                await catalog.getByRole('button', {name: recipe.title.en, exact: true}).waitFor();
+                await search.fill(recipe.title.en);
+                await exampleNamed(recipe.title.en).waitFor();
             }
         }
-        await example.click();
+        await search.fill(title);
+        await exampleNamed(title).click();
 
         const editor = page.getByTestId('bw-code-editor').locator('.cm-content');
         try {
