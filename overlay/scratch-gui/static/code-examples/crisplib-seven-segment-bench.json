@@ -372,27 +372,41 @@
     {
       "id": "r7",
       "kind": "resistor",
-      "x": 428,
-      "y": 419,
+      "x": 568,
+      "y": 349,
       "terminals": [
         "a",
         "b"
       ],
       "params": {
         "ohms": 1000
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "f39",
+          "b": "f43"
+        }
       }
     },
     {
       "id": "led7",
       "kind": "led",
-      "x": 512,
-      "y": 419,
+      "x": 652,
+      "y": 349,
       "terminals": [
         "anode",
         "cathode"
       ],
       "params": {
         "color": "red"
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "anode": "f45",
+          "cathode": "f46"
+        }
       }
     }
   ],
@@ -762,39 +776,6 @@
       },
       "color": "black",
       "genPower": true
-    },
-    {
-      "id": "decimal-w28",
-      "from": {
-        "part": "shift",
-        "terminal": "qh"
-      },
-      "to": {
-        "part": "r7",
-        "terminal": "a"
-      }
-    },
-    {
-      "id": "decimal-w29",
-      "from": {
-        "part": "r7",
-        "terminal": "b"
-      },
-      "to": {
-        "part": "led7",
-        "terminal": "anode"
-      }
-    },
-    {
-      "id": "decimal-w30",
-      "from": {
-        "part": "led7",
-        "terminal": "cathode"
-      },
-      "to": {
-        "part": "GND",
-        "terminal": "gnd"
-      }
     }
   ],
   "holeWires": [
@@ -971,6 +952,27 @@
       "boardId": "bb1",
       "a": "g36",
       "b": "b-36",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_25",
+      "boardId": "bb1",
+      "a": "g9",
+      "b": "g39",
+      "color": "orange"
+    },
+    {
+      "ref": "bbw:bb1:gen_26",
+      "boardId": "bb1",
+      "a": "g43",
+      "b": "g45",
+      "color": "orange"
+    },
+    {
+      "ref": "bbw:bb1:gen_27",
+      "boardId": "bb1",
+      "a": "g46",
+      "b": "b-46",
       "color": "black"
     }
   ]

@@ -2,7 +2,7 @@
 import {normalizeDeviceId} from './example-bench.js';
 
 const nativeId = /^crisplib-(?:avr|microbit-v2|pico2?|stc89|stm32g030|stm32|via|z80)-(.+?)-(ack-basic|ack-pascal|crispbasic|cowgol|logo|pascal)$/;
-const nativeToEditable = {'l293d': 'motor', 'button-led': 'gpio', keypad: 'keypad-4x4', 'sh1106-text': 'sh1106'};
+const nativeToEditable = {'l293d': 'motor', 'button-led': 'gpio', keypad: 'keypad-4x4'};
 const languages = {basic: 'CrispBASIC', 'ack-basic': 'ACK EM BASIC', logo: 'CrispLogo',
     cowgol: 'Cowgol', pascal: 'ACK Pascal'};
 const aliases = {crispbasic: 'basic', 'ack-pascal': 'pascal'};

@@ -27,9 +27,9 @@ test('named CrispBASIC display and servo Stop examples keep the last output visi
 
 test('CrispLib Circuit checks are discoverable as editable Code examples', async () => {
     const rows = codeExampleStage.filter(example => example.crispLibCircuit);
-    assert.equal(rows.length, 186);
+    assert.equal(rows.length, 196);
     assert.equal(new Set(rows.map(example => example.id)).size, rows.length);
-    assert.equal(groupCodeExamples(rows, example => example.title.en).length, 38);
+    assert.equal(groupCodeExamples(rows, example => example.title.en).length, 40);
     for (const row of rows) {
         assert.equal(row.machine, 'arduino-uno');
         assert.ok(codeExampleSurfaces(row).includes('circuit'));
@@ -52,7 +52,7 @@ test('new CrispLib peripherals include five editable programs and matching schem
     const path = new URL('../overlay/scratch-gui/static/thumbnails/gallery-artwork/', import.meta.url);
     const artwork = JSON.parse(await readFile(new URL('manifest.json', path), 'utf8'));
     const cards = new Map(crispLibCircuitExamples().map(card => [card.id, card]));
-    for (const device of ['74hc595', '74hc165', 'seven-segment', 'keypad-4x4', 'tmp36']) {
+    for (const device of ['74hc595', '74hc165', 'seven-segment', 'keypad-4x4', 'tmp36', 'lcd20', 'sh1106-text']) {
         const card = cards.get('crisplib-' + device);
         assert.equal(card.variants.length, 5);
         assert.equal(artwork.circuits[card.id].source, card.artworkSource);

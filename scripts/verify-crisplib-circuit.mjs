@@ -372,7 +372,8 @@ if (process.env.CRISPLIB_CHECK_DISPLAY_CONTROLS) {
         for (const bench of displays) {
             for (const board of crispLibCircuitAvailability(bench).targets) {
                 test(`${language} draws with named display controls for ${bench} on ${board}`, {timeout: 300000}, async () => {
-                    const card = cards.get(`crisplib-${bench}`);
+                    const lesson = bench === 'sh1106' ? 'sh1106-text' : bench;
+                    const card = cards.get(`crisplib-${lesson}`);
                     const variant = card.variants.find(({codeExample}) =>
                         codeExample.language === (language === 'crispbasic' ? 'basic' : language));
                     assert.ok(variant, 'Missing the editable Circuit example');
