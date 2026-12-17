@@ -8,7 +8,7 @@ const TYPES = {number: 'int32_t', wide: 'int64_t', real: 'double', boolean: 'boo
     [IMAGE_REFERENCE]: 'const struct arcade_image *', [TILE_LOCATION]: 'struct arcade_tile_location',
     [SPRITE_REFERENCE]: 'struct arcade_sprite_ref', [NUMBER_PAIR_HANDLER]: 'arcade_number_pair_handler'};
 
-export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequence, numericEnums, namespaceBinding) {
+export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequence, temporary, numericEnums, namespaceBinding, hasImageValue) {
     const kinds = ts.SyntaxKind;
     const arithmetic = new Map([[kinds.PlusToken, '+'], [kinds.MinusToken, '-'], [kinds.AsteriskToken, '*']]);
     const compound = new Map([[kinds.PlusEqualsToken, '+'], [kinds.MinusEqualsToken, '-'],
@@ -51,6 +51,22 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         return ts.isIdentifier(node) && node.text === 'undefined' && !scope.has(node.text) && !namespaceBinding(node, scope);
     }
 
+    function emptyImage (node, scope) {
+        while (ts.isParenthesizedExpression(node)) node = node.expression;
+        if (node.kind === kinds.NullKeyword) return '&arcade_null_image';
+        return undefinedValue(node, scope) ? 'NULL' : null;
+    }
+
+    function condition (node, scope) {
+        if (ts.isParenthesizedExpression(node)) return condition(node.expression, scope);
+        if (ts.isBinaryExpression(node)) {
+            const op = logical.get(node.operatorToken.kind);
+            if (op) return `((${condition(node.left, scope)}) ${op} (${condition(node.right, scope)}))`;
+        }
+        const value = expression(node, scope);
+        return value.type === IMAGE_REFERENCE ? `arcade_image_present(${value.code})` : requireType(node, value, 'boolean');
+    }
+
     function readBinding (value) {
         if (!value.state) return value.symbol;
         const read = `arcade_read_state(&${value.symbol}, __FILE__, __LINE__)`;
@@ -66,8 +82,12 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
 
     const remainder = (left, right) => `arcade_remainder(${left}, ${right}, __FILE__, __LINE__)`;
 
-    function expression (node, scope) {
-        if (ts.isParenthesizedExpression(node)) return expression(node.expression, scope);
+    function expression (node, scope, expectedType) {
+        if (ts.isParenthesizedExpression(node)) return expression(node.expression, scope, expectedType);
+        if (expectedType === IMAGE_REFERENCE) {
+            const empty = emptyImage(node, scope);
+            if (empty) return {type: IMAGE_REFERENCE, code: empty};
+        }
         const state = namespaceBinding(node, scope);
         if (state) {
             if (state.type === NUMBER_PAIR_HANDLER) refuse(node, 'Use an Arcade handler in an assignment or call.');
@@ -75,10 +95,23 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         }
         if (isUpdate(node)) return {type: 'number', code: increment(node, scope)};
         if (ts.isBinaryExpression(node) && equality.has(node.operatorToken.kind)) {
+            const leftEmpty = emptyImage(node.left, scope);
+            const rightEmpty = emptyImage(node.right, scope);
+            const image = leftEmpty && hasImageValue(node.right, scope) ? node.right :
+                rightEmpty && hasImageValue(node.left, scope) ? node.left : null;
+            if (image) {
+                const code = requireType(image, expression(image, scope), IMAGE_REFERENCE);
+                const operator = node.operatorToken.kind;
+                const strict = operator === kinds.EqualsEqualsEqualsToken || operator === kinds.ExclamationEqualsEqualsToken;
+                const comparison = equality.get(operator);
+                const match = strict ? `(${code}) ${comparison} ${leftEmpty || rightEmpty}` :
+                    `${comparison === '==' ? '!' : ''}arcade_image_present(${code})`;
+                return {type: 'boolean', code: `(${match})`};
+            }
             const candidate = undefinedValue(node.right, scope) ? node.left :
                 undefinedValue(node.left, scope) ? node.right : null;
             const binding = candidate && namespaceBinding(candidate, scope);
-            if (binding && binding.type !== NUMBER_PAIR_HANDLER) {
+            if (binding && binding.type !== NUMBER_PAIR_HANDLER && binding.type !== IMAGE_REFERENCE) {
                 return {type: 'boolean', code: equality.get(node.operatorToken.kind) === '==' ?
                     `!${binding.symbol}.defined` : `${binding.symbol}.defined`};
             }
@@ -109,25 +142,35 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             return {type: 'number', code: value === -2147483648 ? 'INT32_MIN' : String(value)};
         }
         if (ts.isPrefixUnaryExpression(node)) {
-            const value = expression(node.operand, scope);
             if (node.operator === kinds.ExclamationToken) {
-                return {type: 'boolean', code: `!(${requireType(node.operand, value, 'boolean')})`};
+                return {type: 'boolean', code: `!(${condition(node.operand, scope)})`};
             }
             if (node.operator === kinds.MinusToken) {
-                return {type: 'number', code: checked('0', '-', requireType(node.operand, value, 'number'))};
+                return {type: 'number', code: checked('0', '-', requireType(node.operand, expression(node.operand, scope), 'number'))};
             }
         }
         if (ts.isConditionalExpression(node)) {
-            const condition = requireType(node.condition, expression(node.condition, scope), 'boolean');
-            const yes = expression(node.whenTrue, scope);
-            const no = requireType(node.whenFalse, expression(node.whenFalse, scope), yes.type);
+            const test = condition(node.condition, scope);
+            const imageType = expectedType === IMAGE_REFERENCE ||
+                hasImageValue(node.whenTrue, scope) || hasImageValue(node.whenFalse, scope) ? IMAGE_REFERENCE : undefined;
+            const yes = expression(node.whenTrue, scope, imageType);
+            const no = requireType(node.whenFalse, expression(node.whenFalse, scope, yes.type), yes.type);
             if (yes.type === TILE_LOCATION || yes.type === SPRITE_REFERENCE) refuse(node, 'Use number or boolean values in an Arcade conditional expression.');
-            return {type: yes.type, code: `((${condition}) ? (${yes.code}) : (${no}))`};
+            return {type: yes.type, code: `((${test}) ? (${yes.code}) : (${no}))`};
         }
         if (ts.isBinaryExpression(node)) {
+            const op = node.operatorToken.kind;
+            if (logical.has(op) && (expectedType === IMAGE_REFERENCE ||
+                hasImageValue(node.left, scope) || hasImageValue(node.right, scope))) {
+                const leftImage = requireType(node.left, expression(node.left, scope, IMAGE_REFERENCE), IMAGE_REFERENCE);
+                const rightImage = requireType(node.right, expression(node.right, scope, IMAGE_REFERENCE), IMAGE_REFERENCE);
+                const saved = temporary(IMAGE_REFERENCE);
+                const [present, empty] = op === kinds.BarBarToken ? [saved, rightImage] : [rightImage, saved];
+                return {type: IMAGE_REFERENCE,
+                    code: `((${saved} = (${leftImage})), arcade_image_present(${saved}) ? (${present}) : (${empty}))`};
+            }
             const left = expression(node.left, scope);
             const right = expression(node.right, scope);
-            const op = node.operatorToken.kind;
             const orderedPair = emit => sequence([node.left, node.right], [left, right], emit);
             if (op === kinds.PercentToken) {
                 requireType(node.left, left, 'number');
@@ -163,6 +206,12 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
     }
 
     function inferResult (definition, callType, imageSource) {
+        const empty = Symbol('empty image branch');
+        function combine (left, right) {
+            if (left === right) return left;
+            if ((left === empty && right === IMAGE_REFERENCE) || (right === empty && left === IMAGE_REFERENCE)) return IMAGE_REFERENCE;
+            return null;
+        }
         const inferredBindings = new Map();
         function bindingType (node) {
             if (inferredBindings.has(node)) return inferredBindings.get(node);
@@ -203,7 +252,8 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             if (ts.isParenthesizedExpression(node)) return infer(node.expression);
             if (ts.isNumericLiteral(node) || isUpdate(node)) return 'number';
             if (node.kind === kinds.TrueKeyword || node.kind === kinds.FalseKeyword) return 'boolean';
-            if (ts.isIdentifier(node)) return identifierType(node);
+            if (node.kind === kinds.NullKeyword) return empty;
+            if (ts.isIdentifier(node)) return identifierType(node) ?? (node.text === 'undefined' ? empty : null);
             if (imageSource(node)) return IMAGE_REFERENCE;
             if (ts.isPropertyAccessExpression(node) && ['width', 'height'].includes(node.name.text) &&
                 infer(node.expression) === IMAGE_REFERENCE) return 'number';
@@ -219,31 +269,35 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             }
             if (ts.isBinaryExpression(node)) {
                 const op = node.operatorToken.kind;
-                if (ordered.has(op) || equality.has(op) || logical.has(op)) return 'boolean';
+                if (ordered.has(op) || equality.has(op)) return 'boolean';
+                if (logical.has(op)) return combine(infer(node.left), infer(node.right)) === IMAGE_REFERENCE ?
+                    IMAGE_REFERENCE : 'boolean';
                 if (op === kinds.PlusToken) {
                     return infer(node.left) === 'number' && infer(node.right) === 'number' ? 'number' : null;
                 }
                 if (arithmetic.has(op) || op === kinds.PercentToken) return 'number';
             }
             if (ts.isConditionalExpression(node)) {
-                const yes = infer(node.whenTrue);
-                return yes === infer(node.whenFalse) ? yes : null;
+                return combine(infer(node.whenTrue), infer(node.whenFalse));
             }
             return null;
         }
 
         let type = null;
         let unsupported = null;
+        let emptyReturn = null;
         function visit (node) {
             if (ts.isFunctionLike(node) || unsupported) return;
             if (ts.isReturnStatement(node) && node.expression) {
                 const returned = infer(node.expression);
-                if (returned && (!type || type === returned)) type = returned;
-                else unsupported = node.expression;
+                if (returned === empty) emptyReturn ??= node.expression;
+                if (returned) type = type ? combine(type, returned) : returned;
+                if (!returned || !type) unsupported = node.expression;
             }
             ts.forEachChild(node, visit);
         }
         visit(definition.body);
+        if (type === empty) unsupported = emptyReturn;
         return {type: unsupported ? null : type, unsupported};
     }
 
@@ -251,11 +305,13 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         const [node] = list.declarations;
         if (list.declarations.length !== 1 ||
             !(list.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const)) ||
-            !ts.isIdentifier(node.name) || !node.initializer || node.exclamationToken) {
+            !ts.isIdentifier(node.name) || node.exclamationToken ||
+            !node.initializer && (node.type?.getText(file) !== 'Image' || !(list.flags & ts.NodeFlags.Let))) {
             refuse(list, 'Declare one initialized let or const value.');
         }
-        const initial = expression(node.initializer, scope);
-        const type = declaredType(node.type) || initial.type;
+        const annotation = declaredType(node.type);
+        const initial = node.initializer ? expression(node.initializer, scope, annotation) : {type: IMAGE_REFERENCE, code: 'NULL'};
+        const type = annotation || initial.type;
         const value = {...binding(node.name, scope), type, mutable: !(list.flags & ts.NodeFlags.Const),
             initializer: requireType(node.initializer, initial, type)};
         scope.set(value.name, value);
@@ -286,6 +342,15 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             !ts.isIdentifier(node.name) || node.exclamationToken ||
             statement.modifiers?.some(modifier => modifier.kind !== kinds.ExportKeyword)) {
             refuse(statement, 'Declare one Arcade namespace number or boolean using let or const.');
+        }
+        if (node.type?.getText(file) === 'Image') {
+            if (!node.initializer && !mutable) refuse(node, 'Initialize an Arcade Image constant.');
+            const reference = node.initializer ? requireType(node.initializer, expression(node.initializer, scope, IMAGE_REFERENCE),
+                IMAGE_REFERENCE) : 'NULL';
+            return {name: node.name.text, symbol, type: IMAGE_REFERENCE, mutable,
+                initializer: node.initializer ? `${symbol} = ${reference};` : `(void)${symbol};`,
+                inertInitializer: !node.initializer || Boolean(emptyImage(node.initializer, scope)) ||
+                    /^&arcade_tile_\d+$/.test(reference)};
         }
         const uninitialized = !node.initializer || undefinedValue(node.initializer, scope);
         if (uninitialized && (!mutable || !node.type)) {
@@ -360,7 +425,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         if (op === kinds.EqualsToken && value.state && undefinedValue(node.right, scope)) {
             return `${value.symbol}.defined = false;`;
         }
-        const right = expression(node.right, scope);
+        const right = expression(node.right, scope, value.type);
         if (op === kinds.EqualsToken) return writeBinding(value, requireType(node.right, right, value.type));
         if (compound.has(op)) {
             if (value.type !== 'number') refuse(node.left, 'An arithmetic assignment needs an integer value.');
@@ -377,6 +442,6 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         return ts.isBinaryExpression(node) && namespaceBinding(node.left, scope) ? assignment(node, scope) : null;
     }
 
-    return {expression, inferResult, requireType, declaration, declare, stateDeclaration, parameter, parameterType, handlerType,
+    return {expression, condition, emptyImage, inferResult, requireType, declaration, declare, stateDeclaration, parameter, parameterType, handlerType,
         assignment, assignNamespace, update, isUpdate, tileIteratorBinding, cType: type => TYPES[type]};
 }

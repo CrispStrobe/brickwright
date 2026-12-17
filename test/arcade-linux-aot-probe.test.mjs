@@ -350,6 +350,49 @@ test('Arcade Image arguments and results enforce read-only storage and typing', 
     for (const [source, expected] of cases) assert.throws(() => lowerArcadeProbe(source, 'images.ts'), expected);
 });
 
+test('Arcade nullable Image bindings preserve null, undefined and ordered fallback', () => {
+    const source = `
+let current: Image = null
+let missing: Image
+namespace Layers {
+    export let layer: Image = null
+    export function set(art: Image) { layer = art }
+    export function choose(flag: boolean) {
+        if (flag) return Layers.layer
+        return undefined
+    }
+}
+function picture(): Image { return img\`2 3\` }
+function local(art: Image) {
+    let saved: Image
+    if (art && art.width > 0) saved = art
+    return saved || picture()
+}
+Layers.set(undefined)
+current = Layers.choose(true)
+if (missing === undefined && current == null && current !== null) {
+    scene.setBackgroundImage(local(current))
+}
+scene.setBackgroundImage(current)
+`;
+    const c = lowerArcadeProbe(source, 'nullable.ts');
+    assert.match(c, /static const struct arcade_image \* arcade_namespace_value_0;/);
+    assert.match(c, /value_\d+ = &arcade_null_image;/);
+    assert.match(c, /arcade_namespace_value_0 = value_\d+;/);
+    assert.match(c, /\(value_\d+\) == NULL/);
+    assert.match(c, /!arcade_image_present\(value_\d+\)/);
+    assert.match(c, /arcade_image_present\(arcade_argument_\d+\) \? \(arcade_argument_\d+\) : \(arcade_procedure_2\(\)\)/);
+    assert.match(c, /else game_backdrop\(0, 0, NULL\);/);
+});
+
+test('Nullable Image values keep numeric, tile and image identity rules distinct', () => {
+    assert.throws(() => lowerArcadeProbe('let number: number = null', 'nullable.ts'), /Expected an Arcade number value/);
+    assert.throws(() => lowerArcadeProbe('let art: Image = null\nlet tile: tiles.Location = art', 'nullable.ts'),
+        /Expected an Arcade tile location value/);
+    assert.throws(() => lowerArcadeProbe('let art: Image = null\nlet other: Image = null\nif (art === other) scene.setBackgroundColor(1)',
+        'nullable.ts'), /instead of image identity/);
+});
+
 test('Arcade namespace handlers pass through typed parameters and select fallbacks before arguments', () => {
     const source = `
 namespace Life {
@@ -579,7 +622,7 @@ for (const [label, before, after, diagnostic] of [
     ['optional invocation', 'player.overlapsWith(obstacle)', 'player.overlapsWith?.(obstacle)', /call with 1 argument/],
     ['Boolean overlap used as a number', 'const touching =', 'const touching: number =', /Expected an Arcade number value/],
     ['query used as an effect', 'const touching = player.overlapsWith(obstacle)', 'player.overlapsWith(obstacle)', /outside the value subset/],
-    ['image supplied by variable', 'obstacle.setImage(img`', 'obstacle.setImage(other || img`', /literal Arcade img image/],
+    ['undeclared image in a fallback', 'obstacle.setImage(img`', 'obstacle.setImage(other || img`', /Arcade value “other” is outside this scope/],
     ['image wider than 160 pixels', '9 9 9 9\n        9 9 9 9', '9'.repeat(161), /rectangular Arcade image up to 160 × 160/]
 ]) {
     test(`the collision profile refuses ${label} at an authored position`, () => {

@@ -31,9 +31,20 @@ static inline void arcade_call_number_pair_handler(arcade_number_pair_handler ha
     active = false;
 }
 
+/* A zero-initialized image reference has MakeCode's undefined value. */
+static const struct arcade_image arcade_null_image = {0};
+
+static inline bool arcade_image_present(const struct arcade_image *image) {
+    return image && image != &arcade_null_image;
+}
+
 static inline const struct arcade_image *arcade_checked_image(const struct arcade_image *image,
         int max_width, int max_height, const char *source, int line) {
-    if (!image || image->width <= 0 || image->height <= 0 ||
+    if (!arcade_image_present(image)) {
+        fprintf(stderr, "%s:%d: Read an empty Arcade image.\n", source, line);
+        exit(EXIT_FAILURE);
+    }
+    if (image->width <= 0 || image->height <= 0 ||
             image->width > max_width || image->height > max_height) {
         fprintf(stderr, "%s:%d: Expected an Arcade image up to %d x %d pixels.\n", source, line, max_width, max_height);
         exit(EXIT_FAILURE);

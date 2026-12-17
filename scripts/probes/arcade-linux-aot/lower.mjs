@@ -303,6 +303,11 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
     const hasEvaluationEffect = node => values.isUpdate(node) ||
         (ts.isCallExpression(node) && functions.get(procedureId(node))?.resultType) ||
         Boolean(ts.forEachChild(node, child => hasEvaluationEffect(child) || undefined));
+    const temporary = type => {
+        const slot = 'arcade_argument_' + sequenceSlots.length;
+        sequenceSlots.push(`static ${values.cType(type)} ${slot};`);
+        return slot;
+    };
     const sequence = (nodes, operands, emit) => {
         const codes = operands.map(operand => operand.code);
         // C sequences comma operands but leaves the order of call arguments and most operators
@@ -311,11 +316,7 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         const randomEffect = nodes.some(node => node && drawsRandom(node)) &&
             codes.filter(code => !/^-?[A-Za-z0-9_]+$/.test(String(code))).length >= 2;
         if (!orderedEffect && !randomEffect) return emit(codes);
-        const slots = operands.map(({type}) => {
-            const slot = 'arcade_argument_' + sequenceSlots.length;
-            sequenceSlots.push(`static ${values.cType(type)} ${slot};`);
-            return slot;
-        });
+        const slots = operands.map(({type}) => temporary(type));
         return `(${slots.map((slot, index) => `(${slot} = (${codes[index]}))`).join(', ')}, ${emit(slots)})`;
     };
     function namespaceBinding (node, scope) {
@@ -335,7 +336,8 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         }
         return null;
     }
-    const values = arcadeValues(ts, file, refuse, reserved, arcadeExpression, sequence, numericEnums, namespaceBinding);
+    const values = arcadeValues(ts, file, refuse, reserved, arcadeExpression, sequence, temporary, numericEnums,
+        namespaceBinding, (node, scope) => hasImageValue(node, scope));
     const playerVisibility = (node, scope) => {
         if (!ts.isBinaryExpression(node)) return null;
         const match = /^info\.player([1-4])\.(showPlayer|showScore|showLife)$/.exec(name(node.left));
@@ -563,15 +565,15 @@ game_continue_after_tile_move(${resume});`));
         }
         return null;
     };
-    const imageConstants = new Set();
+    const knownNamespaceImages = new Set();
     for (const statement of file.statements) {
         if (!ts.isModuleDeclaration(statement) || !statement.body || !ts.isModuleBlock(statement.body)) continue;
         for (const member of statement.body.statements) {
             if (!ts.isVariableStatement(member) || !member.modifiers?.some(modifier =>
                 modifier.kind === ts.SyntaxKind.ExportKeyword)) continue;
             for (const item of member.declarationList.declarations) {
-                if (ts.isIdentifier(item.name) && isImageInitializer(item.initializer)) {
-                    imageConstants.add(statement.name.text + '.' + item.name.text);
+                if (ts.isIdentifier(item.name) && (item.type && name(item.type) === 'Image' || isImageInitializer(item.initializer))) {
+                    knownNamespaceImages.add(statement.name.text + '.' + item.name.text);
                 }
             }
         }
@@ -586,7 +588,7 @@ game_continue_after_tile_move(${resume});`));
             if (INTEGER_MATH.has(api) || CENTER_ROUNDING.has(api) || api === 'Math.constrain' ||
                 api === 'randint' || api === 'Math.randomRange') return 'number';
             return api === 'Math.percentChance' ? 'boolean' : null;
-        }, node => isImageInitializer(node) || imageConstants.has(imageAssetName(node)));
+        }, node => isImageInitializer(node) || knownNamespaceImages.has(imageAssetName(node)));
         procedure.resultType = type;
         procedure.unsupportedResult = unsupported;
     }
@@ -653,6 +655,9 @@ game_continue_after_tile_move(${resume});`));
             nextValue++;
         }
     };
+    const isStaticImageDeclaration = statement => statement.declarationList.declarations.some(item =>
+        isImageInitializer(item.initializer) && !(item.type && name(item.type) === 'Image' &&
+            (statement.declarationList.flags & ts.NodeFlags.Let)));
     const declareImage = (statement, namespace) => {
         const [declaration] = statement.declarationList.declarations;
         const modifiers = statement.modifiers || [];
@@ -677,6 +682,12 @@ game_continue_after_tile_move(${resume});`));
             const args = slot === undefined ? [] : [receiver ? resolveSprite('image_target') : 'image_target'];
             const invoke = extra => `${runtime}(${[...args, 'art->width', 'art->height', 'art->pixels', ...extra].join(', ')})`;
             const operation = typeof suffix === 'function' ? suffix(invoke) : invoke(suffix);
+            if (runtime === 'game_backdrop') {
+                const value = values.requireType(image, values.expression(image, scope, IMAGE_REFERENCE), IMAGE_REFERENCE);
+                return body([`const struct arcade_image *art = ${value};`, 'if (arcade_image_present(art)) {',
+                    `    arcade_checked_image(art, ${MAX_SPRITE_IMAGE}, ${maxHeight}, __FILE__, __LINE__);`,
+                    '    ' + operation + ';', '} else game_backdrop(0, 0, NULL);']);
+            }
             const setup = slot === undefined ? [] : receiver ?
                 [`const struct arcade_sprite_ref image_target = game_capture_sprite(${slot});`] :
                 [`const unsigned image_target = ${slot};`];
@@ -1020,13 +1031,17 @@ game_continue_after_tile_move(${resume});`));
     };
     const hasImageValue = (node, scope) => {
         if (ts.isParenthesizedExpression(node)) return hasImageValue(node.expression, scope);
-        if (ts.isIdentifier(node) && scope.get(node.text)?.type === IMAGE_REFERENCE) return true;
+        if (namespaceBinding(node, scope)?.type === IMAGE_REFERENCE ||
+            ts.isIdentifier(node) && scope.get(node.text)?.type === IMAGE_REFERENCE) return true;
         if (ts.isCallExpression(node)) return functions.get(procedureId(node))?.resultType === IMAGE_REFERENCE;
         if (ts.isConditionalExpression(node)) return hasImageValue(node.whenTrue, scope) || hasImageValue(node.whenFalse, scope);
+        if (ts.isBinaryExpression(node) && [ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken].includes(node.operatorToken.kind)) {
+            return hasImageValue(node.left, scope) || hasImageValue(node.right, scope);
+        }
         return constantImage(node, scope);
     };
     const checkedImage = (node, scope, maxWidth = MAX_SPRITE_IMAGE, maxHeight = maxWidth) =>
-        `arcade_checked_image(${values.requireType(node, values.expression(node, scope), IMAGE_REFERENCE)}, ${maxWidth}, ${maxHeight}, __FILE__, __LINE__)`;
+        `arcade_checked_image(${values.requireType(node, values.expression(node, scope, IMAGE_REFERENCE), IMAGE_REFERENCE)}, ${maxWidth}, ${maxHeight}, __FILE__, __LINE__)`;
     const imageReference = (node, maxSize = 32, scope = null) =>
         scope && hasImageValue(node, scope) && !constantImage(node, scope) ?
             checkedImage(node, scope, maxSize) : imageRowsReference(literalImage(node, maxSize, maxSize));
@@ -1983,7 +1998,7 @@ game_continue_after_tile_move(${resume});`));
         }
         if (api === 'scene.setBackgroundImage') {
             const [image] = call(form, 1);
-            return image.kind === ts.SyntaxKind.NullKeyword ? 'game_backdrop(0, 0, 0);' :
+            return values.emptyImage(image, scope) ? 'game_backdrop(0, 0, 0);' :
                 imageCall(image, 'game_backdrop', undefined, [], scope);
         }
         if (api === 'scene.centerCameraAt') {
@@ -2127,7 +2142,8 @@ game_continue_after_tile_move(${resume});`));
             reserved.add(qualified);
         } else privateMembers.set(value.name, value);
         if (value.type === NUMBER_PAIR_HANDLER) handlerSlots.push(value);
-        else namespaceStates.push(`static struct arcade_scalar_state ${symbol};`);
+        else namespaceStates.push(value.type === IMAGE_REFERENCE ? `static ${values.cType(value.type)} ${symbol};` :
+            `static struct arcade_scalar_state ${symbol};`);
         if (value.initializer) {
             start.push(located(member, value.initializer));
             if (value.inertInitializer) inertNamespaceStores++;
@@ -2186,7 +2202,7 @@ game_continue_after_tile_move(${resume});`));
                 if (ts.isFunctionDeclaration(member)) declareProcedure(member, namespace);
                 else if (ts.isEnumDeclaration(member)) declareEnum(member, namespace);
                 else if (ts.isVariableStatement(member)) {
-                    if (member.declarationList.declarations.some(item => isImageInitializer(item.initializer))) {
+                    if (isStaticImageDeclaration(member)) {
                         declareImage(member, namespace);
                     } else declareNamespaceState(member, statement, namespace);
                 }
@@ -2218,7 +2234,7 @@ game_continue_after_tile_move(${resume});`));
                 declarePlayer(statement, globals);
                 continue;
             }
-            if (statement.declarationList.declarations.some(item => isImageInitializer(item.initializer))) {
+            if (isStaticImageDeclaration(statement)) {
                 declareImage(statement);
                 continue;
             }
@@ -2495,7 +2511,7 @@ game_continue_after_tile_move(${resume});`));
             const type = types[index];
             const code = type === SPRITE_REFERENCE ? spriteArgument(node, scope) :
                 type === NUMBER_PAIR_HANDLER ? handlerValue(node, scope) :
-                    values.requireType(node, values.expression(node, scope), type);
+                    values.requireType(node, values.expression(node, scope, type), type);
             return {type, code};
         });
         return {nodes, args};
@@ -2821,7 +2837,7 @@ game_continue_after_tile_move(${resume});`));
     }
 
     function booleanCondition (test, scope) {
-        return values.requireType(test, values.expression(test, scope), 'boolean');
+        return values.condition(test, scope);
     }
 
     function loopStatement (statement, parentScope, callback, fiber) {
@@ -2987,7 +3003,7 @@ if (game_has_ended()) goto arcade_script_end;`;
                 const value = statement.expression;
                 if (procedureReturn?.type) {
                     if (!value) refuse(statement, 'Return a value from this Arcade result procedure.');
-                    const result = values.requireType(value, values.expression(value, scope), procedureReturn.type);
+                    const result = values.requireType(value, values.expression(value, scope, procedureReturn.type), procedureReturn.type);
                     return located(statement, `return ${result};`);
                 }
                 if (!value && procedureReturn) return located(statement, procedureReturn.exit);
