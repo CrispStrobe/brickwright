@@ -3851,6 +3851,26 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // The latch emits pin edges even with no external circuit. Its value
         // is read directly by the virtual indicator.
         if (!targetOpts.board) targetOpts.board = {advanceTo () {}, setPin () {}};
+        // A wired MC6845 CRTC needs a character generator. Supply the
+        // redistributable FUNSCII font in the CRTC's MSB-left bit order when
+        // the extracted config has no charset; without this the machine would
+        // fall back to placeholder glyphs and mark the frame fontMissing.
+        if (targetOpts.config) {
+            const ports = targetOpts.config.ports || [];
+            if (ports.some((p) => p.kind === 'crtc' && !(p.charset instanceof Uint8Array))) {
+                const {FUNSCII} = await import(/* webpackChunkName: "bw-board" */ 'bw-board/funscii-font.js');
+                const font = Uint8Array.from(FUNSCII, (byte) => {
+                    let reversed = 0;
+                    for (let bit = 0; bit < 8; bit++) reversed |= ((byte >> bit) & 1) << (7 - bit);
+                    return reversed;
+                });
+                targetOpts.config = {
+                    ...targetOpts.config,
+                    ports: ports.map((p) => p.kind === 'crtc' && !(p.charset instanceof Uint8Array)
+                        ? {...p, charset: font} : p)
+                };
+            }
+        }
         const result = await createDebugTarget('z80', targetOpts);
         if (!checkMediaLaunch()) {
             result.target?.destroy?.();
