@@ -222,12 +222,13 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         return node.arguments;
     };
     const name = node => node.getText(file);
-    function namespaceOf (node) {
+    function namespaceDeclaration (node) {
         for (let parent = node.parent; parent; parent = parent.parent) {
-            if (ts.isModuleBlock(parent) && ts.isModuleDeclaration(parent.parent)) return parent.parent.name.text;
+            if (ts.isModuleBlock(parent) && ts.isModuleDeclaration(parent.parent)) return parent.parent;
         }
         return null;
     }
+    const namespaceOf = node => namespaceDeclaration(node)?.name.text ?? null;
     const start = [];
     const startupWaits = [];
     const startupPredicates = [];
@@ -294,12 +295,16 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         }
         return randomness.get(node);
     };
+    const hasScalarCall = node => (ts.isCallExpression(node) && functions.get(procedureId(node))?.resultType) ||
+        Boolean(ts.forEachChild(node, child => hasScalarCall(child) || undefined));
     const sequence = (nodes, operands, emit) => {
         const codes = operands.map(operand => operand.code);
         // C sequences comma operands but leaves the order of call arguments and most operators
         // unspecified. Save the original operands before invoking any callback-capable host call.
-        if (!nodes.some(node => node && drawsRandom(node)) ||
-            codes.filter(code => !/^-?[A-Za-z0-9_]+$/.test(String(code))).length < 2) return emit(codes);
+        const scalarEffect = codes.length > 1 && nodes.some(node => node && hasScalarCall(node));
+        const randomEffect = nodes.some(node => node && drawsRandom(node)) &&
+            codes.filter(code => !/^-?[A-Za-z0-9_]+$/.test(String(code))).length >= 2;
+        if (!scalarEffect && !randomEffect) return emit(codes);
         const slots = operands.map(({type}) => {
             const slot = 'arcade_argument_' + sequenceSlots.length;
             sequenceSlots.push(`static ${values.cType(type)} ${slot};`);
@@ -342,20 +347,48 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
     const blocksOnMusic = node => ts.isCallExpression(node) && music.waits(node);
     const waitsInTileHandler = node => isDialog(node) || isPause(node) || isPauseUntil(node) || blocksOnMusic(node);
     const procedureBodies = new Map();
+    const procedureDeclarations = new WeakMap();
+    const namespacePrivate = new WeakMap();
+    const privateQualified = new Map();
     for (const statement of file.statements) {
         const members = ts.isModuleDeclaration(statement) && statement.body && ts.isModuleBlock(statement.body) ?
             statement.body.statements : [statement];
         for (const member of members) {
+            const namespace = member === statement ? null : statement.name.text;
+            if (ts.isEnumDeclaration(member)) {
+                numericEnums.add(namespace ? namespace + '.' + member.name.text : member.name.text);
+            }
             if (!ts.isFunctionDeclaration(member) || !member.name || !member.body) continue;
-            const key = member === statement ? member.name.text : statement.name.text + '.' + member.name.text;
+            const qualified = namespace ? namespace + '.' + member.name.text : member.name.text;
+            const exported = Boolean(member.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword));
+            const local = namespace && !exported;
+            let key = qualified;
+            if (local) {
+                if (!namespacePrivate.has(statement)) namespacePrivate.set(statement, new Map());
+                const privateMembers = namespacePrivate.get(statement);
+                if (privateMembers.has(member.name.text)) refuse(member, 'Declare a unique synchronous Arcade procedure.');
+                key = qualified + '#' + functions.size;
+                privateMembers.set(member.name.text, key);
+                if (!privateQualified.has(qualified)) privateQualified.set(qualified, key);
+            }
+            if (functions.has(key)) refuse(member, 'Declare a unique synchronous Arcade procedure.');
+            const resultType = member.type?.kind === ts.SyntaxKind.NumberKeyword ? 'number' :
+                member.type?.kind === ts.SyntaxKind.BooleanKeyword ? 'boolean' : null;
+            const procedure = {id: key, definition: member, symbol: 'arcade_procedure_' + functions.size,
+                namespace, privateScope: local ? statement : null, resultType};
+            functions.set(key, procedure);
+            procedureDeclarations.set(member, procedure);
             procedureBodies.set(key, member.body);
         }
     }
     function procedureId (operation) {
         const api = name(operation.expression);
-        const namespace = ts.isIdentifier(operation.expression) && namespaceOf(operation);
-        const scoped = namespace && namespace + '.' + api;
-        return scoped && procedureBodies.has(scoped) ? scoped : api;
+        const namespace = ts.isIdentifier(operation.expression) ? namespaceDeclaration(operation) : null;
+        const own = namespace && namespacePrivate.get(namespace)?.get(api);
+        if (own) return own;
+        const scoped = namespace && namespace.name.text + '.' + api;
+        if (scoped && procedureBodies.has(scoped)) return scoped;
+        return functions.has(api) ? api : privateQualified.get(api) ?? api;
     }
     const procedureEffect = new Map();
     const activeProcedures = new Set();
@@ -363,16 +396,20 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         if (activeProcedures.has(id)) refuse(node, 'Arcade procedures cannot call themselves directly or through another procedure.');
         if (procedureEffect.has(id)) return procedureEffect.get(id);
         activeProcedures.add(id);
-        const effects = {moves: false, waits: false};
+        const effects = {moves: false, waits: false, finishes: false};
         function visit (child) {
             if (isExplicitMove(child)) effects.moves = true;
             if (waitsInTileHandler(child)) effects.waits = true;
+            if (isFinishCall(child) || (ts.isCallExpression(child) && implicitFinishCalls.has(name(child.expression)))) {
+                effects.finishes = true;
+            }
             if (ts.isCallExpression(child)) {
                 const callee = procedureId(child);
                 if (procedureBodies.has(callee)) {
                     const nested = analyzeProcedure(callee, child);
                     effects.moves ||= nested.moves;
                     effects.waits ||= nested.waits;
+                    effects.finishes ||= nested.finishes;
                 }
             }
             ts.forEachChild(child, visit);
@@ -1092,6 +1129,11 @@ game_continue_after_tile_move(${resume});`));
             return null;
         }
         const api = name(form.expression);
+        const procedure = functions.get(procedureId(form));
+        if (procedure?.resultType) {
+            const {nodes, args} = procedureArguments(form, procedure, scope);
+            return {type: procedure.resultType, code: invokeProcedure(procedure, nodes, args)};
+        }
         const infoValue = INFO_VALUE_CALLS.get(api);
         if (infoValue) {
             call(form, 0);
@@ -1942,18 +1984,30 @@ game_continue_after_tile_move(${resume});`));
         }
         return null;
     };
-    function declareProcedure (statement, namespace = null) {
-        const procedure = namespace ? namespace + '.' + statement.name?.text : statement.name?.text;
-        const exported = Boolean(statement.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword));
-        if (!statement.name || !statement.body || statement.asteriskToken || statement.typeParameters ||
-            statement.type && statement.type.kind !== ts.SyntaxKind.VoidKeyword ||
-            statement.modifiers?.some(modifier => !namespace || modifier.kind !== ts.SyntaxKind.ExportKeyword) ||
-            reserved.has(procedure) || globals.has(procedure)) {
-            refuse(statement, 'Declare a unique synchronous procedure with no result.');
-        }
-        functions.set(procedure, {definition: statement, symbol: 'arcade_procedure_' + functions.size, namespace, exported});
-        reserved.add(procedure);
+    function alwaysReturns (statement) {
+        if (ts.isReturnStatement(statement)) return true;
+        if (ts.isBlock(statement)) return statement.statements.some(alwaysReturns);
+        return ts.isIfStatement(statement) && statement.elseStatement &&
+            alwaysReturns(statement.thenStatement) && alwaysReturns(statement.elseStatement);
     }
+    function declareProcedure (statement, namespace = null) {
+        const procedure = procedureDeclarations.get(statement);
+        const id = procedure?.id;
+        if (!procedure || statement.asteriskToken || statement.typeParameters ||
+            statement.modifiers?.some(modifier => !namespace || modifier.kind !== ts.SyntaxKind.ExportKeyword) ||
+            reserved.has(id) || globals.has(id)) {
+            refuse(statement, 'Declare a unique synchronous Arcade procedure.');
+        }
+        if (statement.type && statement.type.kind !== ts.SyntaxKind.VoidKeyword && !procedure.resultType) {
+            refuse(statement.type, 'Use a void, number or boolean Arcade procedure result.');
+        }
+        if (procedure.resultType) {
+            checkScalarEffects(statement, procedure);
+            if (!alwaysReturns(statement.body)) refuse(statement, 'Return a result on every Arcade procedure path.');
+        }
+        reserved.add(id);
+    }
+    const namespaces = new Set();
     for (const statement of file.statements) {
         if (ts.isEmptyStatement(statement)) continue;
         if (ts.isEnumDeclaration(statement)) {
@@ -1972,8 +2026,11 @@ game_continue_after_tile_move(${resume});`));
                 declareSpriteKinds(statement, namespace === 'StatusBarKind');
                 continue;
             }
-            if (reserved.has(namespace) || globals.has(namespace)) refuse(statement, 'Declare a unique Arcade image namespace.');
-            reserved.add(namespace);
+            if (!namespaces.has(namespace)) {
+                if (reserved.has(namespace) || globals.has(namespace)) refuse(statement, 'Declare an Arcade namespace with a unique name.');
+                reserved.add(namespace);
+                namespaces.add(namespace);
+            }
             for (const member of statement.body.statements) {
                 if (ts.isFunctionDeclaration(member)) declareProcedure(member, namespace);
                 else if (ts.isEnumDeclaration(member)) declareEnum(member, namespace);
@@ -2246,12 +2303,47 @@ game_continue_after_tile_move(${resume});`));
     }
     for (const [id, procedure] of functions) {
         procedure.scope = new Map(globals);
-        procedure.parameters = procedure.definition.parameters.map(node => {
-            const enumName = procedure.namespace && node.type && procedure.namespace + '.' + name(node.type);
-            return values.parameter(node, procedure.scope, enumName);
-        });
+        const types = procedureParameterTypes(procedure);
+        procedure.parameters = procedure.definition.parameters.map((node, index) =>
+            values.parameter(node, procedure.scope, types[index]));
         procedure.moves = tileWaits && procedureEffect.get(id).moves;
         procedure.waits = procedureEffect.get(id).waits;
+    }
+
+    function checkScalarEffects (node, procedure) {
+        const effects = procedureEffect.get(procedure.id);
+        if (effects.waits || (tileWaits && effects.moves)) refuse(node, 'Use an Arcade result procedure that completes without waiting.');
+        if (effects.finishes) refuse(node, 'End the game from a statement instead of an Arcade result procedure.');
+    }
+
+    function procedureParameterTypes (procedure) {
+        return procedure.parameterTypes ??= procedure.definition.parameters.map(node => {
+            const enumName = procedure.namespace && node.type && procedure.namespace + '.' + name(node.type);
+            return values.parameterType(node, enumName);
+        });
+    }
+
+    function procedureArguments (form, procedure, scope) {
+        if (procedure.privateScope &&
+            (!ts.isIdentifier(form.expression) || namespaceDeclaration(form) !== procedure.privateScope)) {
+            refuse(form, 'Call a private Arcade procedure only inside its namespace.');
+        }
+        if (ts.isIdentifier(form.expression) && scope.has(form.expression.text)) {
+            refuse(form, 'Call an Arcade procedure without shadowing its name.');
+        }
+        const types = procedureParameterTypes(procedure);
+        const nodes = call(form, types.length);
+        const args = nodes.map((node, index) => {
+            const type = types[index];
+            const code = type === SPRITE_REFERENCE ? spriteArgument(node, scope) :
+                values.requireType(node, values.expression(node, scope), type);
+            return {type, code};
+        });
+        return {nodes, args};
+    }
+
+    function invokeProcedure (procedure, nodes, args) {
+        return sequence(nodes, args, ordered => `${procedure.symbol}(${ordered.join(', ')})`);
     }
 
     function registerControllerEvent (form, statement, direct, playerEvent) {
@@ -2579,7 +2671,7 @@ if (game_has_ended()) goto arcade_script_end;`;
         callbackSprites = new Map();
         statusCallbackNames = new Set();
         if (contact) contact = {...contact, name: null};
-        procedureReturn = end ? `goto ${end};` : 'return;';
+        procedureReturn = {type: procedure.resultType, exit: end ? `goto ${end};` : 'return;'};
         try {
             return statements(procedure.definition.body, scope, false, false, false, fiber);
         } finally {
@@ -2647,9 +2739,16 @@ if (game_has_ended()) goto arcade_script_end;`;
                 return located(statement, `${fiber ? '' : type + ' '}${value.symbol} = ${value.initializer}; (void)${value.symbol};`);
             }
             if (isLoop(statement)) return loopStatement(statement, scope, callback, fiber);
-            if (ts.isReturnStatement(statement) && !statement.expression) {
-                if (procedureReturn) return located(statement, procedureReturn);
-                if (fiber && !fiber.frame && !fiber.startup) return located(statement, 'goto arcade_script_end;');
+            if (ts.isReturnStatement(statement)) {
+                const value = statement.expression;
+                if (procedureReturn?.type) {
+                    if (!value) refuse(statement, 'Return a value from this Arcade result procedure.');
+                    const result = values.requireType(value, values.expression(value, scope), procedureReturn.type);
+                    return located(statement, `return ${result};`);
+                }
+                if (!value && procedureReturn) return located(statement, procedureReturn.exit);
+                if (!value && fiber && !fiber.frame && !fiber.startup) return located(statement, 'goto arcade_script_end;');
+                refuse(statement, 'Return a value only from a typed Arcade result procedure.');
             }
             if (ts.isBreakStatement(statement) || ts.isContinueStatement(statement)) {
                 if (!inLoop || statement.label) refuse(statement, 'Use an unlabelled break or continue inside an Arcade loop.');
@@ -2731,25 +2830,12 @@ arcade_resume_${step}:;`);
                 }
                 const procedure = functions.get(procedureId(operation));
                 if (procedure) {
-                    if (procedure.namespace && !procedure.exported &&
-                        (!ts.isIdentifier(operation.expression) || namespaceOf(operation) !== procedure.namespace)) {
-                        refuse(operation, 'Call a private Arcade procedure only inside its namespace.');
-                    }
-                    if (ts.isIdentifier(operation.expression) && scope.has(operation.expression.text)) {
-                        refuse(operation, 'Call an Arcade procedure without shadowing its name.');
-                    }
                     if (procedure.waits && !fiber) refuse(operation, 'Call a suspending Arcade procedure from a supported script.');
-                    const nodes = call(operation, procedure.parameters.length);
-                    const args = nodes.map((argument, position) => {
-                        const type = procedure.parameters[position].type;
-                        const code = type === SPRITE_REFERENCE ? spriteArgument(argument, scope) :
-                            values.requireType(argument, values.expression(argument, scope), type);
-                        return {type, code};
-                    });
-                    if (procedure.waits || inSpriteCallback || (fiber && procedure.moves)) {
+                    const {nodes, args} = procedureArguments(operation, procedure, scope);
+                    if (!procedure.resultType && (procedure.waits || inSpriteCallback || (fiber && procedure.moves))) {
                         return located(statement, inlineProcedure(procedure, nodes, args, fiber));
                     }
-                    const invocation = sequence(nodes, args, ordered => `${procedure.symbol}(${ordered.join(', ')})`);
+                    const invocation = invokeProcedure(procedure, nodes, args);
                     return located(statement, invocation + '; if (game_has_ended()) goto arcade_script_end;');
                 }
             }
@@ -2773,17 +2859,19 @@ arcade_resume_${step}:;`);
         ...cleanup(lines),
         'arcade_script_depth--;'
     ];
-    const functionCode = (name, lines, parameters = []) =>
-        `void ${name}(${parameters.map(value => values.cType(value.type) + ' ' + value.symbol).join(', ') || 'void'}) ${body(lines)}`;
+    const functionCode = (name, lines, parameters = [], resultType = null) =>
+        `${resultType ? values.cType(resultType) : 'void'} ${name}(${parameters.map(value => values.cType(value.type) + ' ' + value.symbol).join(', ') || 'void'}) ${body(lines)}`;
     const declared = [...globals.values()].filter(value => value.type !== 'player')
         .map(value => `static ${values.cType(value.type)} ${value.symbol};`);
     const procedures = [...procedureEffect.keys()].filter(id => !functions.get(id).waits).map(id => {
         const procedure = functions.get(id);
         const effects = procedureStatements(procedure, new Map(procedure.scope));
+        const end = cleanup(effects);
+        if (end.length && procedure.resultType) end.push(procedure.resultType === 'boolean' ? 'return false;' : 'return 0;');
         return functionCode(procedure.symbol, [
             ...procedure.parameters.map(value => `(void)${value.symbol};`),
-            ...effects, ...cleanup(effects)
-        ], procedure.parameters);
+            ...effects, ...end
+        ], procedure.parameters, procedure.resultType);
     });
     const changesTilemap = containsOperation(file, node => ts.isCallExpression(node) &&
         ['tiles.setCurrentTilemap', 'tiles.setTilemap', 'tiles.loadMap'].includes(name(node.expression)));

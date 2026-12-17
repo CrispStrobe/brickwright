@@ -229,6 +229,70 @@ test('Arcade entry-point detection excludes extension declarations and keeps exe
     assert.equal(lowerArcadeProbeResult('', 'main.ts', {...layout, 'helpers.ts': extension + '\nTutorial.paint()'}).hasEntryPoint, true);
 });
 
+
+test('Arcade scalar procedures can be used from startup, namespaces and Boolean expressions', () => {
+    const source = `
+let total = 0
+let picked = Scoring.combine(total, Scoring.bump(3))
+scene.setBackgroundColor(picked)
+namespace Scoring {
+    export function combine(before: number, after: number): number {
+        return before + after
+    }
+    export function bump(amount: number): number {
+        total += amount
+        if (total < 5) return total
+        else return 5
+    }
+    export function valid(): boolean {
+        return Math.abs(total) === bump(0)
+    }
+}
+controller.A.onEvent(ControllerButtonEvent.Pressed, () => {
+    if (Scoring.valid()) scene.setBackgroundColor(7)
+})
+`;
+    const c = lowerArcadeProbe(source, 'scalar.ts');
+    assert.match(c, /int32_t arcade_procedure_0\(int32_t value_\d+, int32_t value_\d+\)/);
+    assert.match(c, /bool arcade_procedure_2\(void\)/);
+    assert.match(c, /arcade_argument_\d+ = \(value_0\)\), \(arcade_argument_\d+ = \(arcade_procedure_1\(3\)\)\)/);
+    assert.match(c, /if \(arcade_procedure_2\(\)\)/);
+});
+
+test('reopened Arcade namespaces preserve one private helper per declaration', () => {
+    const source = `
+namespace Dial {
+    function bias(): number { return 2 }
+    export function base(): number { return bias() }
+}
+namespace Dial {
+    function bias(): number { return 4 }
+    export function adjusted(): number { return base() + bias() }
+}
+scene.setBackgroundColor(Dial.adjusted())
+`;
+    const c = lowerArcadeProbe(source, 'merged.ts');
+    assert.match(c, /int32_t arcade_procedure_0\(void\) \{[\s\S]*?return 2;/);
+    assert.match(c, /int32_t arcade_procedure_2\(void\) \{[\s\S]*?return 4;/);
+    assert.match(c, /arcade_procedure_3\(void\)[\s\S]*?arcade_procedure_1\(\)[\s\S]*?arcade_procedure_2\(\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('Dial.adjusted()', 'Dial.bias()')),
+        /Call a private Arcade procedure only inside its namespace/);
+});
+
+test('Arcade scalar procedures reject invalid result paths, unsupported types and suspending callees', () => {
+    const cases = [
+        ['function choose(flag: boolean): number { if (flag) return 1 }', /Return a result on every Arcade procedure path/],
+        ['function choose(): number { return true }', /Expected an Arcade number value/],
+        ['function choose(): boolean { return }', /Return a value from this Arcade result procedure/],
+        ['function choose(): string { return "one" }', /Use a void, number or boolean Arcade procedure result/],
+        ['function wait() { pause(10) }\nfunction choose(): number { wait(); return 1 }',
+            /Use an Arcade result procedure that completes without waiting/],
+        ['function choose(): number { game.gameOver(true); return 1 }',
+            /End the game from a statement instead of an Arcade result procedure/]
+    ];
+    for (const [source, expected] of cases) assert.throws(() => lowerArcadeProbe(source, 'invalid-result.ts'), expected);
+});
+
 test('nested Arcade procedures emit callees before callers and reject an indirect cycle', () => {
     const source = `
 let total = 0

@@ -152,12 +152,15 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         return declare(statement.declarationList, scope);
     }
 
-    function parameter (node, scope, enumName = null) {
+    function parameterType (node, enumName = null) {
         if (!ts.isIdentifier(node.name) || node.dotDotDotToken || node.questionToken || node.initializer || node.modifiers) {
             refuse(node, 'Use a required number, boolean, tiles.Location or Sprite parameter.');
         }
-        const type = node.type?.getText(file) === 'Sprite' ? SPRITE_REFERENCE :
+        return node.type?.getText(file) === 'Sprite' ? SPRITE_REFERENCE :
             enumName && numericEnums.has(enumName) ? 'number' : declaredType(node.type, node);
+    }
+
+    function parameter (node, scope, type) {
         const value = {...binding(node.name, scope), type, mutable: true};
         scope.set(value.name, value);
         return value;
@@ -194,5 +197,5 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         refuse(node, 'Use =, +=, -=, *= or %= for value assignments.');
     }
 
-    return {expression, requireType, declaration, declare, parameter, assignment, update, tileIteratorBinding, cType: type => TYPES[type]};
+    return {expression, requireType, declaration, declare, parameter, parameterType, assignment, update, tileIteratorBinding, cType: type => TYPES[type]};
 }
