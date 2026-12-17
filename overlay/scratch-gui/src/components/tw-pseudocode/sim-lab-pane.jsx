@@ -3182,7 +3182,7 @@ class SimLabPane extends React.Component {
         }
         this.setState({runNeedsProgram: false});
         try {
-            await this.run();
+            await this.run({isCurrent: current});
             if (!current()) detail.onResult({ok: false, cancelled: true});
             else if (this.state.status === 'running') detail.onResult({ok: true});
             else detail.onResult({ok: false, error: this.state.message || this.text.exampleFailedUnknown});
@@ -3248,14 +3248,14 @@ class SimLabPane extends React.Component {
     }
 
     /** As the arena's Start: connect the spikeprime blocks to the shared virtual hub, then green flag. */
-    async run ({greenFlag = true} = {}) {
+    async run ({greenFlag = true, isCurrent: ownsProgram = () => true} = {}) {
         const {session, hub: hubState} = this;
         if (this.disposed || !session || this.state.programLoading) return;
         const {vm} = this.props;
         const runtime = vm?.runtime;
         const request = this.runConnection = {};
         const ownsRun = () => !this.disposed && this.props.vm === vm && vm?.runtime === runtime &&
-            this.session === session && this.hub === hubState && this.runConnection === request;
+            this.session === session && this.hub === hubState && this.runConnection === request && ownsProgram();
         if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
         if (!ownsRun()) return;
         if (session.lockstep) { await this.runFirmware(); return; }

@@ -2425,7 +2425,10 @@ class PseudocodeImporter extends React.Component {
                 this._codeArtwork = null;
                 let receipt;
                 try {
-                    receipt = await this.compile({strict: Boolean(complete), sourceIsCurrent: isCurrent});
+                    const selection = robotExample && detail.applySource && this._codeExampleSelection?.robotLab ?
+                        this._codeExampleSelection : null;
+                    receipt = await this.compile({strict: Boolean(complete), sourceIsCurrent: isCurrent,
+                        exampleSelection: selection});
                 } catch (error) {
                     if (isCurrent()) complete?.({ok: false, message: error.message});
                     else cancelled();
@@ -8255,6 +8258,22 @@ class PseudocodeImporter extends React.Component {
             }
             resolve(accepted);
         }));
+    }
+
+    ownCodeExampleConversion (request, patch, state) {
+        if (!request || !this.ownsCodeExampleSelection(request, state)) return null;
+        // The compiler publishes new derived buffers with the same authored
+        // source. Admit that exact commit before componentDidUpdate sees it.
+        request.next = patch;
+        return () => {
+            if (request.next !== patch) return;
+            const accepted = this.ownsCodeExampleSelection(request);
+            request.next = null;
+            if (accepted) {
+                request.buffers = this.state.buffers;
+                request.route = this._codeRunRoute;
+            }
+        };
     }
 
     compileCodeExample (...args) { return importerAction(this, 'compileCodeExample', args); }

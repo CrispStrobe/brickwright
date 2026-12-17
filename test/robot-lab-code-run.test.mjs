@@ -29,7 +29,8 @@ const makeScene = ({hasProgram = true, failure, route = 'scratch', model = 'sumo
             runNeedsProgram: 'No robot program is loaded.'},
         shippedModel: () => ({id: model}), hasRobotProgram: () => hasProgram,
         setState(patch) { Object.assign(this.state, patch); },
-        async run() {
+        async run({isCurrent}) {
+            assert.equal(isCurrent(), true);
             calls.push('connect virtual hub and run');
             if (failure) this.state.message = failure;
             else this.state.status = 'running';
@@ -102,4 +103,70 @@ test('the Robots play button delegates the active Sumo source back to Code once'
         shippedModel: () => ({id: 'sumo'}), run: () => assert.fail('started twice')
     });
     assert.deepEqual(forwarded, [{editor: 'robots', example: 'sumo', vm}]);
+});
+
+test('the Code gallery requests the Sumo model in the right pane and records it only after import', async () => {
+    const origin = "if (example.origin === 'robots')";
+    const branch = body(actionSource, origin);
+    const vm = {runtime: {}};
+    const request = {};
+    const calls = [];
+    const editor = {
+        props: {vm}, state: {lang: 'pseudocode', codeDocument: {target: 'spike'}},
+        async applyCodeExamplePatch(_request, patch, ownsScene) {
+            assert.equal(ownsScene(), true);
+            assert.equal(patch.codeExampleTitle, 'Sumo Ring');
+            assert.equal(_request, request);
+            return true;
+        },
+        leaveCardiac() {}, leaveCp1() {}, disposeCodeRun() {}, replaceCatalogExample() {},
+        publishGameControls() {}
+    };
+    const load = new Function('window', 'ROBOT_LAB_EVENTS', 'requestExampleHandoff',
+        'return async function (example, exampleMachine, request, title) {' +
+        'const signal = new AbortController().signal; const isCurrent = () => true;' + branch + '}')(
+        {}, ROBOT_LAB_EVENTS, async (_host, event, detail) => {
+            calls.push([event, detail.example, detail.device, detail.dock]);
+            assert.equal(editor._robotLabCodeExample, undefined);
+            assert.equal(await detail.applySource({}, () => true), true);
+            return {ok: true};
+        });
+    assert.equal(await load.call(editor, {id: 'sumo'}, 'spike', request, 'Sumo Ring'), true);
+    assert.deepEqual(calls, [[ROBOT_LAB_EVENTS.open, 'sumo', 'spike', 'robots']]);
+    assert.deepEqual(editor._robotLabCodeExample, {id: 'sumo', title: 'Sumo Ring', vm, runtime: vm.runtime, target: 'spike'});
+});
+
+test('replacing Code during hub startup retires the captured robot run', async () => {
+    const {window, vm, panel} = makeScene();
+    let ownsCode = true;
+    panel.run = async ({isCurrent}) => {
+        assert.equal(isCurrent(), true);
+        ownsCode = false;
+        assert.equal(isCurrent(), false);
+    };
+    const result = await requestExampleHandoff(window, ROBOT_LAB_EVENTS.runCode, {
+        vm, example: 'sumo', isCurrent: () => ownsCode
+    });
+    assert.deepEqual(result, {ok: false, cancelled: true});
+});
+
+test('the compiled Sumo buffers remain owned through the editor commit', () => {
+    const importer = read('pseudocode-importer.jsx');
+    const owns = new Function('return function (request, state = this.state) {' +
+        body(importer, 'ownsCodeExampleSelection (request, state = this.state)') + '}')();
+    const adopt = new Function('return function (request, patch, state) {' +
+        body(importer, 'ownCodeExampleConversion (request, patch, state)') + '}')();
+    const vm = {}, route = {}, buffers = {}, generated = {};
+    const request = {vm, route, buffers};
+    const editor = {props: {vm}, _codeExampleSelection: request, _codeRunRoute: route,
+        state: {lang: 'pseudocode', buffers}, ownsCodeExampleSelection: owns};
+    const patch = {lang: 'pseudocode', buffers: generated};
+    const finish = adopt.call(editor, request, patch, editor.state);
+    editor.state = patch;
+    assert.equal(owns.call(editor, request), true, 'the compiler update must survive componentDidUpdate');
+    finish();
+    assert.equal(owns.call(editor, request), true);
+    assert.equal(request.buffers, generated);
+    editor.state = {...patch, buffers: {}};
+    assert.equal(owns.call(editor, request), false, 'a later user edit retires the handoff');
 });

@@ -1312,11 +1312,14 @@ try {
         const codeTab = su.getByRole('tab', {name: 'Code', exact: true});
         await codeTab.click();
         await su.getByTestId('bw-code-examples-trigger').click();
-        const picker = su.getByTestId('bw-code-examples-picker');
-        await picker.getByTestId('bw-catalog-search').fill('Sumo ring');
-        await picker.getByRole('button', {name: /^Sumo ring/}).click();
+        await su.getByTestId('bw-open-full-example-library').click();
+        const library = su.getByRole('dialog', {name: 'Examples library'});
+        await library.getByTestId('bw-catalog-machine-filter').selectOption('');
+        await library.getByTestId('bw-catalog-search').fill('Sumo ring');
+        await library.getByRole('button', {name: /^Sumo ring/}).click();
         const robots = su.locator('[data-bw-stage-dock=robots]').getByTestId('bw-sim-lab');
         await robots.waitFor();
+        await library.waitFor({state: 'hidden'});
         assert.equal(await codeTab.getAttribute('aria-selected'), 'true');
         await su.waitForFunction(() => window.__bwSimLab.status === 'ready' && window.__bwSimLab._pane.state.shipped === 'sumo' &&
             window.__bwSimLab._pane.session, null, {timeout: 60000});

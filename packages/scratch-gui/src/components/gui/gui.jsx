@@ -464,7 +464,8 @@ const GUIComponent = props => {
             if (!options.signal?.aborted && options.isCurrent?.() !== false) {
                 setCadPreference(true);
                 setCadWanted(true);
-                props.onActivateTab(cadTabIndex);
+                if (options.dockInCode) setCircuitView({fullWidth: true, dock: 'cad'});
+                else props.onActivateTab(cadTabIndex);
             }
             return {ok: true};
         } catch (error) {
@@ -502,7 +503,7 @@ const GUIComponent = props => {
             const {id, signal, isCurrent, onCommit, onResult} = event.detail || {};
             if (!id) return;
             event.preventDefault?.();
-            openCadJourney(id, {signal, isCurrent, onCommit}).then(result => onResult?.(result));
+            openCadJourney(id, {signal, isCurrent, onCommit, dockInCode: true}).then(result => onResult?.(result));
         };
         window.addEventListener('bw-open-cad-code-example', open);
         return () => window.removeEventListener('bw-open-cad-code-example', open);
