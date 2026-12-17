@@ -8,7 +8,7 @@ const languages = {basic: 'CrispBASIC', 'ack-basic': 'ACK EM BASIC', logo: 'Cris
 const aliases = {crispbasic: 'basic', 'ack-pascal': 'pascal'};
 const nativeTitles = {
     'gpio-peripherals': ['Shift registers, display, and analog input', 'Schieberegister, Anzeige und Analogeingang'],
-    'gpio-motor': ['GPIO and motor timing', 'GPIO und Motorsteuerung'],
+    'gpio-motor': ['GPIO, motor and servo timing', 'GPIO-, Motor- und Servosteuerung'],
     'i2c-peripherals': ['I²C peripherals', 'I²C-Peripherie'],
     'sensor-snapshots': ['I²C sensor snapshots', 'I²C-Sensormessungen'],
     'spi-sensors': ['SPI and I²C peripherals', 'SPI- und I²C-Peripherie'],
@@ -32,16 +32,25 @@ const titleWithoutNativeTarget = title => Object.fromEntries(Object.entries(titl
         .replace(/ · [^·]+$/, '')
 ]));
 
+export function crispLibFirmwareEdition (example) {
+    const match = nativeId.exec(example.id);
+    if (!match || !example.files?.rom) return null;
+    const [, nativeFamily, suffix] = match;
+    const family = nativeToEditable[nativeFamily] || nativeFamily;
+    const language = aliases[suffix] || suffix;
+    const title = nativeTitles[family];
+    return {family, language, label: languages[language], title: title ?
+        {en: `CrispLib ${title[0]}`, de: `CrispLib ${title[1]}`} : titleWithoutNativeTarget(example.title)};
+}
+
 export function crispLibExampleGallery (examples, editable) {
     const nativeFamilies = new Map();
     for (const example of examples) {
-        const match = nativeId.exec(example.id);
-        if (!match || !example.files?.rom || !example.targets?.length) continue;
-        const [, family, suffix] = match;
-        const key = nativeToEditable[family] || family;
-        const language = aliases[suffix] || suffix;
-        if (!nativeFamilies.has(key)) nativeFamilies.set(key, {first: example, byDevice: new Map()});
-        const {byDevice} = nativeFamilies.get(key);
+        const edition = crispLibFirmwareEdition(example);
+        if (!edition || !example.targets?.length) continue;
+        const {family, language, title} = edition;
+        if (!nativeFamilies.has(family)) nativeFamilies.set(family, {first: example, title, byDevice: new Map()});
+        const {byDevice} = nativeFamilies.get(family);
         for (const device of example.targets) {
             if (!byDevice.has(device)) byDevice.set(device, new Map());
             byDevice.get(device).set(language, example);
@@ -50,10 +59,9 @@ export function crispLibExampleGallery (examples, editable) {
 
     const codeCards = new Map(editable.map(card => [card.id, card]));
     const grouped = new Set();
-    for (const [family, {first, byDevice}] of nativeFamilies) {
+    for (const [family, {first, title, byDevice}] of nativeFamilies) {
         const id = `crisplib-${family}`;
         const codeCard = codeCards.get(id);
-        const title = nativeTitles[family];
         const nativeDevices = [...byDevice.keys()];
         if (!nativeDevices.length) continue;
         for (const device of nativeDevices) {
@@ -78,8 +86,7 @@ export function crispLibExampleGallery (examples, editable) {
             }];
         });
         codeCards.set(id, {
-            id, title: codeCard?.title || (title ? {en: `CrispLib ${title[0]}`, de: `CrispLib ${title[1]}`} :
-                titleWithoutNativeTarget(first.title)),
+            id, title: codeCard?.title || title,
             kind: codeCard?.kind || 'circuit', category: 'CrispLib', difficulty: first.difficulty,
             artworkUrl: codeCard?.artworkUrl || first.artworkUrl, authored: codeCard?.authored || nativeDevices[0],
             desc: codeCard ? combinedDescription : nativeDescription,

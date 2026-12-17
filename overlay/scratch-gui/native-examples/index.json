@@ -10183,5 +10183,44 @@
     },
     "kind": "circuit",
     "firmwareChip": "rp2350"
+  },
+  {
+    "category": "motors",
+    "difficulty": 3,
+    "authored": "stc12c5a60s2",
+    "kind": "program",
+    "devices": [
+      "stc12c5a60s2",
+      "stc15f2k60s2",
+      "arduino-uno",
+      "atmega168p",
+      "arduino-mega",
+      "arduino-nano",
+      "pico"
+    ],
+    "benches": {
+      "arduino-mega": "53-servo-sweep/circuit.arduino-mega.json",
+      "arduino-nano": "53-servo-sweep/circuit.arduino-nano.json",
+      "arduino-uno": "53-servo-sweep/circuit.arduino-uno.json",
+      "atmega168p": "53-servo-sweep/circuit.atmega168p.json",
+      "pico": "53-servo-sweep/circuit.pico.json",
+      "stc12c5a60s2": "53-servo-sweep/circuit.stc12c5a60s2.json",
+      "stc15f2k60s2": "53-servo-sweep/circuit.stc15f2k60s2.json"
+    },
+    "id": "rc-servo-position",
+    "groupId": "crisplib-servo",
+    "groupTitle": {
+      "en": "CrispLib RC servo",
+      "de": "CrispLib-RC-Servo"
+    },
+    "title": {
+      "en": "RC servo position and hold",
+      "de": "RC-Servo positionieren und halten"
+    },
+    "files": {
+      "program": "rc-servo-position/program.bw",
+      "circuit": "53-servo-sweep/circuit.stc12c5a60s2.json",
+      "intro": "rc-servo-position/intro.md"
+    }
   }
 ]

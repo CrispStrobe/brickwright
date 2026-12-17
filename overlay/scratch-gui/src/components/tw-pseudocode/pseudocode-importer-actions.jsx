@@ -7320,7 +7320,8 @@ ${document.code}` : document.code;
                     window.dispatchEvent(new CustomEvent('bw-load-circuit-data', {detail: {data: next}}));
                 }
             } else if (example.circuitPath && !example.circuitId) this.announceMachineChange?.();
-            this.revealCodeExampleOutput(language, source, Boolean(sketchBench || example.circuitPath || example.circuitId), false,
+            const electron = profileId === 'basic-ii' || chosenBasicProfile?.inlineCpu?.machine === 'electron';
+            this.revealCodeExampleOutput(language, source, Boolean(sketchBench || example.circuitPath || example.circuitId), electron,
                 !example.connectCircuit && {machine});
             this.props.dispatch(setProjectTitle(title));
             recordDiagnostic('examples', 'source loaded', {operation, example: example.id, language,

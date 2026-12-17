@@ -7,7 +7,7 @@
 // the pane's dynamic import of bw-sim/sim-lab.js (chunk "bw-sim-lab").
 
 import {Box3, BufferGeometry, Color, DynamicDrawUsage, Float32BufferAttribute, GridHelper, LineBasicMaterial, LineSegments, MOUSE, Mesh, MeshBasicMaterial,
-    PerspectiveCamera, Raycaster, Sphere, SphereGeometry, Vector2, Vector3, WebGLRenderer} from 'three';
+    PerspectiveCamera, Plane, Raycaster, Sphere, SphereGeometry, Vector2, Vector3, WebGLRenderer} from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {createMeasurementPicker} from '../measurements/picking.js';
 import {parseLDConfig} from './ldraw-colors.js';
@@ -22,11 +22,13 @@ import {createSimHoses} from './hose-layer.js';
 import {addPartLights} from './part-style.js';
 import {createInsightLayer, createPulse, tintMaterial} from './insight-layer.js';
 import {createCableAnchors} from './cable-anchors.js';
-import {VIEW_DIRECTIONS, applyCameraAction, cameraKeyAction, configureOrbitControls, framePosition} from './camera-nav.js';
+import {VIEW_DIRECTIONS, applyCameraAction, cameraKeyAction, configureOrbitControls, framePosition, wheelZoomFactor, zoomAbout} from './camera-nav.js';
 import {modelMeshBounds, cameraFollowBody} from './model-bounds.js';
 import {createDrawingPreview} from './drawing-preview.js';
 import {createMeasurementOverlay} from '../measurements/overlay.js';
 import {createGpuFrameQueue} from './gpu-frame-queue.js';
+import {CAMERA_PREFERENCES_EVENT, getCameraPreferences} from '../../bw-camera-preferences.js';
+import {cameraTrackpadWheel} from '../../editor-interaction/camera-pointer.js';
 
 export class WebGLUnavailableError extends Error {
     constructor (reason) {
@@ -132,8 +134,13 @@ export const createSimView3D = ({container, renderer, model, mechanism, read, ca
     }
     const camera = new PerspectiveCamera(40, 1, 0.005, 50);
     const controls = new OrbitControls(camera, canvas);
-    // camera-nav.js: left or middle drag orbits, right (or Shift+left) drag pans, the wheel zooms toward the pointer.
-    configureOrbitControls(controls, MOUSE);
+    let gestures;
+    const updateGestures = () => {
+        gestures = getCameraPreferences();
+        configureOrbitControls(controls, MOUSE, 'studio', gestures.secondaryDrag);
+    };
+    updateGestures();
+    window.addEventListener(CAMERA_PREFERENCES_EVENT, updateGestures);
     controls.maxPolarAngle = Math.PI / 2 - 0.02; // never under the floor
     controls.minDistance = 0.05;
     controls.maxDistance = 5;
@@ -148,6 +155,66 @@ export const createSimView3D = ({container, renderer, model, mechanism, read, ca
     canvas.addEventListener('keydown', onKey);
     const focusCanvas = event => { if (event.button === 0) canvas.focus({preventScroll: true}); };
     canvas.addEventListener('pointerdown', focusCanvas);
+
+    const zoomRay = new Raycaster();
+    const zoomPlane = new Plane();
+    const zoomInput = (event, factor) => {
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const distance = camera.position.distanceTo(controls.target);
+        if (!distance) return;
+        const wanted = Math.min(controls.maxDistance, Math.max(controls.minDistance, distance * factor));
+        camera.updateMatrixWorld();
+        zoomRay.setFromCamera(new Vector2(2 * (event.clientX - rect.left) / rect.width - 1,
+            1 - 2 * (event.clientY - rect.top) / rect.height), camera);
+        zoomPlane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(new Vector3()), controls.target);
+        const point = zoomRay.ray.intersectPlane(zoomPlane, new Vector3()) || controls.target;
+        const next = zoomAbout({position: camera.position.toArray(), target: controls.target.toArray(),
+            point: point.toArray(), factor: wanted / distance});
+        camera.position.fromArray(next.position);
+        controls.target.fromArray(next.target);
+        controls.update();
+    };
+    const navigateWheel = event => {
+        const height = Math.max(1, canvas.clientHeight);
+        const action = cameraTrackpadWheel(event, gestures.trackpadSlide, height);
+        if (!action) return;
+        const {kind, dx, dy} = action;
+        if (kind === 'zoom') zoomInput(event, wheelZoomFactor({deltaY: dy, ctrlKey: event.ctrlKey}));
+        else if (kind === 'pan') applyCameraAction(camera, controls, {pan: [dx / height, -dy / height]});
+        else applyCameraAction(camera, controls, {orbit: [dx * 2 * Math.PI / height, -dy * 2 * Math.PI / height]});
+    };
+    const onWheel = event => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        navigateWheel(event);
+    };
+    const onNativeCameraInput = event => {
+        const data = event.detail;
+        if (!data || !Number.isFinite(data.x) || !Number.isFinite(data.y) ||
+            document.elementFromPoint(data.x, data.y) !== canvas) return;
+        const input = {...data, clientX: data.x, clientY: data.y};
+        if (data.kind === 'wheel') {
+            data.handled = true;
+            navigateWheel(input);
+        } else if (data.kind === 'zoom' && Number.isFinite(data.factor) && data.factor > 0) {
+            data.handled = true;
+            zoomInput(input, 1 / data.factor);
+        }
+    };
+    const safariPinch = navigator.maxTouchPoints ? [] : ['gesturestart', 'gesturechange', 'gestureend'];
+    let pinchScale = 1;
+    const onPinch = event => {
+        event.preventDefault();
+        if (event.type !== 'gesturechange') pinchScale = 1;
+        else if (Number.isFinite(event.scale) && event.scale > 0) {
+            zoomInput(event, pinchScale / event.scale);
+            pinchScale = event.scale;
+        }
+    };
+    canvas.addEventListener('wheel', onWheel, {capture: true, passive: false});
+    for (const type of safariPinch) canvas.addEventListener(type, onPinch, {passive: false});
+    window.addEventListener('brickwright-camera-input', onNativeCameraInput);
 
     const modelBox = () => modelMeshBounds(built);
     const applyFrame = (position, target, radius) => {
@@ -466,6 +533,10 @@ export const createSimView3D = ({container, renderer, model, mechanism, read, ca
         canvas.removeEventListener('webglcontextlost', onLost);
         canvas.removeEventListener('keydown', onKey);
         canvas.removeEventListener('pointerdown', focusCanvas);
+        canvas.removeEventListener('wheel', onWheel, true);
+        for (const type of safariPinch) canvas.removeEventListener(type, onPinch);
+        window.removeEventListener('brickwright-camera-input', onNativeCameraInput);
+        window.removeEventListener(CAMERA_PREFERENCES_EVENT, updateGestures);
         measurementPicker.dispose();
         controls.dispose();
         built.dispose();
@@ -480,14 +551,12 @@ export const createSimView3D = ({container, renderer, model, mechanism, read, ca
         dirty = true;
         resetCamera();
     };
-    /** The mouse preset (camera-nav.js MOUSE_PRESETS): which button orbits, which pans. */
-    const setMousePreset = preset => { configureOrbitControls(controls, MOUSE, preset); };
     /** Strokes in the drawing surface's coordinate frame, in metres. */
     const penStrokes = () => (pens ? pens.strokes() : []);
     const floorPenStrokes = () => pens?.floor?.strokes() ?? [];
     /** The pens' tips' heights above their drawing surface (m), [] without a pen. */
     const penHeights = () => (pens ? pens.heights() : []);
-    return {canvas, render, sampleDrawing, resize, resetCamera: recentre, dispose, setPorts, setMotion, setOverlay, setSensors, highlight, setMousePreset, penStrokes, floorPenStrokes, penHeights,
+    return {canvas, render, sampleDrawing, resize, resetCamera: recentre, dispose, setPorts, setMotion, setOverlay, setSensors, highlight, penStrokes, floorPenStrokes, penHeights,
         /** How many pneumatic hoses are drawn (view/hose-layer.js), for the browser gate. */
         hoseCount: () => (simHoses ? simHoses.count : 0),
         /** The sensor rays as last drawn, {from, to} in world space (metres), for the browser gate. */
