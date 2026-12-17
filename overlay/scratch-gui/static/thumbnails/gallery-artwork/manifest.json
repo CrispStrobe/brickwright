@@ -2726,6 +2726,41 @@
       "artwork": "fd89c867e1b6efdc4ad872b371f602769f6bee34aa491a65dd8f6f03a40f0563.svg",
       "bytes": 15476
     },
+    "crisplib-avr-max7219-chain-ack-basic": {
+      "source": "crisplib-avr-max7219-chain/uno.json",
+      "input": "8bb136e008cb764e2e1761412f5af613b8cc9d3821ad43cfd4d1ad260ebcc490",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "7c8c9c94cbba8da60734c59594f44dce43fcbdc8cb4e05304ac767528ced0d95.svg",
+      "bytes": 8341
+    },
+    "crisplib-avr-max7219-chain-cowgol": {
+      "source": "crisplib-avr-max7219-chain/uno.json",
+      "input": "8bb136e008cb764e2e1761412f5af613b8cc9d3821ad43cfd4d1ad260ebcc490",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "7c8c9c94cbba8da60734c59594f44dce43fcbdc8cb4e05304ac767528ced0d95.svg",
+      "bytes": 8341
+    },
+    "crisplib-avr-max7219-chain-crispbasic": {
+      "source": "crisplib-avr-max7219-chain/uno.json",
+      "input": "8bb136e008cb764e2e1761412f5af613b8cc9d3821ad43cfd4d1ad260ebcc490",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "7c8c9c94cbba8da60734c59594f44dce43fcbdc8cb4e05304ac767528ced0d95.svg",
+      "bytes": 8341
+    },
+    "crisplib-avr-max7219-chain-logo": {
+      "source": "crisplib-avr-max7219-chain/uno.json",
+      "input": "8bb136e008cb764e2e1761412f5af613b8cc9d3821ad43cfd4d1ad260ebcc490",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "7c8c9c94cbba8da60734c59594f44dce43fcbdc8cb4e05304ac767528ced0d95.svg",
+      "bytes": 8341
+    },
+    "crisplib-avr-max7219-chain-pascal": {
+      "source": "crisplib-avr-max7219-chain/uno.json",
+      "input": "8bb136e008cb764e2e1761412f5af613b8cc9d3821ad43cfd4d1ad260ebcc490",
+      "renderer": "d2d565f4bdf0fbb43adf393110c38ec978cb1f2d1728795fc21cdffba8236536",
+      "artwork": "7c8c9c94cbba8da60734c59594f44dce43fcbdc8cb4e05304ac767528ced0d95.svg",
+      "bytes": 8341
+    },
     "crisplib-avr-max7219-ack-basic": {
       "source": "crisplib-avr-max7219/uno.json",
       "input": "9c9d5d29072293f2b87ee375b4cd90ef08e2f403053e2d5a554408702233220c",
