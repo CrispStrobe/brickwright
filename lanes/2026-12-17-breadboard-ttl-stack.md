@@ -347,3 +347,14 @@ keys without routing screen typing into serial input. Covered by
 `bw-board/test/ps2-ascii.test.mjs`, `test/z80-text-terminal.test.mjs`
 (wired CP/M console reads `6*7` through PS/2 input), Brickwright
 `test/ps2-scancodes.test.mjs`, and `test/machine-console-window-blur.test.mjs`.
+
+
+MUSIC-04 complete: `bw-board/src/ay-pattern.js` adds a four-bar × 16-step
+three-voice AY-3-8912 tracker (`AyPattern`) with canonical note parsing,
+1 MHz note-to-period conversion, JSON `toJSON`/`fromJSON`, and a deterministic
+`renderAudio` trace whose fresh-per-step AY state makes a single note edit
+change only that step's samples while every other step stays byte-identical.
+`bw-circuit-ui` `AyFace` now displays the score/tracker, lets cells and tempo
+be edited, persists them in localStorage and replays the step trace; its
+Playwright test edits step 5 (`C-4` -> `E-4`), checks only that trace step
+changed, changes tempo to 150 BPM and reopens the page with both edits intact.
