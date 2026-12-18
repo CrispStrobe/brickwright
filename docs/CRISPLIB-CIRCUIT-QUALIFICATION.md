@@ -115,6 +115,25 @@ Compile and replay the ten native exercises with ARM GCC and CrispBASIC installe
 CRISPLIB_SDK_DIR=/path/to/CrispLib node scripts/verify-crisplib-native-display.mjs
 ```
 
+
+## Set the DS3231 calendar from Circuits
+
+The **DS3231 calendar** card offers STM32F030 and STM32G030 with ACK EM
+BASIC, CrispBASIC, CrispLogo, Cowgol and ACK Pascal. Select a language
+and start the simulation. The program rejects 29 February 2023, sets
+29 February 2024 at 23:58:59, and reads all seven fields back over I²C.
+
+All ten firmware images passed on the wired simulators. The replay verifies
+that the rejected date produces no bus traffic, the valid date is written
+in one transaction, and the read uses a repeated START. It uses the same
+images and circuit paths as the gallery selector.
+
+```shell
+node scripts/verify-crisplib-native-calendar.mjs
+```
+
+[API, example sources and native build evidence](https://github.com/CrispStrobe/CrispLib/blob/7708c2069491ca4a19c821d01e6d8b9f5d92d6d3/reports/stm32-calendar-eeprom-qualification.md)
+
 ## Named peripheral APIs
 
 The 20 editable peripheral suites use named calls in the five Circuit
