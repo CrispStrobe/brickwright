@@ -126,12 +126,13 @@ await writeFile(join(output, 'build-inputs.json'), JSON.stringify(manifest, null
 // Keep mobile targets intact in the repository; compile an isolated desktop profile.
 const desktopSource = join(output, 'desktop-source'), crateRelative = 'apps/tauri/src-tauri';
 for (const name of ['src', 'vendor', 'plugins', 'icons', 'capabilities', 'runtime-capabilities',
-    'build.rs', 'tauri.conf.json', 'Cargo.toml', 'Cargo.lock']) {
+    'build.rs', 'build_asset_cache.rs', 'tauri.conf.json', 'Cargo.toml', 'Cargo.lock']) {
     const source = join(repo, crateRelative, name), destination = join(desktopSource, crateRelative, name);
     await mkdir(dirname(destination), {recursive: true});await cp(source, destination, {recursive: true});
 }
 for (const name of ['overlay/scratch-vm/src/extension-support/native-broker-protocol.js',
-    'overlay/scratch-gui/static/native-broker/native-broker-host.js']) {
+    'overlay/scratch-gui/static/native-broker/native-broker-host.js',
+    'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json']) {
     const destination = join(desktopSource, name);await mkdir(dirname(destination), {recursive: true});
     await copyFile(join(repo, name), destination);
 }
