@@ -319,3 +319,17 @@ edit/add-widget chrome (`locale: de-DE`). The Vite harness resolves the GUI
 package's React 16 scope and falls back to packaged files for overlay-relative
 imports; `vite` is now a root devDependency with its lockfile entry. EX-03 is
 complete in the roadmap.
+
+
+Z80-02 completed: `sb3-creator` `z80-text-terminal` now wires the PS/2 module's
+`da` strobe through the spare second gate of `glue2` (NAND with inputs tied
+together = inverter) to `cpu1.intb`, removes the old VCC ties on those holes,
+and regenerates the flat twin + vendored flat-partition manifest. `bw-board`
+`src/z80-adapter.js` now requires the DA wire for keyboard capture and consumes
+a captured byte once while DA is asserted; cutting DA makes buffer reads
+return empty. `test/z80-text-terminal.test.mjs` adds a direct bridge test and
+runs BBC BASIC on the extracted terminal I/O map (CRTC $00/$01, PS/2 buffer
+$40, ACIA $80) with typed PS/2 scan codes converted by the BDOS keyboard shim:
+`10 PRINT 6*7` / `RUN` prints `42` in the CRTC shared-RAM screen. The prior
+compact BBC test that fed host key arrays directly was replaced. MUSIC-01,
+Z80-01 and Z80-02 are marked complete in the roadmap.

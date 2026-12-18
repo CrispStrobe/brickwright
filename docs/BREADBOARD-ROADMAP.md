@@ -98,7 +98,7 @@ serial and Aurora benches. Preserve those configurations.
 
 | Task | Scope and prerequisite | Done when |
 |---|---|---|
-| MUSIC-01 · P0 | Recreate the combined ENG-11 fixture, seat it with PART-03 and expose it via UI-03. | From reset at 1 MHz, a bounded 11,000-step run produces VIA B `$55`, varying PCM and one 13-pixel note. Check the measured period against the declared model. Moving MODE to A1 diagnoses A0. |
+| MUSIC-01 · P0 ✅ | Recreate the combined ENG-11 fixture, seat it with PART-03 and expose it via UI-03. | From reset at 1 MHz, a bounded 11,000-step run produces VIA B `$55`, varying PCM and one 13-pixel note. Check the measured period against the declared model. Moving MODE to A1 diagnoses A0. Complete: `bw-board/test/m6502-music-workstation.test.mjs` measures the reset fixture and A0/MODE refusal, `sb3-creator` ships the seated `w65c02-music-workstation` example with its generated ROM and lesson, and `docs/BREADBOARD-FIXTURES.md` maps the fixture. |
 | MUSIC-02 · P0 ✅ | Turn the tone into a VIA-scanned piano. | Press, hold, release and simultaneous keys produce the expected sequence of note-on and note-off events. A missing row changes only the relevant keys. |
 | MUSIC-03 · P1 ✅ | Add three voices, mixer noise and envelopes after MUSIC-02. | Solo and mute each voice independently, compare the envelope and noise trace with a reference, then verify reset silences playback. |
 | MUSIC-04 · P1 | Display a score, add a pattern sequencer and make a tracker row editable. | Save a four-bar pattern, change one note and replay it. Only the expected step changes in the display and audio trace. Reopening retains the edit and tempo. |
@@ -118,8 +118,8 @@ separate.
 
 | Task | Scope and prerequisite | Done when |
 |---|---|---|
-| Z80-01 · P0 | Extend [z80-bench](../overlay/scratch-gui/examples/z80-bench/intro.md) with an MC6845, a redistributable font and shared RAM. | `OUT` to `$00/$01` programs 40 columns. Writing `$41` to `$F000` displays a legible A in a 320 × 200 frame. Serial still works. Disconnecting `/CS` names the missing connection. |
-| Z80-02 · P0 | Add a PS/2 capture interface and a BASIC terminal after Z80-01. | With a separately selected keyboard buffer, a scanned key appears once. A program entered at the keyboard prints 42. A cut data-available line prevents input. Verify the BASIC image runs on this map. |
+| Z80-01 · P0 ✅ | Extend [z80-bench](../overlay/scratch-gui/examples/z80-bench/intro.md) with an MC6845, a redistributable font and shared RAM. | `OUT` to `$00/$01` programs 40 columns. Writing `$41` to `$F000` displays a legible A in a 320 × 200 frame. Serial still works. Disconnecting `/CS` names the missing connection. Complete: `bw-board/test/z80-text-terminal.test.mjs` verifies the 40-column CRTC frame with the FUNSCII A, shared RAM, serial K and the named `/CS` refusal; `sb3-creator` ships the seated `z80-text-terminal` example with its ROM and lesson. |
+| Z80-02 · P0 ✅ | Add a PS/2 capture interface and a BASIC terminal after Z80-01. | With a separately selected keyboard buffer, a scanned key appears once. A program entered at the keyboard prints 42. A cut data-available line prevents input. Verify the BASIC image runs on this map. Complete: `kbd1.da` is wired through a spare inverter gate to Z80 `/INT`; the Z80 adapter bridge requires DA and consumes each captured byte once, cutting DA blocks input, and BBC BASIC runs on the extracted CRTC/PS-2-buffer/ACIA I/O map with `10 PRINT 6*7` / `RUN` entered over the PS/2 keyboard printing `42` on the CRTC screen. |
 | Z80-03 · P1 | After BASE-03, split clock, CPU, ROM, RAM, serial and parallel I/O into interchangeable RC2014-style cards. | Two card orders boot the same ROM. An IN buffer and OUT latch share a port by direction. Removing RAM or duplicating a write select produces the expected fault. |
 | Z80-04 · P1 | Add TMS9918 extraction and port aliases with ENG-14 and UI-06. | A select covering `$80–$FF` conflicts at `$98`. Move ACIA `/CS2` from ground to A4, retain `$80/$81`, then write `$5A` through `$98/$99` into VRAM on the edited bench. Confirm the full read/write mask and the interrupt path. |
 | Z80-05 · P1–P3 | Add a CTC timer, AY sound, then banked memory and removable storage to Z80-03. | A timer controls a melody. Save it, switch banks, reset and restore it from the card. Missing cards fail individually. Record any shared work with [the Z80ALL plan](../notes/retro-machines.md). |
@@ -136,10 +136,9 @@ whole low half of port space.
 
 The seeded P0 gallery entries (`pc115-the-stack`, `w65c02-music-workstation`,
 `z80-text-terminal`) ship seated circuits, lessons, generated ROMs and tests.
-The two computer entries currently use ROM-generator pipelines and
-comment-only `program.bw` metadata; they still need executable block
-workspaces, source profiles, live controller widgets and block/code
-transpilation round-trips.
+The two computer entries ship executable blocks workspaces, generated C/ROM
+pipelines, source profiles, live controller widgets, matching editor faces and
+block/code transpilation round-trips under EX-01–EX-04.
 
 | Task | Scope and prerequisite | Done when |
 |---|---|---|
