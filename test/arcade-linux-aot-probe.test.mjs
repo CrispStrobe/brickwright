@@ -2681,3 +2681,26 @@ install(60)
     assert.throws(() => lowerArcadeProbe(source.replace('period(delay) / 2', 'install(delay)'), 'period-cycle.ts'),
         /period-cycle\.ts:5:\d+ Arcade procedures cannot call themselves/);
 });
+
+test('Arcade sprite image values infer Image results and sequence mutating receivers', () => {
+    const source = [
+        'const art = img`77`',
+        'let actor = sprites.create(art, SpriteKind.Player)',
+        'function bitmap(sprite: Sprite) { return sprite.image }',
+        'function color(): number { return 4 }',
+        'actor.image.replace(7, color())',
+        'scene.setBackgroundImage(bitmap(actor))'
+    ].join('\n');
+    const c = lowerArcadeProbe(source, 'sprite-image.ts');
+    assert.match(c, /const struct arcade_image \* arcade_procedure_0\(struct arcade_sprite_ref value_\d+\)/);
+    assert.match(c, /return game_sprite_image\(game_resolve_sprite\(value_\d+,/);
+    const replace = c.split('\n').find(line => line.includes('game_replace_image_color'));
+    assert.match(replace, /arcade_argument_\d+ = \(game_sprite_image\(/);
+    assert.match(replace, /game_replace_image_color\([^;]+\)\);$/);
+    assert.match(c, /image_bindings\[\] = \{&arcade_source_image_0\}/);
+
+    const shadowed = 'const actor = sprites.create(img`7`)\n' +
+        'game.onUpdate(() => { const img = actor.image; scene.setBackgroundImage(img`2`) })';
+    assert.throws(() => lowerArcadeProbe(shadowed, 'image-tag.ts'),
+        /image-tag\.ts:2:\d+ Use an Image local name other than “img”/);
+});

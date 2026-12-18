@@ -1270,17 +1270,6 @@ on the VPS.
 
 ### Next Linux Arcade capabilities
 
-- **Sprite image values.** Use `scanlineOverlay` in
-  `NeverStopTheCoder/Crazy-effect-extension/Uu.ts`, where
-  `sprite.image.clone()` is the first remaining blocker. Trace the
-  pinned getter and setter, then lower `sprite.image` for ordinary,
-  managed and captured Sprite references. Reuse the mutable-image
-  runtime and keep each referenced image alive after a sprite changes
-  bitmap or leaves the scene. Compare framebuffer pixels for reads,
-  clones, in-place changes, aliasing between sprites, and replacement
-  after a wait. Re-audit the unchanged project and record its next
-  lowering or runtime blocker.
-
 - **Per-iteration and suspending interval captures.** Extend the setup
   closure to bindings declared inside loops and to setup procedures
   that suspend or are inlined into a continuation. Use PXT replays
@@ -2471,6 +2460,30 @@ declared in the authored TypeScript.
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-named-images namedImages
 ```
 
+
+## Sprite image references
+
+`sprite.image` provides an `Image` value for ordinary, managed and
+captured Sprite bindings. Taking the image keeps it available after
+`setImage` or sprite destruction while a live binding still refers to
+the image. Mutating shared artwork updates the opaque bounds of each
+sprite that still uses it. `clone()` creates an independent image.
+`replace(from, to)` changes every occurrence of the source palette index.
+`drawImage` clears its clipped destination rectangle before drawing.
+`drawTransparentImage` preserves the destination at transparent pixels.
+Both match MakeCode's row order when the source and destination share
+the same image.
+
+When a project uses `sprite.image`, the compiler materializes authored
+artwork in the bounded image heap. Named image bindings retain their
+shared image. Each evaluation of an inline literal or direct gallery
+lookup yields an independent image. Existing runtime Image values
+keep their identity when assigned to a sprite. An expired Sprite
+binding reports an authored diagnostic when read.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-sprite-images.mjs /tmp/arcade-sprite-images
+```
 
 ## Packed image literals and procedure parameters
 

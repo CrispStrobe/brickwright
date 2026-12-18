@@ -313,6 +313,7 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         return randomness.get(node);
     };
     const hasEvaluationEffect = node => values.isUpdate(node) ||
+        isSpriteImageMember(node) ||
         (ts.isCallExpression(node) && (functions.get(procedureId(node))?.resultType ||
             name(node.expression) === 'image.create' ||
             ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'clone')) ||
@@ -568,6 +569,12 @@ game_continue_after_tile_move(${resume});`));
         ['StatusBarKind.' + kind, index + 1]));
     let nextStatusKind = 5;
     const imageAssets = new Map();
+    const sourceImageBindings = new Map();
+    function isSpriteImageMember (node) {
+        return ts.isPropertyAccessExpression(node) && !node.questionDotToken &&
+            node.name.text === 'image' && name(node.expression) !== 'assets';
+    }
+    const usesSpriteImages = containsOperation(file, isSpriteImageMember);
     let projectAssets;
     const isProjectImage = node => node && ts.isTaggedTemplateExpression(node) &&
         ['assets.image', 'assets.tile'].includes(name(node.tag));
@@ -629,7 +636,7 @@ game_continue_after_tile_move(${resume});`));
             if (INTEGER_MATH.has(api) || CENTER_ROUNDING.has(api) || api === 'Math.constrain' ||
                 api === 'randint' || api === 'Math.randomRange') return 'number';
             return api === 'Math.percentChance' ? 'boolean' : null;
-        }, node => isImageInitializer(node) || knownNamespaceImages.has(imageAssetName(node)),
+        }, node => isImageInitializer(node) || isSpriteImageMember(node) || knownNamespaceImages.has(imageAssetName(node)),
         node => inferredMotion(node, true));
         procedure.resultType = type;
         procedure.unsupportedResult = unsupported;
@@ -766,7 +773,8 @@ game_continue_after_tile_move(${resume});`));
     };
     const imageCall = (image, runtime, slot, suffix = [], scope = globals) => {
         const maxHeight = runtime === 'game_parallax' ? 120 : MAX_SPRITE_IMAGE;
-        if (hasImageValue(image, scope) && !constantImage(image, scope)) {
+        const sourceArt = usesSpriteImages && constantImage(image, scope);
+        if (sourceArt || hasImageValue(image, scope) && !constantImage(image, scope)) {
             const receiver = runtime === 'game_image';
             const args = slot === undefined ? [] : [receiver ? resolveSprite('image_target') : 'image_target'];
             const invoke = extra => `${runtime}(${[...args, 'art->width', 'art->height', 'art->pixels', ...extra].join(', ')})`;
@@ -1129,12 +1137,28 @@ game_continue_after_tile_move(${resume});`));
         const namespace = ts.isIdentifier(node) && namespaceOf(node);
         return (namespace && imageAssets.has(namespace + '.' + key)) || imageAssets.has(key) || isSdkImage(key);
     };
+    const authoredImageValue = node => {
+        const seed = imageReference(node, MAX_SPRITE_IMAGE);
+        if (!usesSpriteImages) return seed;
+        const key = imageAssetName(node);
+        const namespace = ts.isIdentifier(node) && namespaceOf(node);
+        const scopedKey = namespace && namespace + '.' + key;
+        const identity = imageAssets.has(scopedKey) ? scopedKey : key;
+        const clone = `game_clone_image(${seed}, __FILE__, __LINE__)`;
+        if (!imageAssets.has(identity)) return clone;
+        if (!sourceImageBindings.has(identity)) {
+            sourceImageBindings.set(identity, 'arcade_source_image_' + sourceImageBindings.size);
+        }
+        const symbol = sourceImageBindings.get(identity);
+        return `(${symbol} ? ${symbol} : (${symbol} = ${clone}))`;
+    };
     const actionAnimationBinding = (node, scope) => ts.isIdentifier(node) && !scope.has(node.text) ?
         actionAnimations.get(node.text) : undefined;
     const actionAnimationMember = (node, scope) => ts.isPropertyAccessExpression(node) ?
         actionAnimationBinding(node.expression, scope) : undefined;
     const hasImageValue = (node, scope) => {
         if (ts.isParenthesizedExpression(node)) return hasImageValue(node.expression, scope);
+        if (isSpriteImageMember(node) && spriteMember(node, scope)) return true;
         if (namespaceBinding(node, scope)?.type === IMAGE_REFERENCE ||
             ts.isIdentifier(node) && scope.get(node.text)?.type === IMAGE_REFERENCE) return true;
         if (ts.isCallExpression(node)) {
@@ -1282,7 +1306,7 @@ game_continue_after_tile_move(${resume});`));
 
     function arcadeExpression (form, scope) {
         if (constantImage(form, scope)) {
-            return {type: IMAGE_REFERENCE, code: imageReference(form, MAX_SPRITE_IMAGE)};
+            return {type: IMAGE_REFERENCE, code: authoredImageValue(form)};
         }
         if (ts.isBinaryExpression(form)) {
             const operator = name(form.operatorToken);
@@ -1375,6 +1399,10 @@ game_continue_after_tile_move(${resume});`));
                 }
             }
             const target = spriteMember(form, scope);
+            if (target?.member === 'image') {
+                const {filename, line} = sourceLocation(form.getStart(file));
+                return {type: IMAGE_REFERENCE, code: `game_sprite_image(${target.slot}, ${JSON.stringify(filename)}, ${line})`};
+            }
             if (target?.status && ['value', 'max'].includes(target.member)) {
                 return {type: 'number', code: `game_status_value(${target.slot}, ${target.member === 'max'})`};
             }
@@ -1905,7 +1933,10 @@ game_continue_after_tile_move(${resume});`));
     const imageWriters = new Map([
         ['fill', ['game_fill_image', 1]],
         ['setPixel', ['game_set_image_pixel', 3]],
-        ['fillRect', ['game_fill_image_rect', 5]]
+        ['fillRect', ['game_fill_image_rect', 5]],
+        ['replace', ['game_replace_image_color', 2]],
+        ['drawImage', ['game_draw_image', 3, true]],
+        ['drawTransparentImage', ['game_draw_image', 3, false]]
     ]);
     const visualCall = (form, scope) => {
         const member = form.expression;
@@ -1914,14 +1945,16 @@ game_continue_after_tile_move(${resume});`));
             if (!writer) return `(void)(${arcadeExpression(form, scope).code});`;
             if (member.questionDotToken) refuse(member, 'Update an Arcade image directly.');
             const image = member.expression;
-            if (constantImage(image, scope)) refuse(image, 'Clone the read-only Arcade image before changing its pixels.');
-            const [method, arity] = writer;
+            if (!usesSpriteImages && constantImage(image, scope)) refuse(image, 'Clone the read-only Arcade image before changing its pixels.');
+            const [method, arity, opaque] = writer;
             const args = call(form, arity);
             const art = values.requireType(image, values.expression(image, scope), IMAGE_REFERENCE);
             const operands = [{type: IMAGE_REFERENCE, code: art},
-                ...args.map(node => ({type: 'number', code: integerExpression(node, scope)}))];
+                ...args.map((node, index) => opaque !== undefined && index === 0 ?
+                    {type: IMAGE_REFERENCE, code: checkedImage(node, scope)} :
+                    {type: 'number', code: integerExpression(node, scope)})];
             return sequence([image, ...args], operands, ordered =>
-                `${method}(${ordered.join(', ')}, __FILE__, __LINE__);`);
+                `${method}(${[...ordered, ...(opaque === undefined ? [] : [opaque])].join(', ')}, __FILE__, __LINE__)`) + ';';
         }
         const api = name(form.expression);
         if (api === 'game.onUpdateInterval') return registerInterval(form, scope);
@@ -3890,7 +3923,8 @@ arcade_resume_${step}:;`);
         [`static const struct arcade_sprite_ref *const sprite_bindings[] = {${spriteBindingRoots.join(', ')}};`,
             `game_track_sprite_bindings(sprite_bindings, ${spriteBindingRoots.length});`] : [];
     const imageRoots = [...namespaceImageRoots,
-        ...[...globals.values()].filter(value => value.type === IMAGE_REFERENCE).map(value => value.symbol)];
+        ...[...globals.values()].filter(value => value.type === IMAGE_REFERENCE).map(value => value.symbol),
+        ...sourceImageBindings.values()];
     const trackImageBindings = imageRoots.length ? [
         `static const struct arcade_image *const *const image_bindings[] = {${imageRoots.map(symbol => '&' + symbol).join(', ')}};`,
         `game_track_image_bindings(image_bindings, ${imageRoots.length});`
@@ -3924,7 +3958,8 @@ arcade_resume_${step}:;`);
     ];
     const code = ['#include "host.h"\n#include "values.h"', `const char arcade_score_id[65] = "${scoreId}";`, ...(glyphs ? [glyphs] : []), ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
         ...[...worldmapLists.values()].map(({symbol}) => `static struct arcade_worldmap_list ${symbol};`), ...worldmapInitializers,
-        ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames, ...movementPaths, ...music.declarations, ...registrationFlags, ...intervalDeclarations,
+        ...[...emittedImages.values()].flatMap(image => image.declarations),
+        ...[...sourceImageBindings.values()].map(symbol => `static const struct arcade_image *${symbol};`), ...animationFrames, ...movementPaths, ...music.declarations, ...registrationFlags, ...intervalDeclarations,
         'static unsigned arcade_loop_budget, arcade_script_depth;', ...sequenceSlots, ...spriteBindings, ...declared, ...namespaceStates, ...handlerDeclarations, ...lifecycleDeclarations, ...timerKeys, ...timerDeclarations, ...procedures, ...compiledHandlers.values(), ...hudHandlers, ...lifecycleHandlers, ...statusHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, ...generatedBackground, ...startupPredicates, ...startup,
         ...frameCode, ...timerCode,
         ...controllerHandlers,

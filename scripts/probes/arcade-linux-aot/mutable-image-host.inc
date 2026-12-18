@@ -62,6 +62,23 @@ const struct arcade_image *game_clone_image(const struct arcade_image *image, co
     return &copy->image;
 }
 
+const struct arcade_image *game_sprite_image(unsigned slot, const char *source, int line) {
+    if (slot >= MAX_SPRITES || !sprites[slot].alive) {
+        SDL_SetError("%s:%d: Arcade sprite image belongs to an expired binding", source, line);
+        fail("Read Arcade sprite image");
+    }
+    struct arcade_sprite *sprite = &sprites[slot];
+    for (struct owned_image *item = owned_images; item; item = item->next) {
+        if (item->pixels == sprite->pixels) return &item->image;
+    }
+    // Generated graphics such as text and status bars may still supply a raw bitmap.
+    struct owned_image *item = allocate_image(sprite->width, sprite->height, source, line);
+    const size_t area = (size_t)sprite->width * sprite->height;
+    if (area) memcpy(item->pixels, sprite->pixels, area);
+    sprite->pixels = item->pixels;
+    return &item->image;
+}
+
 static struct owned_image *writable_image(const struct arcade_image *image, const char *source, int line) {
     image = arcade_checked_image(image, ARCADE_MAX_SPRITE_IMAGE, ARCADE_MAX_SPRITE_IMAGE, source, line);
     struct owned_image *item = find_owned_image(image);
@@ -95,6 +112,19 @@ void game_fill_image(const struct arcade_image *image, int32_t color, const char
     refresh_image_sprites(item);
 }
 
+void game_replace_image_color(const struct arcade_image *image, int32_t from, int32_t to,
+        const char *source, int line) {
+    struct owned_image *item = writable_image(image, source, line);
+    const unsigned char old = palette_color(from, source, line);
+    const unsigned char replacement = palette_color(to, source, line);
+    if (old == replacement) return;
+    const size_t area = (size_t)image->width * image->height;
+    for (size_t index = 0; index < area; index++) {
+        if (item->pixels[index] == old) item->pixels[index] = replacement;
+    }
+    refresh_image_sprites(item);
+}
+
 void game_set_image_pixel(const struct arcade_image *image, int32_t x, int32_t y, int32_t color,
         const char *source, int line) {
     struct owned_image *item = writable_image(image, source, line);
@@ -119,6 +149,33 @@ void game_fill_image_rect(const struct arcade_image *image, int32_t x, int32_t y
         memset(item->pixels + row * image->width + left, ink, (size_t)(end_x - left));
     }
     refresh_image_sprites(item);
+}
+
+void game_draw_image(const struct arcade_image *image, const struct arcade_image *from,
+        int32_t x, int32_t y, bool opaque, const char *source, int line) {
+    from = arcade_checked_image(from, ARCADE_MAX_SPRITE_IMAGE, ARCADE_MAX_SPRITE_IMAGE, source, line);
+    struct owned_image *target = writable_image(image, source, line);
+    const int64_t right = (int64_t)x + from->width, bottom = (int64_t)y + from->height;
+    const int left = x < 0 ? 0 : x, top = y < 0 ? 0 : y;
+    const int end_x = right < image->width ? (int)right : image->width;
+    const int end_y = bottom < image->height ? (int)bottom : image->height;
+    if (left >= end_x || top >= end_y) return;
+
+    // The pinned simulator clears the destination before an opaque copy
+    // and reads source pixels in row order, including for self-blits.
+    if (opaque) {
+        for (int row = top; row < end_y; row++) {
+            memset(target->pixels + row * image->width + left, 0, (size_t)(end_x - left));
+        }
+    }
+    for (int row = top; row < end_y; row++) {
+        const unsigned char *read = from->pixels + ((int64_t)row - y) * from->width + ((int64_t)left - x);
+        unsigned char *write = target->pixels + row * image->width + left;
+        for (int column = left; column < end_x; column++, read++, write++) {
+            if (*read) *write = *read;
+        }
+    }
+    refresh_image_sprites(target);
 }
 
 static void mark_image(const struct arcade_image *image) {

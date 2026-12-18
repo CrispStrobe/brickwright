@@ -35,9 +35,9 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         refuse(node || required, 'Use an explicit number, boolean or tiles.Location type.');
     }
 
-    function binding (node, scope, shadowed) {
+    function binding (node, scope, shadowed, allowBuiltinName = false) {
         const name = node.text;
-        if (reserved.has(name) || (scope.has(name) && scope.get(name) !== shadowed)) {
+        if ((!allowBuiltinName && reserved.has(name)) || (scope.has(name) && scope.get(name) !== shadowed)) {
             refuse(node, `A value named “${name}” is already in scope.`);
         }
         return {name, symbol: 'value_' + nextSlot++};
@@ -325,7 +325,19 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         const annotation = isMotionBinding(node) ? 'real' : declaredType(node.type);
         const initial = node.initializer ? expression(node.initializer, scope, annotation) : {type: IMAGE_REFERENCE, code: 'NULL'};
         const type = annotation || initial.type;
-        const value = {...binding(node.name, scope), type, mutable: !(list.flags & ts.NodeFlags.Const),
+        const block = list.parent.parent;
+        const localImage = node.name.text === 'img' && type === IMAGE_REFERENCE && ts.isBlock(block);
+        if (localImage) {
+            // Tagged templates also resolve their tag through the lexical scope.
+            function checkTag (child) {
+                if (ts.isTaggedTemplateExpression(child) && ts.isIdentifier(child.tag) && child.tag.text === 'img') {
+                    refuse(child.tag, 'Use an Image local name other than “img” in a block with img templates.');
+                }
+                ts.forEachChild(child, checkTag);
+            }
+            checkTag(block);
+        }
+        const value = {...binding(node.name, scope, undefined, localImage), type, mutable: !(list.flags & ts.NodeFlags.Const),
             initializer: requireType(node.initializer, initial, type)};
         scope.set(value.name, value);
         return value;
