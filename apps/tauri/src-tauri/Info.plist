@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+  <key>CFBundleDisplayName</key>
+  <string>CrispWright</string>
   <!-- Merged into the macOS app bundle Info.plist by Tauri. Required for
        CoreBluetooth (btleplug / tauri-plugin-blec) to obtain BLE permission. -->
   <!-- Mac App Store validation requires a category declaration. -->
@@ -13,15 +15,15 @@
   <key>ITSAppUsesNonExemptEncryption</key>
   <false/>
   <key>NSBluetoothAlwaysUsageDescription</key>
-  <string>Brickwright uses Bluetooth to connect to LEGO hubs (SPIKE, Boost, WeDo, Powered-Up, and more).</string>
+  <string>CrispWright uses Bluetooth to connect to LEGO hubs (SPIKE, Boost, WeDo, Powered-Up, and more).</string>
   <key>NSBluetoothPeripheralUsageDescription</key>
-  <string>Brickwright uses Bluetooth to connect to LEGO hubs (SPIKE, Boost, WeDo, Powered-Up, and more).</string>
+  <string>CrispWright uses Bluetooth to connect to LEGO hubs (SPIKE, Boost, WeDo, Powered-Up, and more).</string>
   <!-- getUserMedia: the Video Sensing extension (camera) and the sound/loudness
        blocks + "record a sound" (microphone). wry's WKWebView UI delegate grants
        the in-page request; macOS still shows the system TCC prompt gated by these
        strings, so both must be present or the app is killed on first access. -->
   <key>NSCameraUsageDescription</key>
-  <string>Brickwright uses the camera for Video Sensing, photo projects such as brick-built scanners, and photographing costumes.</string>
+  <string>CrispWright uses the camera for Video Sensing, photo projects such as brick-built scanners, and photographing costumes.</string>
   <!-- Local compiler services may be configured on this machine. -->
   <key>NSAppTransportSecurity</key>
   <dict>
@@ -35,10 +37,10 @@
     </dict>
   </dict>
   <key>NSLocalNetworkUsageDescription</key>
-  <string>Brickwright connects to a Mac on your local network to control a USB LEGO hub and to share selected projects and files.</string>
+  <string>CrispWright connects to a Mac on your local network to control a USB LEGO hub and to share selected projects and files.</string>
   <key>NSMicrophoneUsageDescription</key>
-  <string>Brickwright uses the microphone for the loudness/sound blocks and to record sounds.</string>
+  <string>CrispWright uses the microphone for the loudness/sound blocks and to record sounds.</string>
   <key>NSSpeechRecognitionUsageDescription</key>
-  <string>Brickwright uses speech recognition for the Speech-to-Text extension.</string>
+  <string>CrispWright uses speech recognition for the Speech-to-Text extension.</string>
 </dict>
 </plist>

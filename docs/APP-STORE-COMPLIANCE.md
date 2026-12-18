@@ -1,6 +1,6 @@
 # App Store submission evidence bundle
 
-This is the reviewer/operator packet for Brickwright native releases. It records
+This is the reviewer/operator packet for CrispWright native releases. It records
 what the submitted bytes do and where each claim is proved; it is not a promise
 that a store will approve an app and it is not legal advice. Generate the
 artifact-specific bundle with:
@@ -18,8 +18,8 @@ source commit. Do not submit a packet generated for a different binary.
 
 ## Review posture
 
-Brickwright is an educational programming environment. Its central UI lets a
-learner inspect and edit blocks, Brickwright Code, C/C++, assembly, Python and
+CrispWright is an educational programming environment. Its central UI lets a
+learner inspect and edit blocks, CrispWright Code, C/C++, assembly, Python and
 JavaScript; run the resulting program in a bounded emulator or on selected
 hardware; and step, break and inspect it. No login, purchase or external device
 is needed for the review path.
@@ -62,7 +62,7 @@ binary.
 
 ## Distribution channels
 
-Brickwright builds target explicit distribution channels via `BW_DISTRIBUTION_CHANNEL` (compiled into both the webpack bundle and Rust binary):
+CrispWright builds target explicit distribution channels via `BW_DISTRIBUTION_CHANNEL` (compiled into both the webpack bundle and Rust binary):
 
 | Channel | Distribution path | Default remote-code policy | Notes |
 | --- | --- | --- | --- |
