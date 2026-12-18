@@ -1146,6 +1146,27 @@ The audit and replay receipts are at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-fractional-motion-qualification/`
 on the VPS.
 
+### Cycle 112 after fractional procedure signatures
+
+All 223 probe tests passed. The full audit remains at **316 native smoke
+passes out of 1,199**, with all six frame hashes retained for every
+continuing pass. The original `meeeeeeeep1/distance-between` helper lowers
+successfully and its main script is empty. `thrashman2015/blocky-boss-battle`
+reaches a blocking tone in its overlap handler. `Quarequin/snes-mode7`
+reaches numeric fallback with `||`.
+
+The two new procedure replays match 48 sampled frames against pinned PXT.
+That includes 11 checkpoints before and after a paused callback resumes.
+An additional check at the transition observed MakeCode resuming before
+the corresponding Linux sample. The timing receipt records the difference.
+The previous motion and projectile fixtures match all 78 frames. A
+test caller around the unchanged archived distance helper matches 15
+more frames, including a call with a fractional input.
+
+The audit and replay receipts are at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-fractional-procedures-qualification/`
+on the VPS.
+
 ### Next Linux Arcade capabilities
 
 - **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
@@ -1192,6 +1213,20 @@ on the VPS.
   the first effect frame, several seeded intermediate frames and final
   score screen against PXT. Check that restart and ordinary ending
   effects still work, then re-audit the original snapshot.
+- **Legacy tones inside collision scripts.** Use the first overlap
+  handler in `thrashman2015/blocky-boss-battle` and its
+  `music.playTone(208, music.beat(BeatFraction.Eighth))` call. Trace how
+  pinned PXT derives beat duration and when the calling script resumes.
+  Verify default and changed tempo, tone duration and frequency, and a
+  statement after the note. Replay an overlap while the tone is active
+  and check sprite-reference lifetimes and other input handling.
+  Re-audit the original snapshot after comparing the audio and frames.
+- **Numeric fallback expressions.** Use the Mode 7 archive
+  `Quarequin/snes-mode7`, which uses `cx || calcMode7(dx, to.width)`.
+  Compare whether pinned PXT keeps or replaces positive, negative, zero
+  and nonfinite numeric operands. Verify that a truthy left operand skips
+  a right operand with side effects. Keep Boolean and Image fallback
+  behavior covered, then re-audit the original archive.
 - **Sprite reference equality.** Use `lithawk007/fighting-game` and its
   `attacker == player1` damage branch. Compare a typed Sprite parameter
   with fixed and managed sprite bindings using object identity across
