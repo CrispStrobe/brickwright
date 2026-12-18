@@ -1,0 +1,135 @@
+{
+  "updated": "2026-12-18",
+  "description": "BASE-01 mapping: example, program/program generator, model, reset state, measured result, changed-wire failure and stale-ROM/unsupported-mode guard for TTL-01, MUSIC-01 and Z80-01.",
+  "revisions": {
+    "bw-board": "ea44f2a875756a47fa55f806d81aa91a7e9f39df",
+    "bw-circuit-ui": "2778b12cbcd740047dfebdeef9d47479c54c1e3b",
+    "sb3-creator": "677a889ee734346f3723f9aa8bc2c0325fef999a"
+  },
+  "fixtures": [
+    {
+      "task": "TTL-01",
+      "example": "pc115-the-stack",
+      "program": {
+        "kind": "generated-logic-circuit",
+        "generator": "bw-circuit-ui/scripts/gen-logic-examples.mjs",
+        "source": "c14-the-stack",
+        "romSha256": null
+      },
+      "model": {
+        "machine": "seated 74LS193 + 74LS189 logic bench",
+        "engine": "bw-circuit-ui BoardImpl / bw-parts footprints",
+        "clock": "event-stepped switches with 25 ms settle",
+        "observations": "LED brightness and 7-seg/stack pointer nibbles"
+      },
+      "reset": {
+        "controls": "all DIP switch masks 0",
+        "stackPointer": 0,
+        "leds": "off",
+        "expectedState": "CLR held clears pointer and data LEDs"
+      },
+      "measured": {
+        "sequence": [
+          "push 3",
+          "push 7",
+          "push 12"
+        ],
+        "pops": [
+          12,
+          7,
+          3
+        ],
+        "finalStackPointer": 0,
+        "wrap": "16 pushes wraps the four-bit pointer to 0",
+        "evidence": "bw-circuit-ui/test/logic-examples.test.js"
+      },
+      "changedWire": {
+        "change": "break one 74LS193 count clock / count strobe",
+        "expectedFailure": "trace diverges from the expected pointer nibble and names the wrong pointer (ENG-06/ENG-07 failure trace)"
+      },
+      "unsupportedMode": {
+        "request": "execution mode outside the seam-discrete logic bench",
+        "expectedFailure": "circuit editor reports the unsupported mode instead of replaying an earlier LED result"
+      },
+      "staleRom": "no ROM image; generator-owned seated circuit must match the current c14 truth trace"
+    },
+    {
+      "task": "MUSIC-01",
+      "example": "w65c02-music-workstation",
+      "program": {
+        "kind": "rom",
+        "source": "scripts/build-machine-roms.mjs#MUSIC_WORKSTATION",
+        "path": "overlay/scratch-gui/examples/w65c02-music-workstation/rom.bin",
+        "romSha256": "9d5f1a4eb24f83bfe8f1e40c5555696e41681bdf007bc0aa118a7286b2419305"
+      },
+      "model": {
+        "machine": "W65C02 + 74HC00 decode + AY-3-8912 + TMS9918A + W65C22",
+        "extraction": "extract6502Machine: RAM $0000-$3FFF, ROM $8000-$FFFF, AY $4000, VDP $6000, VIA $7000",
+        "clockHz": 1000000,
+        "observations": "VIA port B, TMS9918 text frame indices, AY audioTone and rendered PCM"
+      },
+      "reset": {
+        "pc": "$8000",
+        "viaB": "$55",
+        "vdp": "text mode, 13-pixel note glyph",
+        "ay": "tone A R0=71, R1=0, R7=$3E, R8=0 until key",
+        "steps": 11000
+      },
+      "measured": {
+        "viaB": "$55",
+        "glyphPixels": 13,
+        "declaredToneHz": 440,
+        "measuredTone": "PCM varies and measured period agrees with clock/(16*period*2)",
+        "keyed": "holding PA0 retunes/plays 440 Hz; key 2 wins (568 Hz); release returns VIA B $55 and silences",
+        "evidence": "bw-board/test/m6502-music-workstation.test.mjs + sb3-creator/test/machine-roms-boot.test.mjs"
+      },
+      "changedWire": {
+        "change": "move TMS9918 MODE from A0 to A1",
+        "expectedFailure": "extraction refuses with vdp1 MODE pin a0 named (test/m6502-music-workstation.test.mjs)"
+      },
+      "unsupportedMode": {
+        "request": "coarse VDP address-select approximation treated as phase-qualified strobes",
+        "expectedFailure": "named limitation in extraction notes; no success from a stale register/PCM observation"
+      },
+      "staleRom": "romSha256 mismatch or generator drift fails the fixture/boot gate before an earlier success can be shown"
+    },
+    {
+      "task": "Z80-01",
+      "example": "z80-text-terminal",
+      "program": {
+        "kind": "rom",
+        "source": "scripts/build-machine-roms.mjs#Z80_TEXT_TERMINAL",
+        "path": "overlay/scratch-gui/examples/z80-text-terminal/rom.bin",
+        "romSha256": "97de316c3565179d56e554fe022d8694fa9514c9af2ac49c6a0e89ea993a0a3e"
+      },
+      "model": {
+        "machine": "Z80 + 74HC00 decode + 28C256 + 62256 + MC6850 + MC6845 + 74HC244 + PS/2 module",
+        "extraction": "extractZ80Machine: ROM $0000-$7FFF, RAM $8000-$FFFF, CRTC $00, buffer $40, ACIA $80-$FF",
+        "clockHz": 1000000,
+        "observations": "320x200 CRTC frame from shared RAM $F000, serial bytes, PS/2-scanned key in RAM/frame"
+      },
+      "reset": {
+        "pc": "$0000",
+        "crtc": "programmed 40 columns x 25 rows x 8 scanlines",
+        "serial": "K from reset program",
+        "key": "no key yet; open-bus $FF is ignored"
+      },
+      "measured": {
+        "frame": "320x200",
+        "screenRamF000": "$41 glyph A matches FUNSCII bitmap (28 lit pixels)",
+        "serial": "K",
+        "ps2Key": "scanned $32 lands at $F001 and replaces $F000/display",
+        "evidence": "bw-board/test/z80-text-terminal.test.mjs + sb3-creator/test/machine-roms-boot.test.mjs"
+      },
+      "changedWire": {
+        "change": "disconnect CRTC /CS (csb) from the I/O decode",
+        "expectedFailure": "extraction refuses with crtc1.csb is undriven (test/z80-text-terminal.test.mjs)"
+      },
+      "unsupportedMode": {
+        "request": "wire-level MA/RA scan-out instead of shared-RAM framebuffer approximation",
+        "expectedFailure": "MC6845 shared-RAM approximation is named in extraction notes; no stale frame success"
+      },
+      "staleRom": "romSha256 mismatch or generator drift fails the fixture/boot gate before an earlier success can be shown"
+    }
+  ]
+}

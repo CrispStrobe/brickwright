@@ -124,3 +124,12 @@ building the net union: the seated examples' generated rail wires had been
 unioned into one bogus `[object Object]` net that made VCC/GND disagree and
 hid VIA `cs1` pulls on seated circuits. Regression added in
 `test/m6502-music-workstation.test.mjs`.
+
+
+BASE-01 mapping is published in `docs/BREADBOARD-FIXTURES.md` and
+`docs/breadboard-fixtures.json`, with `test/breadboard-fixture-map.test.mjs`
+gating the three P0 fixtures (TTL-01 pc115-the-stack, MUSIC-01
+w65c02-music-workstation, Z80-01 z80-text-terminal): installed pinned
+revisions, reset state, measured results, changed-wire expected failures,
+named unsupported-mode limits, and SHA-256 freshness for both shipped ROMs so
+a stale/hand-edited image cannot display an earlier success.
