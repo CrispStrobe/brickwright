@@ -51,12 +51,15 @@ function readRecord (text, filename) {
 const EMPTY_FACTORY = /^helpers\._registerFactory\(\s*"(?:song|json)"\s*,\s*function\s*\(\s*name\s*:\s*string\s*\)\s*\{\s*switch\s*\(\s*helpers\.stringTrim\(name\)\s*\)\s*\{\s*\}\s*return\s+null\s*;\s*\}\s*\)\s*;?$/;
 const TRANSPARENCY_FACTORY = /^helpers\._registerFactory\(\s*"tile"\s*,\s*function\s*\(\s*name\s*:\s*string\s*\)\s*\{\s*switch\s*\(\s*helpers\.stringTrim\(name\)\s*\)\s*\{\s*case\s+"transparency16"\s*:\s*return\s+transparency16\s*;\s*\}\s*return\s+null\s*;\s*\}\s*\)\s*;?$/;
 
-function omitGeneratedFactories (source, pattern) {
+const TILE_FACTORY = /^helpers\._registerFactory\(\s*"tile"\s*,/;
+
+function omitGeneratedFactories (source, pattern, namespace) {
     const file = ts.createSourceFile('generated.ts', source, ts.ScriptTarget.Latest, true);
     if (file.parseDiagnostics.length) return source;
     const spans = [];
     for (const statement of file.statements) {
-        if (!ts.isModuleDeclaration(statement) || !statement.body || !ts.isModuleBlock(statement.body)) continue;
+        if (!ts.isModuleDeclaration(statement) || !statement.body || !ts.isModuleBlock(statement.body) ||
+            namespace && statement.name.getText(file) !== namespace) continue;
         for (const member of statement.body.statements) {
             if (ts.isExpressionStatement(member) && pattern.test(member.getText(file))) {
                 spans.push([member.getStart(file), member.getEnd()]);
@@ -65,6 +68,48 @@ function omitGeneratedFactories (source, pattern) {
     }
     for (const [start, end] of spans.reverse()) source = source.slice(0, start) + source.slice(end);
     return source;
+}
+
+// Arcade 1.2.9 registered map lookups with a dedicated helper. Rewrite
+// only its generated call and return terminators before comparing every
+// other token against the JRES-derived companion.
+function normalizeLegacyTilemapFactory (source) {
+    const unchanged = {source, missingTileFactory: false};
+    if (typeof source !== 'string' || !source.includes('registerTilemapFactory')) return unchanged;
+    const file = ts.createSourceFile('tilemap.g.ts', source, ts.ScriptTarget.Latest, true);
+    if (file.parseDiagnostics.length) return unchanged;
+    const modules = file.statements.filter(statement =>
+        ts.isModuleDeclaration(statement) && statement.name.getText(file) === 'myTiles' &&
+        statement.body && ts.isModuleBlock(statement.body));
+    if (modules.length !== 1) return unchanged;
+    const members = modules[0].body.statements;
+    const registrations = members.filter(member => ts.isExpressionStatement(member) &&
+        ts.isCallExpression(member.expression) && member.expression.expression.getText(file) === 'helpers.registerTilemapFactory');
+    if (registrations.length !== 1) return unchanged;
+    const {expression: register, arguments: args} = registrations[0].expression;
+    if (args.length !== 1 || !ts.isFunctionExpression(args[0])) return unchanged;
+    const [callback] = args;
+    const replacements = [
+        [register.getStart(file), register.end, 'helpers._registerFactory'],
+        [callback.getStart(file), callback.getStart(file), '"tilemap", ']
+    ];
+    for (const branch of callback.body.statements) {
+        if (!ts.isSwitchStatement(branch)) continue;
+        for (const clause of branch.caseBlock.clauses) {
+            const [result] = clause.statements;
+            if (ts.isCaseClause(clause) && clause.statements.length === 1 && ts.isReturnStatement(result) &&
+                result.expression && ts.isCallExpression(result.expression) &&
+                result.expression.expression.getText(file) === 'tiles.createTilemap' && result.end === result.expression.end) {
+                replacements.push([result.end, result.end, ';']);
+            }
+        }
+    }
+    const missingTileFactory = !members.some(member => ts.isExpressionStatement(member) &&
+        TILE_FACTORY.test(member.getText(file)));
+    for (const [start, end, text] of replacements.reverse()) {
+        source = source.slice(0, start) + text + source.slice(end);
+    }
+    return {source, missingTileFactory};
 }
 
 function transparencyOnly (gallery) {
@@ -123,9 +168,12 @@ function legacyEmptyTilemaps (source) {
 
 function matchesGeneratedCompanion (saved, expected, gallery) {
     if (typeof expected !== 'string') return false;
-    const normalized = generatedTokens(omitGeneratedFactories(legacyEmptyTilemaps(saved).source, EMPTY_FACTORY));
+    const legacy = normalizeLegacyTilemapFactory(saved);
+    const normalized = generatedTokens(omitGeneratedFactories(legacyEmptyTilemaps(legacy.source).source, EMPTY_FACTORY));
     const canonical = omitGeneratedFactories(expected, EMPTY_FACTORY);
     if (normalized === generatedTokens(canonical)) return true;
+    if (legacy.missingTileFactory &&
+        normalized === generatedTokens(omitGeneratedFactories(canonical, TILE_FACTORY, 'myTiles'))) return true;
     // Some original exports declare the transparent tile without registering
     // a tagged-template factory. Keep its member but compare all other code.
     return transparencyOnly(gallery) &&
@@ -307,8 +355,10 @@ export function arcadeProjectAssetLookup (projectFiles) {
         const source = projectFiles[filename];
         const gallery = readRecord(source, filename);
         const maps = Object.values(gallery).filter(entry => entry?.mimeType === 'application/mkcd-tilemap');
+        const companion = projectFiles[filename.replace(/\.jres$/, '.ts')];
+        const legacy = normalizeLegacyTilemapFactory(companion);
         if (maps.length) {
-            const {names} = legacyEmptyTilemaps(projectFiles[filename.replace(/\.jres$/, '.ts')]);
+            const {names} = legacyEmptyTilemaps(legacy.source);
             for (const name of names) unavailableTilemaps.add(name);
             for (const map of maps) {
                 for (const key of [map.displayName, map.id]) {
@@ -318,9 +368,8 @@ export function arcadeProjectAssetLookup (projectFiles) {
         }
         const entries = parseTileAssetEntries(source);
         if (entries.length) {
-            const companion = projectFiles[filename.replace(/\.jres$/, '.ts')];
-            const omittedFactory = typeof companion === 'string' && transparencyOnly(gallery) &&
-                companion === omitGeneratedFactories(companion, TRANSPARENCY_FACTORY);
+            const omittedFactory = legacy.missingTileFactory || (typeof companion === 'string' && transparencyOnly(gallery) &&
+                companion === omitGeneratedFactories(companion, TRANSPARENCY_FACTORY));
             if (!omittedFactory) mapGalleries[filename] = source;
             for (const {key, tile} of entries) {
                 const member = `myTiles.${key.split('.').at(-1)}`;

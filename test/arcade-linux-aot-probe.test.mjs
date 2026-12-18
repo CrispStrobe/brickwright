@@ -1431,6 +1431,47 @@ test('Arcade legacy empty tilemap factories cannot change a map the program sele
         /Generated companion differs from pinned MakeCode output/);
 });
 
+test('Arcade 1.2.9 tilemap companions preserve map cells, artwork, code and lookup scope', async () => {
+    const folder = new URL('../scripts/probes/arcade-linux-aot/project-tilemaps/', import.meta.url);
+    const gallery = await readFile(new URL('tilemap.g.jres', folder), 'utf8');
+    const source = (await readFile(new URL('main.ts', folder), 'utf8')).replace('assets.tile`Open gate`', 'myTiles.opened');
+    const config = {name: 'legacy-map', dependencies: {device: '*'}, files: ['main.ts', 'tilemap.g.jres']};
+    const input = {'main.ts': source, 'tilemap.g.jres': gallery, 'pxt.json': JSON.stringify(config)};
+    const {resolveProjectInputs} = await import('../scripts/lib/pxt-node.mjs');
+    const {generatedRootFiles} = await resolveProjectInputs('arcade', input);
+    const canonical = generatedRootFiles['tilemap.g.ts'];
+    const currentWithoutTileFactory = canonical.replace(
+        /\n    helpers\._registerFactory\("tile", function\(name: string\) \{[\s\S]*?\n    \}\)\n/, '');
+    const legacy = currentWithoutTileFactory.replace('helpers._registerFactory("tilemap", ', 'helpers.registerTilemapFactory(')
+        .replace(/(, TileScale\.Sixteen\));/g, '$1');
+    assert.match(legacy, /helpers\.registerTilemapFactory/);
+    assert.doesNotMatch(legacy, /helpers\._registerFactory\("tile",/);
+    const files = {...input, 'tilemap.g.ts': legacy,
+        'pxt.json': JSON.stringify({...config, files: [...config.files, 'tilemap.g.ts']})};
+    const readProject = saved => readArcadeProbeProject('pxt.json', key => key === 'tilemap.g.ts' ? saved : files[key]);
+    const currentProject = await readProject(canonical);
+    const legacyProject = await readProject(legacy);
+    const lower = (program, project) => lowerArcadeProbe(program, 'main.ts', project);
+    const gameplay = project => lower(source, project).replace(/^const char arcade_score_id.*$/m, '');
+    assert.equal(gameplay(legacyProject), gameplay(currentProject));
+    const taggedLookup = source.replace('myTiles.opened', 'assets.tile`Open gate`');
+    assert.match(lower(taggedLookup, currentProject), /game_set_tile\(/);
+    assert.throws(() => lower(taggedLookup, legacyProject), /Unknown Arcade project tile “Open gate”/);
+    for (const [label, changed] of [
+        ['map cells', legacy.replace(/(tiles\.createTilemap\(hex`[\da-f]{8})([\da-f])/,
+            (_, start, digit) => start + (digit === '0' ? '1' : '0'))],
+        ['wall artwork', legacy.replace(/(, img`\s*)([.1])/, (_, start, pixel) => start + (pixel === '.' ? '1' : '.'))],
+        ['tile table', legacy.replace(/(\[myTiles\.)clear/, '$1opened')],
+        ['scale', legacy.replace('TileScale.Sixteen', 'TileScale.Four')],
+        ['executable statement', legacy.replace('return null;', 'game.reset(); return null;')],
+        ['tile declaration', legacy.replace('image.ofBuffer(hex``)', 'image.ofBuffer(hex`00`)')]
+    ]) {
+        assert.notEqual(changed, legacy, label);
+        await assert.rejects(readProject(changed), /Generated companion differs from pinned MakeCode output/, label);
+    }
+    await assert.rejects(readProject(currentWithoutTileFactory), /Generated companion differs from pinned MakeCode output/);
+});
+
 test('Arcade project animation aliases share frames with independent playback settings', async () => {
     const manifest = fileURLToPath(new URL('../scripts/probes/arcade-linux-aot/project-animations/pxt.json', import.meta.url));
     const files = await readArcadeProbeProject(manifest);
