@@ -630,3 +630,16 @@ the ±250 Hz tested passband and still decodes; shifting +400 Hz puts both
 symbols outside the passband and reports all symbols as measurable errors
 with ~400 Hz nearest-tone offsets rather than silent aliasing. bw-board
 ENG-32 FSK stage and Brickwright LAB-14 are marked complete.
+
+
+LAB-16 completed: `bw-board` `b9792b37` adds `src/packet-radio.js` and
+`test/lab16-packet-radio.test.mjs`. Addressed packet frames carry
+to/from/seq/len/payload with CRC-16/CCITT, acknowledgements, and a
+channel impairment hook for dropped or corrupted data/ACK traffic. Tests
+exchange addressed packets both ways while a third endpoint ignores them,
+retry a dropped packet once, bound an all-drop sender at exactly
+`maxRetries+1` attempts, suppress duplicate delivery on lost-ACK retry,
+and reject corrupted frames before delivery with counted CRC errors and
+zero bad payloads. bw-board ENG-32 packet stage (all five named link
+primitives now have executable engine stages) and Brickwright LAB-16 are
+marked complete.
