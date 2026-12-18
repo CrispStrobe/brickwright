@@ -52,10 +52,16 @@ const tileSource = tileBase.slice(0, tileBase.indexOf('let marker =')) + [
     '    tiles.setTileAt(tiles.getTileLocation(2, 1), gate)',
     '})'
 ].join('\n');
-// Sample stable frames between slash steps. The tile-contact ending
-// begins on a different render sample in the two frame loops.
-const tileSlash = await replay('numeric-kind-tile-slash', tileSource, 108,
-    {3: '+b', 4: '-b'}, [0, 2, 6, 10, 16, 20, 30, 38, 48, 61, 81, 103]);
+const tileSlash = await replay('numeric-kind-tile-slash', tileSource, 108, {3: '+b', 4: '-b'});
+const shiftedTileSource = 'game.splash("First")\ngame.splash("Second")\n' + tileSource;
+const shiftedTileSlash = await replay('shifted-scene-tile-slash', shiftedTileSource, 132,
+    {5: '+a', 8: '-a', 15: '+a', 18: '-a', 25: '+b', 26: '-b'},
+    [0, 9, ...Array.from({length: 110}, (_, index) => 22 + index)]);
+const otherTileEndings = [];
+for (const effect of ['melt', 'splatter', 'dissolve']) {
+    otherTileEndings.push(await replay('tile-' + effect, tileSource.replace('effects.slash', 'effects.' + effect),
+        108, {3: '+b', 4: '-b'}));
+}
 
 const build = await buildArcadeProbe(legacy, join(output, 'slash-restart'), 'slash-restart.ts', null, host);
 const second = join(build.work, 'second-run');
@@ -73,4 +79,4 @@ const tilePixels = join(output, tileSlash.name);
 const tileStart = await readFile(join(tilePixels, 'frame-0.rgb'));
 const tileEnd = await readFile(join(tilePixels, 'frame-20.rgb'));
 assert.notDeepEqual(tileEnd, tileStart);
-await writeFile(join(output, 'receipt.json'), JSON.stringify({kinds, legacySlash, configuredSlash, tileSlash, restart: frames}, null, 2) + '\n');
+await writeFile(join(output, 'receipt.json'), JSON.stringify({kinds, legacySlash, configuredSlash, tileSlash, shiftedTileSlash, otherTileEndings, restart: frames}, null, 2) + '\n');

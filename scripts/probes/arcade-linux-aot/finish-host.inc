@@ -256,10 +256,13 @@ static void draw_ending(SDL_Renderer *renderer) {
     const uint64_t effect_clock = clock_millis + FRAME_PERIOD_MS;
     bool refresh = !ending_background;
     const enum arcade_effect effect = finish_effects[finish_win];
-    if (ending_image_effect(effect)) {
+    // Tile callbacks replace the scene during a frame. That frame still
+    // displays the captured background. Subsequent frames present the
+    // image worker's steps on its cadence from the scene transition.
+    const uint64_t image_elapsed = finish_in_tile_callback ? elapsed : effect_clock - finish_opened_at;
+    if (ending_image_effect(effect) && (!finish_in_tile_callback || elapsed >= FRAME_PERIOD_MS)) {
         const unsigned interval = effect == ARCADE_EFFECT_DISSOLVE ? 100 : ENDING_IMAGE_INTERVAL_MS;
-        while (ending_image_steps < ENDING_IMAGE_STEPS &&
-                effect_clock - finish_opened_at >= ending_image_steps * interval) {
+        while (ending_image_steps < ENDING_IMAGE_STEPS && image_elapsed >= ending_image_steps * interval) {
             if (effect == ARCADE_EFFECT_MELT) melt_ending_frame();
             else if (effect == ARCADE_EFFECT_DISSOLVE) {
                 dissolve_pixels(last_frame, WIDTH, HEIGHT, RGB_PIXEL_SIZE, &ending_image_random);

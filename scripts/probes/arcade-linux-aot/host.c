@@ -3539,6 +3539,7 @@ static struct arcade_finish_music {
     bool loop;
 } finish_music[2];
 static bool show_finish, finish_win, finish_new_best, finish_show_best, finish_multiplayer;
+static bool finish_in_tile_callback;
 static bool finish_panel_new_best;
 static unsigned finish_winner, finish_title_player, finish_score_count;
 static bool finish_multiplayer_message;
@@ -3607,6 +3608,7 @@ static void finish_game(bool win, unsigned winner_override) {
     show_finish = true;
     finish_win = win;
     finish_opened_at = clock_millis;
+    finish_in_tile_callback = tile_chain->inside_callback;
     snapshot_results(win, winner_override);
     begin_ending_effect(finish_effects[win]);
     memset(music_voices, 0, sizeof(music_voices));
