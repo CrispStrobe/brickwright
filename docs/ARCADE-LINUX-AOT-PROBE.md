@@ -1253,17 +1253,13 @@ on the VPS.
 
 ### Next Linux Arcade capabilities
 
-- **State captured by interval callbacks.** Start with `glitchShake`
-  and `pixelShift` in `NeverStopTheCoder/Crazy-effect-extension/Uu.ts`.
-  Preserve the sprite argument and procedure-local timing or intensity
-  bindings in each runtime registration. Repeated calls must retain
-  independent state. Compare PXT with a captured binding changed after
-  registration, two registrations for different sprites, and a sprite
-  destroyed before its callback runs. Check that the registration keeps
-  any required managed references alive across frame suspensions and
-  releases them on an internal restart. Re-audit the unchanged project
-  and record its next blocker if other extension APIs still prevent
-  a native smoke pass.
+- **Per-iteration and suspending interval captures.** Extend the setup
+  closure to bindings declared inside loops and to setup procedures
+  that suspend or are inlined into a continuation. Use PXT replays
+  with two closures capturing a fresh loop counter, two capturing a
+  shared outer counter, and a setup that waits both before and after
+  registering. Check that each closure keeps the correct sprite
+  generation across scene updates and an internal restart.
 
 - **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
   with its own lifetime, position and draw order. Trace the pinned legacy
@@ -1790,10 +1786,17 @@ in the root scene. A period is a numeric expression in milliseconds.
 It is evaluated once in the registering scope. A negative period skips
 registration, a zero period fires once per frame, and positive fractional
 periods retain their precision. Callbacks can use inline bodies or named
-parameterless procedures. Inline callbacks can retain globals and namespace
-state. Registration takes effect when its statement runs, including inside
+parameterless procedures. Inline callbacks can retain globals, namespace
+state, and number, Boolean or Sprite bindings from a synchronous setup
+procedure. Registrations from one call share captured bindings. Separate
+calls keep independent bindings. Captured Sprite references remain
+usable after destruction removes them from the scene. The runtime
+releases captured state on exit or restart.
+
+Registration takes effect when its statement runs, including inside
 a setup procedure or another interval callback. Repeated calls create
-independent registrations.
+independent deadlines. Capturing per-iteration locals or locals from a
+suspending or inlined setup procedure is outside this subset.
 
 Each registration fires on its first eligible update, then at most once
 per frame. Due callbacks run in registration order before ordinary frame
@@ -1805,6 +1808,7 @@ callback against pinned PXT.
 ```sh
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-timed timed
 node scripts/probes/arcade-linux-aot/verify-computed-intervals.mjs /tmp/brickwright-arcade-computed-intervals
+node scripts/probes/arcade-linux-aot/verify-interval-captures.mjs /tmp/brickwright-arcade-interval-captures
 ```
 
 The check compares seven complete SDL frames against pinned PXT, including

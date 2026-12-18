@@ -260,6 +260,9 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
     };
     const handlers = new Map();
     const intervals = new Map();
+    const intervalOwners = new Map();
+    const intervalDeclarations = [];
+    let intervalActivation = null;
     const updates = [];
     const backgroundFibers = [];
     const timerCallbacks = new Map(), debounceKeys = new Map(), throttleKeys = new Map();
@@ -645,6 +648,18 @@ game_continue_after_tile_move(${resume});`));
             }
             const block = procedure ? procedure.definition.body : callback.body;
             intervals.set(node, {site: intervals.size + 1, callback, procedure, block, period});
+            if (inline) {
+                let owner = node.parent;
+                while (owner && !ts.isFunctionLike(owner)) owner = owner.parent;
+                if (owner && ts.isFunctionDeclaration(owner)) {
+                    if (!intervalOwners.has(owner)) intervalOwners.set(owner, new Set());
+                    const candidates = intervalOwners.get(owner);
+                    containsOperation(block, child => {
+                        if (isIntervalIdentifier(child)) candidates.add(child.text);
+                        return false;
+                    });
+                }
+            }
         }
         ts.forEachChild(node, collectIntervals);
     }
@@ -2760,21 +2775,52 @@ game_continue_after_tile_move(${resume});`));
         return node;
     }
 
+    function isIntervalIdentifier (node) {
+        return ts.isIdentifier(node) && !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node);
+    }
+
+    function intervalBinding (value, declaration) {
+        if (!intervalActivation?.candidates.has(value.name) ||
+            !['number', 'real', 'boolean', SPRITE_REFERENCE].includes(value.type)) return false;
+        // A loop's let bindings belong to individual iterations.
+        for (let node = declaration.parent; node && node !== intervalActivation.procedure; node = node.parent) {
+            if (isLoop(node)) return false;
+        }
+        value.intervalMember = value.symbol;
+        intervalActivation.fields.push({type: value.type, member: value.intervalMember});
+        value.symbol = 'interval_context->' + value.intervalMember;
+        return true;
+    }
+
     function registerInterval (form, scope) {
-        const {site, callback, procedure, period} = intervals.get(form);
+        const interval = intervals.get(form);
+        const {site, callback, procedure, period} = interval;
+        const captures = new Map();
         if (procedure) {
             const receiver = ts.isPropertyAccessExpression(callback) ? callback.expression : callback;
             if (ts.isIdentifier(receiver) && scope.has(receiver.text)) {
                 refuse(callback, 'Register an Arcade periodic callback without shadowing its name.');
             }
-        } else if (containsOperation(callback.body, child => {
-            if (!ts.isIdentifier(child) || ts.isPropertyAccessExpression(child.parent) && child.parent.name === child) return false;
-            return (scope.has(child.text) && scope.get(child.text) !== globals.get(child.text)) ||
-                callbackSprites.has(child.text) || contact?.name === child.text;
-        })) refuse(callback, 'An Arcade periodic callback can retain globals and namespace state only.');
+        } else {
+            containsOperation(callback.body, child => {
+                if (!isIntervalIdentifier(child)) return false;
+                const value = scope.get(child.text);
+                if (callbackSprites.has(child.text) || contact?.name === child.text ||
+                    value && value !== globals.get(child.text) && (!intervalActivation || !value.intervalMember)) {
+                    refuse(child, 'Capture a number, Boolean or Sprite local from a synchronous Arcade setup procedure.');
+                }
+                if (value && value !== globals.get(child.text)) captures.set(child.text, value);
+                return false;
+            });
+        }
         const milliseconds = coordinateOperand(period, scope) ?
             coordinateExpression(period, scope) : integerExpression(period, scope);
-        return `game_register_interval(${milliseconds}, ${site}, __FILE__, __LINE__);`;
+        if (!captures.size) return `game_register_interval(${milliseconds}, ${site}, __FILE__, __LINE__);`;
+        const {type} = intervalActivation;
+        intervalActivation.registers = true;
+        interval.capture = {type, bindings: captures};
+        return `interval_context = game_register_interval_context(${milliseconds}, ${site}, interval_context,
+        interval_context == &interval_storage, sizeof(struct ${type}), ${type}_sprites, ${type}_sprite_count, __FILE__, __LINE__);`;
     }
 
     function handlerBinding (node, scope) {
@@ -3176,7 +3222,21 @@ if (game_has_ended()) goto arcade_script_end;`;
     let procedureCallCount = 0;
     let procedureReturn;
     function procedureStatements (procedure, scope, fiber, end) {
-        const previous = procedureReturn;
+        const previous = procedureReturn, callerActivation = intervalActivation;
+        const candidates = intervalOwners.get(procedure.definition);
+        const type = `arcade_interval_context_${procedure.symbol}`;
+        intervalActivation = candidates && !fiber && !end ?
+            {procedure: procedure.definition, type, candidates, fields: []} : null;
+        const copyParameters = [];
+        if (intervalActivation) {
+            for (const [index, parameter] of procedure.parameters.entries()) {
+                const binding = {...parameter};
+                if (intervalBinding(binding, procedure.definition.parameters[index])) {
+                    scope.set(binding.name, binding);
+                    copyParameters.push(`${binding.symbol} = ${parameter.symbol};`);
+                }
+            }
+        }
         const callerSprites = callbackSprites, callerStatus = statusCallbackNames, callerContact = contact;
         const callerParameters = [...callerSprites.keys()];
         if (callerContact?.name) callerParameters.push(callerContact.name);
@@ -3189,8 +3249,24 @@ if (game_has_ended()) goto arcade_script_end;`;
         try {
             const lines = statements(procedure.definition.body, scope, false, false, false, fiber);
             if (lines.some(line => line.includes('arcade_call_number_pair_handler('))) procedure.dispatchesHandler = true;
-            return lines;
+            const fields = intervalActivation?.fields;
+            if (!fields?.length) return lines;
+            const sprites = fields.filter(field => field.type === SPRITE_REFERENCE);
+            intervalDeclarations.push(`struct ${type} ${body(fields.map(field => `${values.cType(field.type)} ${field.member};`))};`);
+            // A setup may use fields only for ordinary code if all its registrations were unreachable.
+            if (intervalActivation.registers) {
+                intervalDeclarations.push(sprites.length ?
+                    `static const size_t ${type}_sprites[] = {${sprites.map(({member}) => `offsetof(struct ${type}, ${member})`).join(', ')}};` :
+                    `#define ${type}_sprites NULL`,
+                    `#define ${type}_sprite_count ${sprites.length}`);
+            }
+            return [
+                `struct ${type} interval_storage = {0};`,
+                `struct ${type} *interval_context = &interval_storage;`,
+                ...copyParameters, ...lines
+            ];
         } finally {
+            intervalActivation = callerActivation;
             procedureReturn = previous;
             contact = callerContact;
             statusCallbackNames = callerStatus;
@@ -3235,7 +3311,9 @@ if (game_has_ended()) goto arcade_script_end;`;
                         bar.type && !['Sprite', status ? 'StatusBarSprite' : 'TextSprite'].includes(name(bar.type))) {
                         refuse(statement, 'Declare one local Arcade sprite or status bar with a unique name.');
                     }
-                    const storage = {symbol: (status ? 'arcade_local_status_' : 'arcade_local_sprite_') + spriteLocalCount++};
+                    const storage = {name: bar.name.text, type: SPRITE_REFERENCE, mutable: false,
+                        symbol: (status ? 'arcade_local_status_' : 'arcade_local_sprite_') + spriteLocalCount++};
+                    const captured = !status && intervalBinding(storage, statement);
                     if (fiber) persistFiberValue(fiber, storage, 'struct arcade_sprite_ref');
                     const id = storage.symbol;
                     const lookup = playerLookup || isStatusLookup(bar.initializer);
@@ -3245,14 +3323,16 @@ if (game_has_ended()) goto arcade_script_end;`;
                     const symbol = `game_resolve_sprite(${id}, __FILE__, __LINE__)`;
                     const init = lookup ? `${id} = ${playerLookup ? playerSprite(bar.initializer, scope) : statusLookup(bar.initializer, scope)};` :
                         createSprite(bar.initializer, {managed: true, slot: id}, scope);
-                    scope.set(bar.name.text, {name: bar.name.text, symbol, ref: id, type: status ? 'status' : 'sprite', mutable: false});
-                    const declaration = fiber ? '' : lookup ? 'struct arcade_sprite_ref ' : `struct arcade_sprite_ref ${id}; `;
+                    scope.set(bar.name.text, captured ? storage :
+                        {name: bar.name.text, symbol, ref: id, type: status ? 'status' : 'sprite', mutable: false});
+                    const declaration = fiber || captured ? '' : lookup ? 'struct arcade_sprite_ref ' : `struct arcade_sprite_ref ${id}; `;
                     return located(statement, declaration + init + ` (void)${id};`);
                 }
                 const value = values.declaration(statement, scope);
                 const type = values.cType(value.type);
+                const captured = intervalBinding(value, statement);
                 if (fiber) persistFiberValue(fiber, value);
-                return located(statement, `${fiber ? '' : type + ' '}${value.symbol} = ${value.initializer}; (void)${value.symbol};`);
+                return located(statement, `${fiber || captured ? '' : type + ' '}${value.symbol} = ${value.initializer}; (void)${value.symbol};`);
             }
             if (isLoop(statement)) return loopStatement(statement, scope, callback, fiber);
             if (ts.isReturnStatement(statement)) {
@@ -3456,10 +3536,28 @@ arcade_resume_${step}:;`);
         const cursor = {symbol: 'interval_cursor'};
         if (frameFiber) persistFiberValue(frameFiber, cursor, 'unsigned');
         ticks.push(`${frameFiber ? '' : 'unsigned '}${cursor.symbol} = 0;`);
-        const branches = [...intervals.values()].map(({site, block, procedure}) => {
-            const lines = procedure ?
-                [inlineProcedure(procedure, [], [], frameFiber)] : frameEffects(block);
-            return `case ${site}: ${body([...lines, 'break;'])}`;
+        const branches = [...intervals.values()].map(({site, block, procedure, capture}) => {
+            if (procedure) return `case ${site}: ${body([inlineProcedure(procedure, [], [], frameFiber), 'break;'])}`;
+            const scope = new Map(globals), setup = [];
+            if (capture) {
+                const context = {symbol: `interval_context_${site}`};
+                const type = `struct ${capture.type} *`;
+                if (frameFiber) persistFiberValue(frameFiber, context, type);
+                setup.push(`${frameFiber ? '' : type}${context.symbol} = game_interval_locals(${cursor.symbol});`);
+                for (const [name, value] of capture.bindings) {
+                    scope.set(name, {...value, symbol: `${context.symbol}->${value.intervalMember}`});
+                }
+            }
+            const previous = procedureReturn, end = `arcade_interval_return_${site}`;
+            if (capture) procedureReturn = {type: null, exit: `goto ${end};`};
+            let lines;
+            try {
+                lines = statements(block, scope, true, false, false, frameFiber);
+            } finally {
+                procedureReturn = previous;
+            }
+            if (lines.some(line => line.includes(`goto ${end};`))) lines.push(`${end}:;`);
+            return `case ${site}: ${body([...setup, ...lines, 'break;'])}`;
         });
         ticks.push(`for (;;) ${body([`switch (game_next_interval(&${cursor.symbol}, millis)) ${body([
             ...branches, 'default: goto arcade_intervals_done;'
@@ -3826,7 +3924,7 @@ arcade_resume_${step}:;`);
     ];
     const code = ['#include "host.h"\n#include "values.h"', `const char arcade_score_id[65] = "${scoreId}";`, ...(glyphs ? [glyphs] : []), ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
         ...[...worldmapLists.values()].map(({symbol}) => `static struct arcade_worldmap_list ${symbol};`), ...worldmapInitializers,
-        ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames, ...movementPaths, ...music.declarations, ...registrationFlags,
+        ...[...emittedImages.values()].flatMap(image => image.declarations), ...animationFrames, ...movementPaths, ...music.declarations, ...registrationFlags, ...intervalDeclarations,
         'static unsigned arcade_loop_budget, arcade_script_depth;', ...sequenceSlots, ...spriteBindings, ...declared, ...namespaceStates, ...handlerDeclarations, ...lifecycleDeclarations, ...timerKeys, ...timerDeclarations, ...procedures, ...compiledHandlers.values(), ...hudHandlers, ...lifecycleHandlers, ...statusHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, ...generatedBackground, ...startupPredicates, ...startup,
         ...frameCode, ...timerCode,
         ...controllerHandlers,

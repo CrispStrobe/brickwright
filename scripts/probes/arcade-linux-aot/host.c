@@ -137,6 +137,7 @@ static uint64_t sprite_generation;
 static const struct arcade_sprite_ref *const *global_sprite_bindings;
 static size_t global_sprite_binding_count;
 static bool sprite_is_retained(unsigned slot, bool closing_dialog);
+static bool interval_keeps_sprite(struct arcade_sprite_ref ref);
 enum { MAX_OVERLAP_HANDLERS = 16, MAX_PHYSICS_STEPS = MAX_TIME_STEP * MAX_SPEED / 2000 };
 enum { MAX_OVERLAP_EVENTS = MAX_OVERLAP_HANDLERS * MAX_SPRITES * (MAX_SPRITES - 1) / 2 };
 static struct overlap_handler {
@@ -855,16 +856,20 @@ static void unlink_sprite(unsigned slot) {
     memmove(&creation_order[index], &creation_order[index + 1], (draw_count - index) * sizeof(*creation_order));
 }
 
-static void retire_sprite(unsigned slot, bool notify) {
-    struct arcade_sprite *sprite = &sprites[slot];
-    if (!sprite->alive || sprite->destroying) return;
-    const unsigned depth = sprite->detached ? current_dialog_depth() : sprite->dialog_depth;
+static void unlink_sprite_memberships(unsigned slot) {
     for (unsigned index = 0; index <= MAX_DIALOG_DEPTH; index++) {
         struct scene_kinds *scene = &sprite_kinds[index];
         for (unsigned member = scene->count; member > 0; member--) {
             if (scene->entries[member - 1].slot == slot) remove_kind_membership(scene, member - 1);
         }
     }
+}
+
+static void retire_sprite(unsigned slot, bool notify) {
+    struct arcade_sprite *sprite = &sprites[slot];
+    if (!sprite->alive || sprite->destroying) return;
+    const unsigned depth = sprite->detached ? current_dialog_depth() : sprite->dialog_depth;
+    unlink_sprite_memberships(slot);
     if (!sprite->detached) unlink_sprite(slot);
     sprite->alive = sprite->detached = false;
     unsigned char *status_pixels = retire_status(slot);
@@ -890,7 +895,16 @@ static void destroy_sprite_in_scene(unsigned slot) {
     struct arcade_sprite *sprite = &sprites[slot];
     const unsigned depth = current_dialog_depth();
     if (sprite->detached || sprite->dialog_depth == depth) {
-        retire_sprite(slot, true);
+        if (interval_keeps_sprite(game_capture_sprite(slot))) {
+            // Keep the object readable by closures after removing it from the scene.
+            unlink_sprite_memberships(slot);
+            if (!sprite->detached) unlink_sprite(slot);
+            sprite->detached = sprite->destroyed = true;
+            const struct lifecycle_handlers *events = &sprite_events[depth];
+            dispatch_sprite_event(slot, events->destroyed, events->destroyed_count);
+        } else {
+            retire_sprite(slot, true);
+        }
         return;
     }
     // Destroying a covered sprite calls the active scene's handlers.
@@ -4833,6 +4847,7 @@ static bool sprite_is_retained(unsigned slot, bool closing_dialog) {
     for (size_t index = 0; index < global_sprite_binding_count; index++) {
         if (same_sprite(*global_sprite_bindings[index], ref)) return true;
     }
+    if (interval_keeps_sprite(ref)) return true;
     if (fiber_keeps_sprite(&frame_script, ref) || fiber_keeps_sprite(&startup_script, ref)) return true;
     for (unsigned index = 0; index < MAX_FIBERS; index++) {
         if (fiber_keeps_sprite(&fibers[index], ref)) return true;
@@ -4960,18 +4975,51 @@ enum { MAX_INTERVAL_REGISTRATIONS = 64 };
 struct arcade_interval {
     double due, period;
     unsigned site;
+    void *locals;
+    const size_t *sprite_offsets;
+    size_t sprite_count;
+    bool owns_locals;
 };
 static struct arcade_interval intervals[MAX_INTERVAL_REGISTRATIONS];
 static unsigned interval_count;
 
-void game_register_interval(double period, unsigned site, const char *source, int line) {
-    if (period < 0) return;
+static bool interval_keeps_sprite(struct arcade_sprite_ref ref) {
+    for (unsigned index = 0; index < interval_count; index++) {
+        const struct arcade_interval *interval = &intervals[index];
+        const unsigned char *locals = interval->locals;
+        for (size_t field = 0; field < interval->sprite_count; field++) {
+            const struct arcade_sprite_ref *binding = (const void *)(locals + interval->sprite_offsets[field]);
+            if (same_sprite(*binding, ref)) return true;
+        }
+    }
+    return false;
+}
+
+void *game_register_interval_context(double period, unsigned site, void *locals, bool promote, size_t size,
+        const size_t *sprite_offsets, size_t sprite_count, const char *source, int line) {
+    if (period < 0) return locals;
     if (current_dialog_depth() || interval_count == MAX_INTERVAL_REGISTRATIONS) {
         fprintf(stderr, "%s:%d: Use up to %u periodic registrations in the root Arcade scene.\n",
             source, line, MAX_INTERVAL_REGISTRATIONS);
         exit(EXIT_FAILURE);
     }
-    intervals[interval_count++] = (struct arcade_interval){.period = period, .site = site};
+    if (promote) {
+        void *copy = malloc(size);
+        if (!copy) fail("Retain Arcade interval locals");
+        memcpy(copy, locals, size);
+        locals = copy;
+    }
+    intervals[interval_count++] = (struct arcade_interval){.period = period, .site = site, .locals = locals,
+        .sprite_offsets = sprite_offsets, .sprite_count = sprite_count, .owns_locals = promote};
+    return locals;
+}
+
+void game_register_interval(double period, unsigned site, const char *source, int line) {
+    game_register_interval_context(period, site, NULL, false, 0, NULL, 0, source, line);
+}
+
+void *game_interval_locals(unsigned cursor) {
+    return intervals[cursor - 1].locals;
 }
 
 unsigned game_next_interval(unsigned *cursor, uint64_t millis) {
@@ -6008,6 +6056,9 @@ int main(int argc, char **argv) {
     }
 
     for (unsigned index = 0; index < MAX_FIBERS; index++) release_fiber(&fibers[index]);
+    for (unsigned index = 0; index < interval_count; index++) {
+        if (intervals[index].owns_locals) free(intervals[index].locals);
+    }
     while (owned_images) {
         struct owned_image *image = owned_images;
         owned_images = image->next;

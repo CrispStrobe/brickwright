@@ -353,6 +353,9 @@ void game_start_startup_script(void (*run)(struct arcade_fiber *), void *locals,
     bool continue_under_dialog);
 void game_start_frame_script(void (*run)(struct arcade_fiber *), void *locals);
 void game_register_interval(double period, unsigned site, const char *source, int line);
+void *game_register_interval_context(double period, unsigned site, void *locals, bool promote, size_t size,
+    const size_t *sprite_offsets, size_t sprite_count, const char *source, int line);
+void *game_interval_locals(unsigned cursor);
 unsigned game_next_interval(unsigned *cursor, uint64_t millis);
 void game_start_overlap_script(void (*run)(struct arcade_fiber *), size_t local_size, unsigned first, unsigned second);
 unsigned game_overlap_actor(const struct arcade_fiber *fiber, unsigned index);

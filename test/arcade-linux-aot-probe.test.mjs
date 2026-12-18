@@ -2645,9 +2645,10 @@ test('named intervals register where a procedure runs, with separate runtime ent
     assert.match(c, /void arcade_a\(void\) \{[\s\S]+arcade_procedure_1\(\);[\s\S]+arcade_procedure_1\(\);/);
     assert.throws(() => lowerArcadeProbe(source.replace('function raise()', 'function raise(x: number)'), 'interval.ts'),
         /interval\.ts:3:\d+ Expected a synchronous, parameterless periodic callback/);
-    assert.throws(() => lowerArcadeProbe(source.replace('180, raise', '180, () => { count += color }')
-        .replace('function install()', 'function install(color: number)'), 'interval.ts'),
-    /interval\.ts:3:\d+ An Arcade periodic callback can retain globals and namespace state only/);
+    const captured = lowerArcadeProbe(source.replace('180, raise', '180, () => { count += color }')
+        .replace('function install()', 'function install(color: number)').replaceAll('install()', 'install(2)'), 'interval.ts');
+    assert.match(captured, /interval_context = game_register_interval_context\(180, 1,/);
+    assert.match(captured, /game_interval_locals\(interval_cursor\)/);
 });
 
 test('named periodic scripts preserve the registry cursor across frame suspension', () => {
