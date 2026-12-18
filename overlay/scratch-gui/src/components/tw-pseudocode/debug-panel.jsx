@@ -783,7 +783,38 @@ class DebugPanel extends React.Component {
         if (typeof runner.audio === 'function' &&
             typeof window !== 'undefined' &&
             typeof window.bwPlayMachineAudio === 'function') {
-            window.bwPlayMachineAudio({audioFn: () => runner.audio()});
+            const audioPeripheral = kind => (typeof runner.peripheralState === 'function'
+                ? runner.peripheralState(kind) : null);
+            window.bwPlayMachineAudio({audioFn: () => runner.audio(), peripheralFn: audioPeripheral});
+        }
+        if (typeof runner.peripheralState === 'function' &&
+            typeof window !== 'undefined' &&
+            typeof window.bwMirrorMachineStatus === 'function') {
+            const statusState = () => {
+                const lines = [];
+                const hex = (v) => '$' + (Number(v) & 0xff).toString(16).toUpperCase().padStart(2, '0');
+                const via = runner.peripheralState('via');
+                if (via) {
+                    lines.push(`VIA A keys = ${hex(via.portA)} · DDR A = ${hex(via.ddrA)}`);
+                    lines.push(`VIA B = ${hex(via.portB)} · DDR B = ${hex(via.ddrB)}`);
+                }
+                const crtc = runner.peripheralState('crtc');
+                if (crtc) {
+                    lines.push(`CRTC ${crtc.cols}×${crtc.rows} · ${crtc.charH}px`
+                        + (crtc.fontMissing ? ' · FONT MISSING' : ''));
+                    lines.push(`frame ${crtc.frame} · cursor ${crtc.cursorAddr} · start ${crtc.startAddr}`);
+                    const cells = (crtc.cells || []).slice(0, 4).map(v => v >= 32 && v < 127
+                        ? String.fromCharCode(v) : `$${(Number(v) & 0xff).toString(16).toUpperCase().padStart(2, '0')}`).join(' ');
+                    lines.push(`cells: ${cells}`);
+                }
+                const ps2 = runner.peripheralState('ps2');
+                if (ps2) {
+                    lines.push(`PS/2 byte: $${(Number(ps2.byte) & 0xff).toString(16).toUpperCase().padStart(2, '0')}`
+                        + (ps2.parityOk ? '' : ' · parity error'));
+                }
+                return {title: 'Machine status', lines};
+            };
+            window.bwMirrorMachineStatus({linesFn: statusState});
         }
         if (e.detail?.onGPascalReady && profile === 'gpascal') {
             if (!runner.gPascalSerial) throw new Error('The G-Pascal serial port is unavailable.');

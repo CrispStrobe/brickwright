@@ -19,7 +19,10 @@ export const useProduction = (first, last, bindings, result = '') => {
 export function controllerFixture (context, {
     createMachineVideoMirror: makeVideoMirror,
     placeMachineScreen = () => {},
-    activateCodeTab = () => {}
+    activateCodeTab = () => {},
+    panel: providedPanel,
+    setInterval: fakeSetInterval,
+    clearInterval: fakeClearInterval
 } = {}) {
     const vm = Object.assign(new EventEmitter(), {runtime: {bwCodeDebuggerTarget: {device: 'z80'}}});
     const props = {vm};
@@ -29,10 +32,11 @@ export function controllerFixture (context, {
     const state = {};
     const update = key => value => { state[key] = typeof value === 'function' ? value(state[key]) : value; };
     const stops = [];
-    const panel = {setMode () {}, getWidget () {}};
+    const panel = providedPanel || {setMode () {}, getWidget () {}};
     const stop = tag => () => { stops.push(tag); };
     const unbind = useProduction('        let mirror = null;', '    }, [controllerPanel, props.vm, controllerRuntime]);', {
         props, window, controllerRuntime: vm.runtime, controllerPanel: panel, MACHINE_CHANGE_EVENT, controllerRouteRetiresSession,
+        setInterval: fakeSetInterval, clearInterval: fakeClearInterval,
         createDisplayStore, CODE_SCREEN_FACE: 'code-screen',
         setCodeDisplay: update('display'), setScreenSession: update('screen'),
         setMachineConsole: update('video'), setMachineTerminal: update('terminal'),
@@ -48,6 +52,7 @@ export function controllerFixture (context, {
     context.after(unmount);
     const startVideo = () => window.bwMirrorMachineVideo({name: 'CRT', videoFn: () => null, focusController: false});
     const startKeyboard = () => window.bwSteerMachineKeyboard({name: 'Keys', keyInFn () {}});
-    const startAudio = () => window.bwPlayMachineAudio({audioFn: () => []});
-    return {vm, props, window, state, settings, panel, stops, update, unmount, startVideo, startKeyboard, startAudio};
+    const startAudio = payload => window.bwPlayMachineAudio({audioFn: () => [], ...payload});
+    const startStatus = payload => window.bwMirrorMachineStatus({linesFn: () => ({lines: []}), ...payload});
+    return {vm, props, window, state, settings, panel, stops, update, unmount, startVideo, startKeyboard, startAudio, startStatus};
 }

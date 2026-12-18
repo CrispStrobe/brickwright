@@ -194,3 +194,54 @@ highlights the part/select pin/wire net, clicking a conflict reveals its
 address/active parts/select nets, editing invalidates the old map and tears
 down the wired runner, and shared read/write port 0 maps both devices without
 a false conflict. Covered by `bw-circuit-ui/test/decoded-map.test.js`.
+
+
+EX-03 partial: `bw-board` adds a read-only `audio` controller widget
+(`setAudioState` with deduplicated `{voices, viaB}` state, render descriptor,
+display-only binding), the Brickwright Controller view renders it as a live
+AY-3-8912 voice table and VIA port-B readout, and `debug-panel` feeds it
+through `bwPlayMachineAudio` with `readViaFn` reading the VIA ORB from
+`machineConfig6502`/`machineConfig`. The generated
+`w65c02-music-workstation/controller.json` now declares the `AY Audio`
+widget, which also shows the 16 AY registers. The 6502 debug target gained a
+passive `peripheralState(kind)` snapshot (VIA ORB/DDR plus AY registers) so
+the host never performs destructive bus reads; `test/controller-audio-widget.test.mjs`
+checks the example, renderer, GUI polling/teardown and debug boot path.
+`bw-board` moved to `3deda5ae`, `bw-circuit-ui` to `f6f0704` (including the
+AY face, decoded map and VDP missing-font reporting), and the
+census/provenance/notices/source profiles were refreshed with the
+sb3-creator sync at `f1b72544`; sb3-creator also now parses `CHIP <name> = AY38912 AT $xxxx` for EATER6502, emits `BW_AY_SELECT`/`BW_AY_DATA` defines and round-trips the declaration through C and pseudocode.
+
+
+EX-03 Z80 status face: `bw-board` adds a read-only `status` widget
+(`setStatusState` lines/title, deduplicated, display-only) and
+`peripheralState` snapshots on the Z80 debug target for CRTC geometry,
+registers, frame/cursor, active cells and the last PS/2 capture byte
+(`734108e8`). Brickwright's Controller renders the status lines, the GUI polls
+them through `bwMirrorMachineStatus`, and the debug boot path formats CRTC and
+PS/2 state from the passive snapshot. The `z80-text-terminal` faceplate now
+declares `Machine Status` (`sb3-creator` `69c53b15`), with EN/DE lessons and
+tests updated.
+
+
+EX-03 VIA key status: the status feed now also formats the passive VIA
+snapshot (port A key lines and DDR, port B marker and DDR), and the
+`w65c02-music-workstation` faceplate declares a `VIA Status` widget beside
+the AY Audio widget (`sb3-creator` `924fa9c2`). Lessons and EXPECTED describe
+the live key/port readout. The remaining EX-03 item is browser-level
+coverage of the live faces (local Playwright Chromium is still unavailable).
+
+
+EX-02 executable blocks progress: `sb3-creator` gained `write ay register <r>
+value <v>`, `write vdp register <r> value <v>`, `write vdp vram <addr>
+value <v>`, `write via port|ddr a|b value <v>` and the `read via port a`
+reporter. The C emitter writes bounded helper calls (`bw_ay_write`,
+`bw_vdp_reg`, `bw_vdp_vram`, `bw_via_*`, `bw_via_read_ira`) and
+`cToPseudocode` reads them back; `ctarget` tests the declarations, C shapes
+and the blocks↔C fixed point. `w65c02-music-workstation/program.bw` is now an
+executable EATER6502 blocks program (VIA $FF ddra / $55 marker, AY register
+setup, 13-pixel glyph writes, PA key scan and retune loop), its index entry
+is `kind: full`, and `machine-roms-boot` tests its parse, C emission and
+round-trip. The shipped ROM is still produced by the hand-assembled generator
+in `scripts/build-machine-roms.mjs`; rebuilding it from the block/C path
+remains open.
