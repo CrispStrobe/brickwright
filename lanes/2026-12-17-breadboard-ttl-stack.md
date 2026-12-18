@@ -152,3 +152,11 @@ wiring changes. CircuitDesigner dispatches `bw-machine-invalidated` on edits,
 and Brickwright's debug panel tears down the runner/extracted config in
 response. Row selection currently highlights the part; pin/net selection and
 generic decoder metadata remain for UI-02 completion.
+
+
+UI-02 is complete in `bw-circuit-ui`: selecting a decoded-map row now
+resolves to the part, a preferred select/register pin and its wire/net
+through `selectionForDecodedRow`, highlighting the part and wire in the
+canvas; memory/I/O maps, aliases, unmapped ranges, conflicts/refusals,
+reload equivalence, stale-map invalidation and debug-panel teardown are all
+covered by `test/decoded-map.test.js`.
