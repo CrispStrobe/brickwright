@@ -14,16 +14,10 @@ Rules for this file (read before editing):
 
 ## Code example matrix and wiring gate — [notes](notes/code-matrix-wiring-gate.md), [route plan](docs/CODE-ROUTE-REGRESSION-PLAN.md)
 
-- Repair the 25 byte-checked workflow tests broken by 6b54697e45 (#2806, `fix/workflow-byte-tests-6b54697`), keeping the draft guards and never editing sealed files.
-  *Done when:* those 25 tests pass on main.
-- Adopt sb3-creator main with #308: sync script, pins, `LIVE_X86_SB3` in two tests, delete all speaker entries in `test/seated-part-matches-declared-name.test.mjs`, bw-circuit-ui pin at `fa996cfb` or later.
-  *Done when:* the counts are 0 and the entries are gone.
 - Work the 27 failing full-matrix rows (337 cases; largest: 153 SPIKE `.ldr` models, Electron gallery on other profiles). Heavy runs on Colab CPU, stopped afterwards.
   *Done when:* each row is fixed or carries a written decision.
 - Get main's Build (permissive base) to a completed green run (none since 77d78cfc5; two flaky waits in `scripts/lib/sim-lab-measurement-experiments-gate.mjs`).
   *Done when:* one push run on main completes green.
-- Fix the ESP8266 seat mismatch upstream: the bw-circuit-ui seat generator must use `breadboardFootprintForPart`, not `FOOTPRINTS[part.kind]`.
-  *Done when:* a bw-circuit-ui test covers it per device and sb3-creator `unseat-unhonoured` is a no-op on regeneration (verify whether done by #241).
 - Owner decides: `i80386-hdd-gui-actual` and `i80386-freedos-interaction-fixture` Linux-only; Tauri audit vs cargo lock; media for PDP-11 V7, G-Pascal, CPC 6128, pico-usb; steam-train hiss flicker.
   *Done when:* the owner has decided each, recorded in the notes.
 
@@ -63,8 +57,6 @@ Rules for this file (read before editing):
 
 ## Native graphical applications, NES/Amiga, LLVM/WASM — [notes](notes/native-apps.md)
 
-- Land integration PR #2759 (CrispLib breadboard fixtures, external-ROM and matrix references, Electron CPC census).
-  *Done when:* #2759 is merged with green CI on its final head (verify whether done).
 - NES/Amiga P0 per docs/NES-AMIGA-ROADMAP.md (RETRO-00–04: contracts, core audits, 68000 bare image, MOS pack, Arcade runtime split, debugger adapters), no proprietary ROMs.
   *Done when:* each P0 item meets its gate in that roadmap.
 - NA-02: pick the lowering (PXT typed IR vs project model) and prove one graphical AOT app beyond the Arcade TypeScript subset.
@@ -93,8 +85,8 @@ Rules for this file (read before editing):
 
 - Work docs/ROADMAP-2026-12-12-TESTING-FEEDBACK.md (A1–A4, B1–B8, C1–C3, D1–D3, E, F).
   *Done when:* every task there meets its definition of done.
-- Land the Python/Skulpt provider #2636, then IDE-04 to IDE-08 per docs/CODE-IDE-ROADMAP.md.
-  *Done when:* #2636 is merged (verify whether done) and each stage meets its gate.
+- IDE-04 to IDE-08 per docs/CODE-IDE-ROADMAP.md (the Python/Skulpt provider from #2636 is on main via #2687).
+  *Done when:* each stage meets its gate.
 - Close the source-debug gaps in lanes/2026-12-06-source-debug-gaps.md (hosted compile endpoints, Cowgol line info, KIM-1 BASIC, Xtensa line tables), and add line debugging for JavaScript, Logo, CrispBASIC WASM and Pascal-P5.
   *Done when:* each route steps through source in the hosted app with a passing check.
 - Qualify every advertised Code profile route (Run, green flag, Stop, output, second run, switch) per docs/LANGUAGE-DEVICE-MATRIX-PLAN.md.
@@ -119,8 +111,8 @@ Rules for this file (read before editing):
 
 ## Retro machines: CPC, C64, Spectrum, Bill Shen — [notes](notes/retro-machines.md)
 
-- Land #2647 with #2641 and #2638; rebase or close #2639.
-  *Done when:* the first three are merged and #2639 is merged or closed with a reason (verify whether done).
+- Re-land or drop the retro follow-ups closed unmerged: #2647 (re-vendored CPC/C64 ROMs by script and more; closed 12-12) and #2639 (Electron starter BASIC programs; closed 12-11). Neither head is on main.
+  *Done when:* each change is on main through a new PR, or recorded in notes/retro-machines.md as dropped with a reason.
 - Finish CPC 6128/C64 tasks T-B3 to T-H2 in docs/RETRO-MACHINES.md, and Spectrum TZX/snapshot intake.
   *Done when:* each meets its definition of done there and in lanes/2026-12-06-spectrum-picker-tape-snapshot.md.
 - SHEN-0/1: Z80ALL provenance contract, then a bw-board engine (banking, video RAM, PS/2, VBlank IRQ).
