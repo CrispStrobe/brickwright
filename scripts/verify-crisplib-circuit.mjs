@@ -249,7 +249,12 @@ for (const language of languages) {
                 assert.ok(result.repeatedStarts >= 5);
                 break;
             case 'ssd1306':
-                assert.deepEqual(result.device, {on: true, mode: 2, pump: true, bytes: [24, 36, 66, 129], final: 165});
+                // The classic fixture writes the pattern and the last byte.
+                // The other sampled pixels are only drawn by the gallery programs.
+                assert.deepEqual(result.device, {
+                    on: true, mode: 2, pump: true, bytes: [24, 36, 66, 129], final: 165,
+                    corner: 0, title: [0, 0, 0, 0, 0, 0, 0, 0]
+                });
                 break;
             case 'bmp280':
                 assert.deepEqual(result.device, {mode: 39, temperature: -12.5, pressure: 98760});
