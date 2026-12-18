@@ -89,7 +89,7 @@ export async function verifyOwnedConsoleBundleSource({root, executable, qualific
     assert(mode, 'a known local owned-console bundle schema is required');
     assert.equal(qualification.classification, mode[1].classification);
     assert.equal(qualification.shippingEvidence, false, 'a local bundle is not hosted shipping evidence');
-    assert.equal(qualification.consumer.repository, 'CrispStrobe/brickwright');
+    assert.ok(['CrispStrobe/crispwright', 'CrispStrobe/brickwright'].includes(qualification.consumer.repository));
     assert.equal(qualification.supplier.repository, 'CrispStrobe/sb3-creator');
     assert.equal(qualification.sync.force, false);
     assert.equal(qualification.sync.allowStale, false);

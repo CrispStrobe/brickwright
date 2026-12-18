@@ -59,6 +59,8 @@ export function refreshForwardPackages (run, {root, clones, verifyGuiMetadata = 
     run('node scripts/gen-language-device-matrix.mjs');
 }
 
+const REPO_FOR = Object.freeze({'bw-board': 'cw-board', 'bw-circuit-ui': 'cw-circuit-ui'});
+
 export function verifyGuiPackageMetadata (root) {
     const read = file => JSON.parse(readFileSync(path.join(root, file), 'utf8'));
     const pins = read('vendor-pins.json');
@@ -66,11 +68,12 @@ export function verifyGuiPackageMetadata (root) {
     const lock = read('packages/scratch-gui/package-lock.json');
     for (const name of ['bw-board', 'bw-circuit-ui']) {
         const sha = pins[name];
+        const repo = REPO_FOR[name] || name;
         if (!/^[0-9a-f]{40}$/.test(sha || '')) throw new Error(`invalid package pin ${name}`);
-        const spec = `github:CrispStrobe/${name}#${sha}`;
+        const spec = `github:CrispStrobe/${repo}#${sha}`;
         const entry = lock.packages?.[`node_modules/${name}`];
-        const exact = [spec, `git+ssh://git@github.com/CrispStrobe/${name}.git#${sha}`,
-            `git+https://github.com/CrispStrobe/${name}.git#${sha}`, `https://github.com/CrispStrobe/${name}.git#${sha}`];
+        const exact = [spec, `git+ssh://git@github.com/CrispStrobe/${repo}.git#${sha}`,
+            `git+https://github.com/CrispStrobe/${repo}.git#${sha}`, `https://github.com/CrispStrobe/${repo}.git#${sha}`];
         if (manifest.dependencies?.[name] !== spec || lock.packages?.['']?.dependencies?.[name] !== spec ||
             entry?.link || !exact.includes(entry?.resolved)) {
             throw new Error(`GUI package manifest/lock disagrees with pinned ${name}@${sha}`);

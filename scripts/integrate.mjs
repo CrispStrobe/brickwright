@@ -121,11 +121,12 @@ pkg.dependencies['jolt-physics'] = JOLT_PHYSICS_URL;
 // Preserve each package's actual LICENSE/notices (bw-circuit-ui's LICENSE is
 // MPL-2.0 despite its current package.json MIT label). bw-circuit-ui declares
 // bw-board as a peer, so one engine copy serves both.
+const REPO_FOR = {'bw-board': 'cw-board', 'bw-circuit-ui': 'cw-circuit-ui'};
 const pins = JSON.parse(readFileSync(path.join(ROOT, 'vendor-pins.json'), 'utf8'));
 for (const name of ['bw-board', 'bw-circuit-ui']) {
     const sha = pins[name];
     if (!/^[0-9a-f]{40}$/.test(sha || '')) throw new Error(`vendor-pins.json: ${name} must be a 40-hex sha, got ${JSON.stringify(sha)}`);
-    pkg.dependencies[name] = `github:CrispStrobe/${name}#${sha}`;
+    pkg.dependencies[name] = `github:CrispStrobe/${REPO_FOR[name] || name}#${sha}`;
 }
 // The gate-level FPGA tier, behind BW_ENABLE_FPGA and absent from a flag-off build.
 // PINNED EXACTLY, and not as a range, because BOTH the licence position and the

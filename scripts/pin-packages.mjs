@@ -28,6 +28,8 @@ import { recordPin } from './lib-pin.mjs';
 import {githubIdentityMatches, verifyInstalledPackage, verifySingleEngineResolution} from './package-provenance.mjs';
 
 export const PACKAGES = Object.freeze(['bw-board', 'bw-circuit-ui']);
+export const REPO_FOR = Object.freeze({'bw-board': 'cw-board', 'bw-circuit-ui': 'cw-circuit-ui'});
+export const repoFor = name => REPO_FOR[name] || name;
 export const OWNER = 'CrispStrobe';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PINS = path.join(ROOT, 'vendor-pins.json');
@@ -35,7 +37,7 @@ const PKG = path.join(ROOT, 'package.json');
 const LOCK = path.join(ROOT, 'package-lock.json');
 const SHA = /^[0-9a-f]{40}$/;
 
-export const specFor = (name, sha) => `github:${OWNER}/${name}#${sha}`;
+export const specFor = (name, sha) => `github:${OWNER}/${repoFor(name)}#${sha}`;
 
 /** What vendor-pins.json says each package should be, validated. */
 export function pinnedSpecs (pinsFile = PINS) {
@@ -69,7 +71,7 @@ export function findings ({pinsFile = PINS, pkgFile = PKG, lockFile = LOCK} = {}
             const resolved = entry?.resolved || '';
             const sha = want[name].slice(-40);
             if (lock.packages?.['']?.devDependencies?.[name] !== want[name]) out.push(`package-lock.json root devDependencies.${name} does not match ${want[name]}`);
-            if (!githubIdentityMatches(resolved, OWNER, name, sha) || entry?.link) out.push(`package-lock.json node_modules/${name} resolved ${JSON.stringify(resolved)} is not exactly ${OWNER}/${name}@${sha}`);
+            if (!githubIdentityMatches(resolved, OWNER, repoFor(name), sha) || entry?.link) out.push(`package-lock.json node_modules/${name} resolved ${JSON.stringify(resolved)} is not exactly ${OWNER}/${repoFor(name)}@${sha}`);
         }
     } else {
         out.push('package-lock.json is missing');
@@ -119,7 +121,7 @@ async function main () {
                 const sources = args.flatMap((arg, i) => arg === '--source' && args[i + 1]?.startsWith(prefix) ? [args[i + 1].slice(prefix.length)] : []);
                 if (sources.length !== 1 || !sources[0]) throw new Error(`verification requires exactly one --source ${name}=/trusted/local/git/repo`);
                 for (const installedRoot of installedRoots) {
-                    const result = verifyInstalledPackage({repoDir: path.resolve(sources[0]), installedDir: path.join(installedRoot, name), owner: OWNER, name, sha: pinnedSpecs()[name].slice(-40)});
+                    const result = verifyInstalledPackage({repoDir: path.resolve(sources[0]), installedDir: path.join(installedRoot, name), owner: OWNER, name, repo: repoFor(name), sha: pinnedSpecs()[name].slice(-40)});
                     console.log(JSON.stringify({installedRoot, ...result}));
                 }
             }

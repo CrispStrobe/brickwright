@@ -49,6 +49,7 @@ const sh = (cmd, opts = {}) => execSync(cmd, { stdio: 'inherit', cwd: ROOT, ...o
 const out = (cmd, opts = {}) => execSync(cmd, { cwd: ROOT, ...opts }).toString().trim();
 
 const UPSTREAMS = ['bw-circuit-ui', 'bw-board', 'sb3-creator'];
+const REPO_FOR = {'bw-board': 'cw-board', 'bw-circuit-ui': 'cw-circuit-ui'};
 const FULL_SHA = /^[0-9a-f]{40}$/;
 
 // --at <repo>=<sha>, repeatable.
@@ -71,7 +72,7 @@ try {
     const oldPins = JSON.parse(readFileSync(path.join(ROOT, 'vendor-pins.json'), 'utf8'));
     for (const repo of UPSTREAMS) {
         const dir = path.join(tmp, repo);
-        const url = `https://github.com/CrispStrobe/${repo}.git`;
+        const url = `https://github.com/CrispStrobe/${REPO_FOR[repo] || repo}.git`;
         // Resolve the NAME to a sha before fetching content. `ls-remote HEAD`
         // reads the default branch's tip from the repository itself, which
         // also removes the master-vs-main guessing these repos disagree about.

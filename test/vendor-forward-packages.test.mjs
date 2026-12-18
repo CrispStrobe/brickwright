@@ -116,7 +116,8 @@ test('GUI metadata proof refuses wrong pin, origin and nested manifest state', t
     t.after(() => rmSync(root, {recursive: true, force: true}));
     mkdirSync(path.join(root, 'packages/scratch-gui'), {recursive: true});
     const pins = {'bw-board': 'a'.repeat(40), 'bw-circuit-ui': 'b'.repeat(40)};
-    const dependencies = Object.fromEntries(Object.entries(pins).map(([name, sha]) => [name, `github:CrispStrobe/${name}#${sha}`]));
+    const repoFor = {'bw-board': 'cw-board', 'bw-circuit-ui': 'cw-circuit-ui'};
+    const dependencies = Object.fromEntries(Object.entries(pins).map(([name, sha]) => [name, `github:CrispStrobe/${repoFor[name]}#${sha}`]));
     const lock = {packages: {'': {dependencies}, ...Object.fromEntries(Object.entries(dependencies)
         .map(([name, spec]) => [`node_modules/${name}`, {resolved: spec}]))}};
     const write = (file, data) => writeFileSync(path.join(root, file), JSON.stringify(data));
@@ -126,7 +127,7 @@ test('GUI metadata proof refuses wrong pin, origin and nested manifest state', t
     write(lockPath, lock);
     assert.doesNotThrow(() => verifyGuiPackageMetadata(root));
     for (const entry of [{resolved: `https://evil.example/${pins['bw-board']}`},
-        {resolved: dependencies['bw-board'], link: true}, {resolved: `github:CrispStrobe/bw-board#${pins['bw-circuit-ui']}`}]) {
+        {resolved: dependencies['bw-board'], link: true}, {resolved: `github:CrispStrobe/cw-board#${pins['bw-circuit-ui']}`}]) {
         write(lockPath, {packages: {...lock.packages, 'node_modules/bw-board': entry}});
         assert.throws(() => verifyGuiPackageMetadata(root), /GUI package manifest\/lock/);
     }

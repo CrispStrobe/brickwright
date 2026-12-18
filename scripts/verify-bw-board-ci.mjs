@@ -11,7 +11,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const REPO = 'CrispStrobe/bw-board';
+const REPO = 'CrispStrobe/cw-board';
 const WORKFLOW = 'ci.yml';
 const API = `https://api.github.com/repos/${REPO}`;
 const FULL_SHA = /^[0-9a-f]{40}$/;

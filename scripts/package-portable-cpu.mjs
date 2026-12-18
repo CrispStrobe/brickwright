@@ -4,7 +4,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 import {stagePinnedBrowserAssets} from './lib/stage-pinned-browser-assets.mjs';
 
 // @crispstrobe/cpu-cores 0.4.0, independent of the app's bw-board engine pin.
-const source = 'https://raw.githubusercontent.com/CrispStrobe/bw-board/f19506a8648d6d8dbeed190ebde606b2a18267cc/';
+const source = 'https://raw.githubusercontent.com/CrispStrobe/cw-board/f19506a8648d6d8dbeed190ebde606b2a18267cc/';
 const assets = {
     'LICENSE': 'e53c4e17a0971ca6cac5010a19876b77a896e3ce172b1f61d934dfd14c595d6d',
     'demo/app.js': '5f89833cf79521f7b82fd73ee2a22d98fb362ae9965e8964a1290816807a9d87',
