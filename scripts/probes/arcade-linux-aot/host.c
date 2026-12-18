@@ -5374,6 +5374,22 @@ static void resume_tile_handler(struct arcade_fiber *fiber) {
     tile_chain = previous;
 }
 
+static void resume_dialog_waiter(unsigned index) {
+    const struct arcade_dialog_waiter waiter = dialog_waiters[index];
+    dialog_waiter_count--;
+    memmove(&dialog_waiters[index], &dialog_waiters[index + 1],
+        (dialog_waiter_count - index) * sizeof(*dialog_waiters));
+    last_dialog_poll = waiter.due;
+    if (waiter.tile_chain) resume_tile_handler(waiter.fiber);
+    else if (waiter.fiber == &frame_script) run_resumed_fiber(waiter.fiber);
+    else if (waiter.fiber) run_independent_fiber(waiter.fiber);
+    else if (waiter.resume) {
+        dialog_continuation_at = waiter.due;
+        waiter.resume();
+        dialog_continuation_at = 0;
+    }
+}
+
 static void resume_dialog_waiters(uint64_t millis) {
     while (!hud.game_over) {
         unsigned index = dialog_waiter_count;
@@ -5385,20 +5401,35 @@ static void resume_dialog_waiters(uint64_t millis) {
             }
         }
         if (index == dialog_waiter_count) return;
-        const struct arcade_dialog_waiter waiter = dialog_waiters[index];
-        dialog_waiter_count--;
-        memmove(&dialog_waiters[index], &dialog_waiters[index + 1],
-            (dialog_waiter_count - index) * sizeof(*dialog_waiters));
-        last_dialog_poll = waiter.due;
-        if (waiter.tile_chain) resume_tile_handler(waiter.fiber);
-        else if (waiter.fiber == &frame_script) run_resumed_fiber(waiter.fiber);
-        else if (waiter.fiber) run_independent_fiber(waiter.fiber);
-        else if (waiter.resume) {
-            dialog_continuation_at = waiter.due;
-            waiter.resume();
-            dialog_continuation_at = 0;
-        }
+        resume_dialog_waiter(index);
     }
+}
+
+static uint64_t next_startup_dialog_poll(void) {
+    if (hud.game_over || dialog.active || tile_chain->suspended || frame_callbacks_pending ||
+            root_frame_in_progress() || dialog_waiter_count != 1 || !dialog_waiters[0].resume ||
+            dialog_waiters[0].fiber || dialog_waiters[0].tile_chain) return 0;
+    return dialog_waiters[0].due;
+}
+
+static bool resume_startup_dialog_between_frames(SDL_Renderer *renderer) {
+    const uint64_t due = next_startup_dialog_poll(), sample_at = clock_millis;
+    if (!due || due > sample_at) return false;
+
+    // The condition worker can run between scene frames. Its continuation
+    // may create a new dialog with a first draw at the poll time. The root
+    // scene has already rendered and must only move on its next frame.
+    clock_millis = due;
+    resume_dialog_waiter(0);
+    if (dialog.active) {
+        const uint64_t delta = advance_dialog_frame();
+        update_dialog_input();
+        draw_dialog_frame(renderer, dialog.page, delta);
+    } else if (show_finish) {
+        draw_ending(renderer);
+    }
+    clock_millis = sample_at;
+    return dialog.active || show_finish;
 }
 
 static void update(SDL_Renderer *renderer, uint64_t millis) {
@@ -5853,11 +5884,15 @@ static void present_arcade_frame(SDL_Renderer *renderer) {
     if (SDL_SetRenderTarget(renderer, canvas) < 0) fail("Render Arcade frame");
 }
 
-static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned frame, uint64_t millis) {
+static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned frame, uint64_t millis, bool poll_only) {
     clock_millis = millis;
-    if (!dispatch()) fail("Probe window closed");
-    update(renderer, millis);
-    if (show_finish) draw_ending(renderer);
+    if (poll_only) {
+        resume_startup_dialog_between_frames(renderer);
+    } else {
+        if (!dispatch()) fail("Probe window closed");
+        update(renderer, millis);
+        if (show_finish) draw_ending(renderer);
+    }
     render_music(millis);
     unsigned char rgb[WIDTH * HEIGHT * 3];
     if (SDL_RenderReadPixels(renderer, NULL, SDL_PIXELFORMAT_RGB24, rgb, WIDTH * 3) < 0) fail("Read Arcade frame");
@@ -5952,7 +5987,7 @@ static void release_overlap_storage(void) {
 int main(int argc, char **argv) {
     const bool probe = argc >= 3 && strcmp(argv[1], "--probe") == 0;
     if (argc != 1 && !probe) {
-        fprintf(stderr, "Usage: %s [--probe output-directory [BUTTON|+BUTTON|-BUTTON|wait=MILLISECONDS ...]]\n", argv[0]);
+        fprintf(stderr, "Usage: %s [--probe output-directory [BUTTON|+BUTTON|-BUTTON|wait=MILLISECONDS|poll=MILLISECONDS ...]]\n", argv[0]);
         return EXIT_FAILURE;
     }
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) < 0) fail("Initialize SDL");
@@ -5995,13 +6030,13 @@ int main(int argc, char **argv) {
     arcade_start();
     if (probe) {
         uint64_t millis = 0;
-        probe_frame(renderer, argv[2], 0, millis);
+        probe_frame(renderer, argv[2], 0, millis, false);
         const SDL_Keycode defaults[] = {SDLK_RIGHT, SDLK_SPACE, SDLK_LEFT};
         if (argc == 3) {
             for (unsigned index = 0; index < 3; index++) {
                 queue_probe_key(defaults[index], true);
                 queue_probe_key(defaults[index], false);
-                probe_frame(renderer, argv[2], index + 1, millis);
+                probe_frame(renderer, argv[2], index + 1, millis, false);
             }
         }
         for (int index = 3; index < argc; index++) {
@@ -6014,7 +6049,8 @@ int main(int argc, char **argv) {
                 restart_args = argv + index - 2;
                 break;
             }
-            if (strncmp(command, "wait=", 5) == 0) {
+            const bool poll_only = strncmp(command, "poll=", 5) == 0;
+            if (poll_only || strncmp(command, "wait=", 5) == 0) {
                 millis += parse_probe_wait(command + 5, command);
             } else {
                 const bool pad = strncmp(command, "pad:", 4) == 0 ||
@@ -6069,7 +6105,7 @@ int main(int argc, char **argv) {
                     }
                 }
             }
-            probe_frame(renderer, argv[2], (unsigned)(index - 2), millis);
+            probe_frame(renderer, argv[2], (unsigned)(index - 2), millis, poll_only);
         }
 
     } else {
@@ -6088,6 +6124,16 @@ int main(int argc, char **argv) {
             render_music(clock_millis);
             present_arcade_frame(renderer);
             collect_images();
+            const uint64_t poll = next_startup_dialog_poll();
+            if (poll && start + poll < frame_start + FRAME_PERIOD_MS) {
+                const uint64_t now = SDL_GetTicks64();
+                if (start + poll > now) SDL_Delay((Uint32)(start + poll - now));
+                clock_millis = SDL_GetTicks64() - start;
+                if (resume_startup_dialog_between_frames(renderer)) {
+                    if (!hud.game_over) remember_frame(renderer);
+                    present_arcade_frame(renderer);
+                }
+            }
             const uint64_t spent = SDL_GetTicks64() - frame_start;
             SDL_Delay(spent < FRAME_PERIOD_MS ? (Uint32)(FRAME_PERIOD_MS - spent) : 1);
         }

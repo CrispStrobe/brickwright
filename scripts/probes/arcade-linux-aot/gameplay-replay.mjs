@@ -7,7 +7,7 @@ import {join, resolve} from 'node:path';
 import {recordOriginal} from '../../lib/arcade-differential/pxt-side.mjs';
 import {buildArcadeProbe, compileArcadeProbeHost} from './build.mjs';
 
-export async function createGameplayReplay (script, {captureMusic = false} = {}) {
+export async function createGameplayReplay (script, {captureMusic = false, observeDialogPolls = false} = {}) {
     const [destination] = process.argv.slice(2);
     if (!destination || process.argv.length !== 3) throw new Error(`Usage: node ${script} output-directory`);
     const output = resolve(destination);
@@ -44,9 +44,16 @@ export async function createGameplayReplay (script, {captureMusic = false} = {})
         const build = await buildArcadeProbe(source, join(output, name), name + '.ts', files, host);
         // The probe reports every live sprite at each sample. Long replays of
         // crowded maps can exceed Node's default subprocess output buffer.
-        const trace = execFileSync(build.elfPath, ['--probe', build.work, ...steps], {
+        // Fixed-step MakeCode samples are ten milliseconds after each
+        // regular frame. Observe the condition queue at that offset
+        // without advancing the native scene's physics again.
+        const betweenFrames = observeDialogPolls && !matchFrameTime;
+        const commands = betweenFrames ?
+            ['poll=10', ...steps.flatMap(step => [step.replace(/20$/, '10'), 'poll=10'])] : steps;
+        const observations = execFileSync(build.elfPath, ['--probe', build.work, ...commands], {
             env, encoding: 'utf8', timeout: 5000, maxBuffer: 16 * 1024 * 1024
         }).trim().split('\n').map(line => JSON.parse(line));
+        const trace = betweenFrames ? observations.filter(({frame}) => frame % 2 === 1) : observations;
         assert.equal(trace.length, steps.length + 1);
         let pxt;
         await recordOriginal(source, [{name, edgesAt: index => edges.has(index) ? [edges.get(index)] : []}],
@@ -58,7 +65,7 @@ export async function createGameplayReplay (script, {captureMusic = false} = {})
             const sample = matchFrameTime ? pxt.samples.find(({t}) => t === frame.ms + 10) : pxt.samples[index * 2];
             assert.ok(sample, `${name} has no PXT sample for native frame ${index}`);
             const expected = rgb(pxt.frames[sample.frame]);
-            const actual = await readFile(join(build.work, 'frame-' + index + '.rgb'));
+            const actual = await readFile(join(build.work, 'frame-' + frame.frame + '.rgb'));
             const originalPoses = sample.sprites.map(({x, y}) => [x, y]);
             const bounds = frame.dialogBounds;
             if (bounds) {

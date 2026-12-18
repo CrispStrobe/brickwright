@@ -1416,29 +1416,38 @@ own timing.
 The reduced ordinary and shifted slash runs matched 137 and 115
 consecutive frames from game-over onward. The unchanged
 `Usershame/platformer` archive matched all 110 ending frames, including
-the previously divergent frame 194. The archived replay also isolates
-a separate splash-to-splash handoff difference at native frame 7.
+the previously divergent frame 194. That replay also isolated an
+earlier splash-to-splash handoff at native frame 7.
 
 The tile-effect fixtures matched 544 RGB samples across slash, melt,
 splatter, and dissolve, including every sample in each ending and a
-slash triggered after two splashes. All 233 probe tests passed. The Cycle112 audit preserved all 342 native
-smoke passes and their frame hashes across 1,199 archived projects.
+slash triggered after two splashes. All 233 probe tests passed. The
+Cycle112 audit preserved all 342 native smoke passes and their frame
+hashes across 1,199 archived projects.
 
 The pre-fix and corrected frame traces and the replay script are at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-tile-ending-phase-qualification/`
 on the VPS.
 
-### Next Linux Arcade capabilities
+### Draw a startup splash at the condition poll
 
-- **Present a new splash at the condition-poll boundary.** Use the
-  `shifted` and `archive` modes of the ending-phase evidence script.
-  The first mismatching sample is native frame 7, corresponding to
-  MakeCode at 150 ms. Trace the first dialog's continuation, the
-  restored root frame, and the first draw of the next dialog. Reproduce
-  the transition with two splashes and a single-splash control. Verify
-  both the framebuffer and post-dialog sprite positions throughout
-  the reduced schedule and reproduce the archived handoff. Preserve
-  the ending transition comparisons and prior smoke-frame hashes.
+A direct startup continuation can open the next splash between scene
+frames. The SDL loop now wakes for that poll and draws the new modal
+then. A continuation that returns to the root scene leaves its current
+frame on screen. Sprites created by the continuation start moving on the
+next regular frame.
+
+The probe's `poll=MILLISECONDS` step observes the waiting startup
+continuation between frames. The MakeCode verifier uses `poll=10`
+after each 20 ms frame slot. It matched sprite positions and RGB at all
+120 samples in the single-splash and chained-splash fixtures. The
+unchanged `Usershame/platformer` archive matched all 280 samples,
+including the handoff at frame 7 and every frame of the slash ending.
+
+VPS evidence is at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-dialog-handoff-qualification/`.
+
+### Next Linux Arcade capabilities
 
 - **Frame callbacks registered from setup procedures.** Start with
   `screenShake` in `NeverStopTheCoder/Crazy-effect-extension/Uu.ts`.
