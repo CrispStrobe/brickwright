@@ -358,3 +358,16 @@ change only that step's samples while every other step stays byte-identical.
 be edited, persists them in localStorage and replays the step trace; its
 Playwright test edits step 5 (`C-4` -> `E-4`), checks only that trace step
 changed, changes tempo to 150 BPM and reopens the page with both edits intact.
+
+
+ENG-04 / BASE-05 engine progress: `bw-board` `751f071d` adds
+`src/signal-capture.js` (`SignalCapture`, `captureAudioBus`). It reuses
+`AudioBus` and the MC6845 frame surface to record timestamped chunks/frames
+with a declared source and rendering class (`register` vs wire/analogue),
+reports gaps, invalidates the live frame on loss of sync, silences/clears
+audio and frames on disconnect, and refuses register-rendered captures for
+`requireWire: true` measurements. `test/signal-capture.test.mjs` proves a
+440 Hz tone and MC6845 raster across 5/10/20 ms slices, bounds/active-pixel
+equality, sync-loss invalidation, disconnect behaviour and both wire-level
+acceptance/refusal paths. ENG-04 is marked complete in bw-board; Brickwright
+BASE-05 remains open only for binding the editor's live instrument UIs.
