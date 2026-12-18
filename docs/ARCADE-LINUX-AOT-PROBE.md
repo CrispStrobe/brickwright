@@ -1505,8 +1505,9 @@ within `corruptSprite`; the two-activation echo replay covers the
 The full Cycle112 audit increased Linux smoke coverage from 342 to 349 of
 1,199 archived projects and preserved every previously recorded frame
 hash. The new passes include Bunny Hop, both Memory projects, and
-`usmanras1/ra1-pr01-retro-game` through the Python source route. VPS
-qualification evidence is at
+`usmanras1/ra1-pr01-retro-game` through the Python source route. All seven
+compiled offline in pinned PXT. The unchanged Bunny Hop archive also
+matched the first 24 RGB frames. VPS qualification evidence is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-typed-lists-qualification/`.
 
 ### Next Linux Arcade capabilities
