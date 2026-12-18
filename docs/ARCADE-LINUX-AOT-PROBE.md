@@ -1443,6 +1443,8 @@ after each 20 ms frame slot. It matched sprite positions and RGB at all
 120 samples in the single-splash and chained-splash fixtures. The
 unchanged `Usershame/platformer` archive matched all 280 samples,
 including the handoff at frame 7 and every frame of the slash ending.
+All 233 probe tests passed. The full Cycle112 audit preserved all 342
+native smoke passes and their frame hashes across 1,199 projects.
 
 VPS evidence is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-dialog-handoff-qualification/`.
