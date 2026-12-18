@@ -802,12 +802,18 @@ game_continue_after_tile_move(${resume});`));
         const operation = typeof suffix === 'function' ? suffix(invoke) : invoke(suffix);
         return body([`static const unsigned char pixels[] = {${pixels}};`, operation + ';']);
     };
-    const spriteKind = node => {
+    const numericEnumMember = (node, scope) => {
+        if (!ts.isPropertyAccessExpression(node) || node.questionDotToken ||
+            scope.has(name(node.expression).split('.')[0])) return undefined;
+        const namespace = namespaceOf(node);
+        return (namespace ? enumValues.get(namespace + '.' + name(node)) : undefined) ?? enumValues.get(name(node));
+    };
+    const spriteKind = (node, scope = globals) => {
         if (ts.isCallExpression(node) && name(node.expression) === 'mp.getPlayerProperty') {
-            return multiplayerProperty(node, globals);
+            return multiplayerProperty(node, scope);
         }
-        const kind = spriteKinds.get(name(node));
-        if (kind === undefined) refuse(node, 'Expected a declared Arcade sprite kind.');
+        const kind = spriteKinds.get(name(node)) ?? numericEnumMember(node, scope);
+        if (kind === undefined) refuse(node, 'Expected a declared Arcade sprite kind or numeric enum member.');
         return kind;
     };
     const isSpriteInitializer = node => node && ts.isCallExpression(node) && SPRITE_CREATORS.has(name(node.expression));
@@ -1377,11 +1383,8 @@ game_continue_after_tile_move(${resume});`));
             if (playerLifeVisible) return {type: 'boolean', code: `game_player_life_visible(${playerLifeVisible[1]})`};
             const playerNumber = /^info\.player([1-4])\.number$/.exec(screenProperty);
             if (playerNumber) return {type: 'number', code: playerNumber[1]};
-            const namespace = namespaceOf(form);
-            const scopedEnum = namespace && enumValues.get(namespace + '.' + screenProperty);
-            if (scopedEnum || enumValues.has(screenProperty)) {
-                return {type: 'number', code: scopedEnum || enumValues.get(screenProperty)};
-            }
+            const enumMember = numericEnumMember(form, scope);
+            if (enumMember !== undefined) return {type: 'number', code: enumMember};
             if (spriteKinds.has(screenProperty)) return {type: 'number', code: String(spriteKinds.get(screenProperty))};
             if (statusKinds.has(screenProperty)) return {type: 'number', code: String(statusKinds.get(screenProperty))};
             if (screenProperty === 'screen.width' || screenProperty === 'screen.height') {
@@ -1803,6 +1806,7 @@ game_continue_after_tile_move(${resume});`));
         const key = /^effects\.([a-zA-Z]+)$/.exec(name(effect))?.[1];
         if (key === 'melt') return 'ARCADE_EFFECT_MELT';
         if (key === 'dissolve') return 'ARCADE_EFFECT_DISSOLVE';
+        if (key === 'slash') return 'ARCADE_EFFECT_SLASH';
         if (key === 'splatter') return 'ARCADE_EFFECT_SPLATTER';
         if (!screenEffects.has(key)) refuse(effect, 'Use an admitted MakeCode ending screen effect.');
         return 'ARCADE_EFFECT_' + effectKinds.get(key);
@@ -1899,7 +1903,7 @@ game_continue_after_tile_move(${resume});`));
             spriteEvents.push(event);
         }
         const created = name(form.expression) === 'sprites.onCreated';
-        return `game_register_sprite_event(${spriteKind(kind)}, ${created}, ${event.symbol});`;
+        return `game_register_sprite_event(${spriteKind(kind, scope)}, ${created}, ${event.symbol});`;
     }
 
 

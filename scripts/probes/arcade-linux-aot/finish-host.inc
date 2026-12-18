@@ -173,7 +173,8 @@ static unsigned ending_image_steps;
 static uint16_t ending_image_random;
 
 static bool ending_image_effect(enum arcade_effect effect) {
-    return effect == ARCADE_EFFECT_MELT || effect == ARCADE_EFFECT_SPLATTER || effect == ARCADE_EFFECT_DISSOLVE;
+    return effect == ARCADE_EFFECT_MELT || effect == ARCADE_EFFECT_SPLATTER ||
+        effect == ARCADE_EFFECT_DISSOLVE || effect == ARCADE_EFFECT_SLASH;
 }
 
 static void begin_ending_effect(enum arcade_effect effect) {
@@ -233,6 +234,22 @@ static void splatter_ending_frame(void) {
     }
 }
 
+static void slash_ending_frame(void) {
+    const uint32_t ink = palette[1];
+    const unsigned char color_bytes[] = {ink >> 16, ink >> 8, ink};
+    for (unsigned index = 0; index < 12; index++) {
+        const bool horizontal = !(effect_random(&ending_image_random) & 1);
+        const int length = effect_range(&ending_image_random, 5, 50);
+        int x = effect_range(&ending_image_random, 0, WIDTH - (horizontal ? length : 1));
+        int y = effect_range(&ending_image_random, 0, HEIGHT - (horizontal ? 3 : length));
+        for (int step = 0; step <= length && x < WIDTH && y < HEIGHT; step++) {
+            memcpy(last_frame + (y * WIDTH + x) * RGB_PIXEL_SIZE, color_bytes, sizeof color_bytes);
+            x += horizontal;
+            y += !horizontal;
+        }
+    }
+}
+
 static void draw_ending(SDL_Renderer *renderer) {
     const uint64_t elapsed = clock_millis - finish_opened_at;
     // The replacement scene presents its first effect step before its first draw.
@@ -246,7 +263,8 @@ static void draw_ending(SDL_Renderer *renderer) {
             if (effect == ARCADE_EFFECT_MELT) melt_ending_frame();
             else if (effect == ARCADE_EFFECT_DISSOLVE) {
                 dissolve_pixels(last_frame, WIDTH, HEIGHT, RGB_PIXEL_SIZE, &ending_image_random);
-            } else splatter_ending_frame();
+            } else if (effect == ARCADE_EFFECT_SLASH) slash_ending_frame();
+            else splatter_ending_frame();
             ending_image_steps++;
             refresh = true;
         }

@@ -1310,22 +1310,6 @@ on the VPS.
 
 ### Next Linux Arcade capabilities
 
-- **Numeric enum kinds in sprite event registration.** Use
-  `ripkinz/under-the-under-the-undertale`, where creation already lowers
-  `SpriteKindCustom.Attack` and the overlap registration rejects it.
-  Resolve constant enum members through the same numeric kind values
-  that creation and `setKind` use. Replay matching and nonmatching
-  handlers, same-value enum aliases, and a default-valued enum member.
-  Compare emitted events against pinned PXT before re-auditing the
-  unchanged project.
-
-- **Slash game-over effect.** Use `Usershame/platformer`, where a tile
-  overlap calls `game.over(false, effects.slash)`. Trace the pinned effect's
-  frame timing and palette changes. Route both ending APIs to the
-  matching image effect and replay an active tile contact, a stopped
-  game timestamp, and a restart. Compare sampled RGB frames with PXT
-  and record the next blocker on the unchanged archive.
-
 - **Frame callbacks registered from setup procedures.** Start with
   `screenShake` in `NeverStopTheCoder/Crazy-effect-extension/Uu.ts`.
   It registers `game.onUpdate` inside a procedure and reads two
@@ -1799,9 +1783,11 @@ the pinned melody presets. The default win and loss melodies play
 automatically. Modern wins default to confetti and modern losses melt
 the captured screen in 15 passes. `game.setGameOverEffect` selects an
 admitted screen effect, including `effects.melt`, `effects.splatter`,
-`effects.dissolve` and `effects.none`. Splatter stamps the pinned seven
-masks onto the captured screen in 15 passes. Dissolve erases seeded
-rectangle outlines in 15 passes spaced 100 ms apart. The legacy
+`effects.dissolve`, `effects.slash` and `effects.none`. Splatter stamps the
+pinned seven masks onto the captured screen in 15 passes. Dissolve
+erases seeded rectangle outlines in 15 passes spaced 100 ms apart.
+Slash draws 12 seeded white strokes per pass, with 15 passes spaced
+125 ms apart. The legacy
 `game.over([win[, effect]])` uses its optional effect, or a static
 background if it was omitted. An explicit `game.setGameOverEffect`
 setting takes precedence over that legacy argument.
@@ -2476,6 +2462,10 @@ dimensions. Sprite `left`, `right`, `top` and `bottom` can be read or assigned.
 Use `Math.floor`, `Math.ceil` or `Math.round` when an edge can be fractional.
 The probe also reads sprite `z` and the remaining lifespan of a sprite with a
 finite lifespan.
+
+Sprite creation, `setKind`, and sprite and tile event registration
+agree on the numeric value of a declared enum member. Two members
+with the same value share the same kind, including value zero.
 
 Use `sprites.allOfKind(kind).length` to count live sprites of a kind.
 `sprites.destroyAllSpritesOfKind(kind)` destroys those sprites without effects.

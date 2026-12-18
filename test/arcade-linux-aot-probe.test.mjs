@@ -1774,7 +1774,7 @@ for (const [source, expected] of [
     ['game.setDialogFrame(img`12`)', /square dialog frame/],
     ['game.onUpdate(() => { game.showLongText("Wait", 2) })', /DialogLayout member/],
     ['controller.A.onEvent(ControllerButtonEvent.Pressed, () => { let x = 1; game.splash("Wait") })', /locals after a blocking dialog/],
-    ['game.over(false, effects.slash)', /admitted MakeCode ending screen effect/]
+    ['game.over(false, effects.trail)', /admitted MakeCode ending screen effect/]
 ]) {
     test('Arcade rejects unsupported dialog or game over input at its source', () => {
         assert.throws(() => lowerArcadeProbe(source, 'dialog-boundary.ts'), error =>
@@ -2718,4 +2718,27 @@ test('Arcade bitmap flips and outlines lower through the sprite image receiver',
     assert.match(c, /game_draw_image_rect\(/);
     assert.throws(() => lowerArcadeProbe(source.replace('flipX()', 'flipX(1)'), 'bitmap-mutations.ts'),
         /bitmap-mutations\.ts:2:\d+ Expected an Arcade call with 0 argument/);
+});
+
+test('Arcade event registration uses the same numeric enum values as sprite creation', () => {
+    const source = [
+        'enum Kind { Attack, Decoy = 23, AttackAlias = 0 }',
+        'namespace Local { export enum Group { Visitor = 13 } }',
+        'sprites.onCreated(Local.Group.Visitor, visitor => {})',
+        'sprites.onDestroyed(Kind.Attack, target => {})',
+        'let sprite = sprites.create(img`7`, Kind.Attack)',
+        'sprites.onOverlap(Kind.AttackAlias, Kind.Decoy, (first, second) => {})',
+        'scene.onHitWall(Kind.Attack, (actor, location) => {})'
+    ].join('\n');
+    const c = lowerArcadeProbe(source, 'numeric-kinds.ts');
+    assert.match(c, /game_register_sprite_event\(13, true/);
+    assert.match(c, /game_register_sprite_event\(0, false/);
+    assert.match(c, /game_sprite\(0, 1, 1, pixels, 0\)/);
+    assert.match(c, /game_register_overlap\(0, 23,/);
+    assert.match(c, /game_register_wall_hit\(0,/);
+});
+
+test('both ending APIs admit slash as an ending image effect', () => {
+    assert.match(lowerArcadeProbe('game.over(false, effects.slash)'), /game_finish_legacy\(false, ARCADE_EFFECT_SLASH\)/);
+    assert.match(lowerArcadeProbe('game.setGameOverEffect(true, effects.slash)'), /game_set_finish_effect\(true, ARCADE_EFFECT_SLASH\)/);
 });

@@ -66,7 +66,8 @@ export async function createGameplayReplay (script, {captureMusic = false} = {})
                 assert.ok(sample.sprites[0].image?.startsWith(`${bounds.width}x${bounds.height}:`),
                     `${name} modal dimensions at ${sample.t} ms`);
             }
-            const nativePoses = bounds ?
+            // The ending scene displays a captured framebuffer and no live sprites.
+            const nativePoses = frame.gameOver ? [] : bounds ?
                 [[bounds.x + bounds.width / 2, bounds.y + bounds.height / 2], ...frame.dialogSprites] :
                 frame.sprites.map(({x, y}) => [x, y]);
             if (!actual.equals(expected) || JSON.stringify(originalPoses) !== JSON.stringify(nativePoses)) {
