@@ -511,3 +511,18 @@ two-frame relock, refusal after an invalid 816-pixel divider, a changed
 captured picture when the red DAC bit is removed, and that `SimpleVGA`
 stays independent. bw-board ENG-17 and Brickwright VID-04 are marked
 complete.
+
+
+VID-05 completed: `bw-board` `9d8264c9` adds `src/sram-vga.js` and
+`test/vid05-sram-vga.test.mjs`. The VID-04 picture ROM is replaced by a
+512Kx8 writable RGB332 pixel SRAM (`VgaPictureSram`, address `v*640+h`,
+guard bytes above the visible image) shared by scanout and a queued CPU
+port through `VgaBusArbiter`. Scanout owns visible pixels and the CPU wins
+the first blanking cycle; ownership transitions and wait cycles are traced.
+The overlap test shows scanout ownership for 640 wait cycles, CPU grant at
+`h=640`, and exactly one changed pixel in the next clean scanned frame.
+CPU read/write, guard addresses, reset persistence, and explicit conflict
+detection when scanout and CPU enables are both high (no read/write and a
+recorded witness) are covered. bw-board ENG-18 is marked as first stage
+complete with sprites/collision/blitter remaining open; Brickwright VID-05
+is marked complete.
