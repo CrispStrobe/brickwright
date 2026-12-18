@@ -21,7 +21,7 @@ const boards = {
         pad: pin => `p${pin >> 3}.${pin & 7}`, power: 'vcc', ground: 'gnd'}
 };
 const matrixBenches = new Set(['max7219', 'max7219-chain', 'max7219-scroll']);
-const fiveVoltI2cBenches = new Set(['pcf8574', 'hd44780']);
+const fiveVoltI2cBenches = new Set(['pcf8574', 'hd44780', 'lcd20']);
 
 const keypadPins = {
     'arduino-uno': 2, 'arduino-nano': 2, 'arduino-mega': 2, pico: 2, stm32f030: 0, stc89c52rc: 8

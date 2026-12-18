@@ -53,7 +53,7 @@ whether a reading is a voltage, logic state or rendered sample. Preserve the
 
 | Task | Scope and prerequisite | Done when |
 |---|---|---|
-| BASE-01 · P0 | Publish the mapping between example, program, model and observations for TTL-01, MUSIC-01 and Z80-01. | Each fixture names installed revisions, reset state, measured result, changed wire and expected failure. A stale ROM or unsupported mode cannot display an earlier success. |
+| BASE-01 · P0 ✅ | Publish the mapping between example, program, model and observations for TTL-01, MUSIC-01 and Z80-01. | Each fixture names installed revisions, reset state, measured result, changed wire and expected failure. A stale ROM or unsupported mode cannot display an earlier success. |
 | BASE-02 · P1 | Surface decoded memory and port maps from ENG-01 and UI-02. | Selecting a conflict reveals its address, active devices and nets. Editing the decoder invalidates the run and changes the next map. Read and write sharing works where legal. |
 | BASE-03 · P1 | Save and reuse modules after PART-05, ENG-02 and UI-05. | Two instances have independent state. Unplug, undo and project reload preserve pin order and probe identities. The equivalent flat drawing gives the same trace. |
 | BASE-04 · P2 | Run two machines on one timeline with ENG-03 and UI-10. | Two different clock rates exchange a request and reply at three slice sizes. Pause, reset, Stop and replay preserve event order. Removing the link prevents delivery. |
@@ -71,7 +71,7 @@ Keep the stack, flags and microcode visible between clock edges.
 
 | Task | Scope and prerequisite | Done when |
 |---|---|---|
-| TTL-01 · P0 | After PART-02 and ENG-06, use UI-01 to publish c14 as `pc115-the-stack`. | All 16 counter pins seat correctly. Push two values, pop in reverse order, check wrap and reset, then break one count clock and identify the wrong pointer. |
+| TTL-01 · P0 ✅ | After PART-02 and ENG-06, use UI-01 to publish c14 as `pc115-the-stack`. | All 16 counter pins seat correctly. Push two values, pop in reverse order, check wrap and reset, then break one count clock and identify the wrong pointer. |
 | TTL-02 · P0 ✅ | Publish c15 as `pc116-call-and-return` after TTL-01 and ENG-07. | Nested calls restore both return addresses and stack depth. Flipping one control bit breaks the return. The generator and synchronized examples retain pc117 and pc118. |
 | TTL-03 · P3 | Combine pc113 branches, pc114 flags, pc117 control ROM and pc118 datapath with TTL-02. | Single-step and free run agree on carry, zero, sign and overflow for boundary vectors. Branches take both paths and a nested subroutine returns. |
 | TTL-04 · P3 | Specify operand extension and grow to 256 addressable bytes, then 16-bit addresses and external SRAM. | The first board reaches byte 255. Its successor distinguishes `$00FF`, `$0100` and the top populated address. An open high line causes visible aliasing or a diagnosis. |

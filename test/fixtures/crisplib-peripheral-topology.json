@@ -151,6 +151,7 @@
           "led4.cathode",
           "led5.cathode",
           "led6.cathode",
+          "led7.cathode",
           "shift.gnd",
           "shift.oe",
           "uno.gnd2"
@@ -184,6 +185,10 @@
           "r6.b"
         ],
         [
+          "led7.anode",
+          "r7.b"
+        ],
+        [
           "r0.a",
           "shift.qa"
         ],
@@ -212,6 +217,7 @@
           "shift.qg"
         ],
         [
+          "r7.a",
           "shift.qh"
         ],
         [

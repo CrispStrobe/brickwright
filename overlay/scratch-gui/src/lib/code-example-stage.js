@@ -290,6 +290,7 @@ const crispLibLessons = [
     {id: 'pwm', title: {en: 'CrispLib LED PWM', de: 'CrispLib-LED-PWM'}},
     {id: 'motor', title: {en: 'CrispLib L293D motor', de: 'CrispLib-L293D-Motor'}},
     {id: 'pcf8574', title: {en: 'CrispLib PCF8574 expander', de: 'CrispLib-PCF8574-Porterweiterung'}},
+    {id: 'lcd20', title: {en: 'CrispLib HD44780 20×4 display', de: 'CrispLib-HD44780 20×4-Anzeige'}},
     {id: 'hd44780', title: {en: 'CrispLib HD44780 display', de: 'CrispLib-HD44780-Anzeige'}},
     {id: 'ds3231', title: {en: 'CrispLib DS3231 real-time clock', de: 'CrispLib-DS3231-Echtzeituhr'}},
     {id: 'mcp4725', title: {en: 'CrispLib MCP4725 DAC', de: 'CrispLib-MCP4725-DAC'}},
@@ -300,6 +301,7 @@ const crispLibLessons = [
     {id: 'mcp3008', title: {en: 'CrispLib MCP3008 ADC', de: 'CrispLib-MCP3008-ADC'}},
     {id: 'bh1750', title: {en: 'CrispLib BH1750 light sensor', de: 'CrispLib-BH1750-Lichtsensor'}},
     {id: 'as5600', title: {en: 'CrispLib AS5600 angle sensor', de: 'CrispLib-AS5600-Winkelsensor'}},
+    {id: 'sh1106-text', bench: 'sh1106', title: {en: 'CrispLib SH1106 OLED', de: 'CrispLib-SH1106-OLED'}},
     {id: 'ssd1306', title: {en: 'CrispLib SSD1306 OLED', de: 'CrispLib-SSD1306-OLED'}},
     {id: 'bmp280', title: {en: 'CrispLib BMP280 pressure and temperature', de: 'CrispLib-BMP280-Druck und Temperatur'}},
     {id: 'servo', title: {en: 'CrispLib RC servo', de: 'CrispLib-RC-Servo'}},
@@ -439,7 +441,7 @@ UNTIL FALSE`), null, 'stage', {
     ...[buttonLed, dcMotor, dcMotorPwm].map(example => entry(example, 'basic', example.source, example.machine, 'circuit',
         {profile: CRISPBASIC_CIRCUIT_PROFILE, connectCircuit: true})),
     ...crispLibLessons.flatMap(lesson => circuitLanguages.map(language =>
-        circuitExample(lesson, language, lesson.id, ['keypad-4x4', 'max7219-scroll'].includes(lesson.id)))),
+        circuitExample(lesson, language, lesson.bench || lesson.id, ['keypad-4x4', 'max7219-scroll'].includes(lesson.id)))),
     ...circuitDiagnostics,
     ...circuit.flatMap(example => [
         entry(example, 'pseudocode', example.pseudocode, 'pico', 'circuit'),

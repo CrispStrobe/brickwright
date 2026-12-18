@@ -4,7 +4,7 @@ import {chooseLesson} from './lib/electron-gallery-journey.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {monitorAudio} from '../packages/crisp-basic/tests/helpers/electron-starter-browser.mjs';
-import {openCodeAfterProjectLoad, selectCodeLanguage, selectCodeMachine} from './lib-code-actions.mjs';
+import {openCodeAfterProjectLoad, selectCodeLanguage} from './lib-code-actions.mjs';
 import {liveActivities} from '../overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js';
 
 const url = new URL(process.argv[2]);
@@ -82,14 +82,9 @@ async function check(browser, id, lang) {
     try {
         await page.goto(url.href, {waitUntil: 'domcontentloaded'});
         await openCodeAfterProjectLoad(page);
-        // Start on BASIC before selecting a machine to avoid racing the
-        // asynchronous pseudocode project conversion during initial load.
         await selectCodeLanguage(page, '📺 BAS');
-        await test('basic-profile').waitFor();
-        await selectCodeMachine(page, 'z80');
-        await test('basic-profile').selectOption('bbc');
-        await page.waitForFunction(() => document.querySelector('[data-testid=bw-basic-profile]')?.value === 'bbc');
-        await chooseLesson(page, lang + '-' + id);
+        await chooseLesson(page, lang + '-' + id, {profile: 'bbc', edition: 'z80'});
+        assert.equal(await test('device-select').inputValue(), 'z80');
         await page.locator('.cm-content').filter({hasText: 'REM BW-LIVE'}).first().waitFor();
         await test('basic-run').click();
         await canvas.waitFor();

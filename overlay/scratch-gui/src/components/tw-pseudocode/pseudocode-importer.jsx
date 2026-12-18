@@ -9190,7 +9190,8 @@ class PseudocodeImporter extends React.Component {
                             if (variant.sourceLocale) {
                                 const edition = variant.editionLabel?.[locale] || variant.editionLabel?.en;
                                 const profile = getProfile(variant) && this.basicProfileLabel(getProfile(variant));
-                                return [...new Set([...(full ? (variant.routeLabel ? [variant.routeLabel] : [target, profile]) : []), edition].filter(Boolean))].join(' · ');
+                                const route = variant.routeLabel ? [variant.routeLabel] : [target, profile];
+                                return [...new Set([...(full || searchAll ? route : []), edition].filter(Boolean))].join(' · ');
                             }
                             const ackPlatform = variant.routes?.find(route => route.startsWith('ack:'))?.slice(4);
                             const ackRoute = ackPlatform && (device ? ackRouteFor(variant.language, device, ackPlatform) :
@@ -12201,6 +12202,7 @@ class PseudocodeImporter extends React.Component {
                             snapshot={this.state.ideHighlightIdentity === this.ideEditorIdentity() ?
                                 this.state.assemblySnapshot || null : null}
                             onLine={line => this.setHighlightedLine(line)}
+                            liveDisplay={Boolean(this._assemblyRun?.player)}
                             onResume={(command, options) => this.resumeBasic6502(command, options)}
                             onStop={() => this.stopBasic6502()} />
                     </React.Suspense>))}
