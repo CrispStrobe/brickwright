@@ -177,3 +177,12 @@ active for exactly one of eight scan slots, all pixels visible at ~1/8 duty),
 proves a reversed row select produces a different frame, verifies an MC6845
 glyph-row change updates every referencing cell, and verifies a TileVGA tile
 change affects only its own cell.
+
+
+Roadmap note: the two computer gallery examples currently ship seated
+circuits + generated ROMs + controller.json widgets + boot/refusal tests, but
+their `program.bw` files are metadata-only and they have no block-extension
+or blocks↔C/pseudocode round-trip yet. Added BB-EXAMPLES tasks EX-01..EX-04
+to cover executable DEVICE programs/blocks extensions, live controller
+widgets and matching faces, source profiles and regenerated artifacts for
+`z80-text-terminal` and `w65c02-music-workstation`.
