@@ -669,3 +669,26 @@ commands without changing the image, and verify missing-card/mid-write
 removal reads `$FF`, ignores writes and preserves the last saved sector
 after reinsertion. bw-board ENG-33 CompactFlash stage and Brickwright LAB-19
 are marked complete; floppy remains open.
+
+
+LAB-20 completed: `bw-board` `4c281e0d` adds
+`test/lab20-floppy-controller.test.mjs` exercising the existing uPD765 over
+its DMA hook. It seeks to cylinder 2/head 1, reads sector 5 byte-for-byte,
+writes a scratch sector without touching neighbours, remounts the saved
+image on a fresh controller and reloads the scratch copy. Write protection
+reports ST1.NW/ST3.WP and leaves the image untouched; missing/ejected media
+moves zero bytes and reports ST0.NR/ST1.MA; an invalid track parks the head
+at 39 with PCN 45, fails reads with ST1.ND/ST2.WC and recovers via
+RECALIBRATE to track 0. bw-board ENG-33 floppy stage (all four storage
+adapters now have executable stages) and Brickwright LAB-20 are marked
+complete.
+
+
+LAB-22 completed: `bw-board` `cf7c6007` adds `src/rpn-calculator.js`
+and `test/lab22-rpn-calculator.test.mjs`. `RpnCalculator` records
+before/after stack snapshots for every enter/add/subtract/multiply/divide/
+clear operation; `7 5 - 3 *` evaluates to 6 with all five transitions
+checked. Underflow on empty or single-operand stacks, division by zero,
+max-depth overflow and invalid values return refusal records with the stack
+byte-for-byte unchanged so later operations recover. bw-board ENG-37 RPN
+stage and Brickwright LAB-22 are marked complete.
