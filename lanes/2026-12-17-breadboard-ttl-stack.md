@@ -169,3 +169,11 @@ highlighting those parts and the first select wire in the circuit. Covered by
 `test/decoded-map.test.js`. Read/write port sharing remains covered by the
 bw-board Z80 shared-port test; full generic ENG-01 decoder metadata remains
 open.
+
+
+ENG-16 is complete in `bw-board`: `test/scanned-display-fixture.test.mjs`
+builds a 74LS161 + 74HC138 + 28C256 + 8x8 matrix scanned fixture (each column
+active for exactly one of eight scan slots, all pixels visible at ~1/8 duty),
+proves a reversed row select produces a different frame, verifies an MC6845
+glyph-row change updates every referencing cell, and verifies a TileVGA tile
+change affects only its own cell.
