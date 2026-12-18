@@ -286,3 +286,36 @@ assemblies for those two images were removed from `build-machine-roms.mjs`
 the fresh toolchain build equals the committed binary and boots to the
 expected behaviour. Brickwright refreshed its fixtures' ROM SHA-256 values and
 pins at `sb3-creator@404e053d`.
+
+
+EX-01 / EX-02 / EX-04 closeout: added primitive refusal tests in
+`sb3-creator/test/ctarget.test.mjs` (missing CHIP declarations on the right
+device, wrong-device usage, `AT PORT` on 6502, port range and duplicate chip
+refusals) and refreshed the readable source-profile comments in `main.s` and
+`program.c`. Brickwright updated `docs/BREADBOARD-FIXTURES.md` to name the
+block/C ROM pipeline and source profiles, and marked EX-01, EX-02 and EX-04
+complete in the breadboard roadmap. EX-03 remains open only for browser-level
+coverage of the live widgets/faces.
+
+
+EX-03 browser coverage: added `bw-circuit-ui/test/ay-face.html` and
+`test/ay-face.test.js` (Playwright/Vite) proving the AyFace polls live AY
+voices and VIA B, shows CHIP register lines, distinguishes register-rendered
+machine audio from probe voltage in EN and DE, and updates selection/voice
+rows. Registered it in `test:browser` and the interaction CI workflow; also
+registered the previously unlisted `test/decoded-map.test.js` in the unit
+test script. With a local `vite`/React plugin and the cached Chromium
+binary linked, both `test/ay-face.test.js` and `test/vdp-keyboard.test.js`
+(the latter includes the missing-font badge regression) pass.
+
+
+EX-03 dedicated Controller browser coverage: added root test
+`test/controller-widgets-browser.test.mjs` with `test/controller-widgets.html`.
+It renders the real `ControllerPanelView` over a `bw-board` `ControllerPanel`
+in Chromium via Vite, feeds the declared AY Audio, Machine Status and VIA
+Status widgets through `setAudioState` / `setStatusState`, and asserts the
+live voice rows, VIA B byte, AY register rows, CRTC/PS-2 lines and German
+edit/add-widget chrome (`locale: de-DE`). The Vite harness resolves the GUI
+package's React 16 scope and falls back to packaged files for overlay-relative
+imports; `vite` is now a root devDependency with its lockfile entry. EX-03 is
+complete in the roadmap.

@@ -179,6 +179,7 @@
         "digitaljs": "^0.14.2",
         "jszip": "3.10.1",
         "playwright": "^1.62.1",
+        "vite": "^8.2.1",
         "yosys2digitaljs": "^0.10.3"
     },
     "dependencies": {
