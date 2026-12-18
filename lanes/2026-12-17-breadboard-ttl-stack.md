@@ -245,3 +245,20 @@ is `kind: full`, and `machine-roms-boot` tests its parse, C emission and
 round-trip. The shipped ROM is still produced by the hand-assembled generator
 in `scripts/build-machine-roms.mjs`; rebuilding it from the block/C path
 remains open.
+
+
+EX-01 executable blocks progress: `sb3-creator` now parses `DEVICE Z80`
+`MAP` and `CHIP <name> = MC6845|MC6850|74HC244 IN buffer AT PORT $xxxx`
+declarations and provides `write crtc register <r> value <v>`,
+`write acia data value <v>`, `write memory <addr> value <v>`, `read input
+buffer` and `read memory <addr>`. The Z80 C emitter declares the matching
+`__sfr __at` ports and bounded helpers (`bw_crtc_reg`, `bw_acia_tx`,
+`bw_mem_w8/r8`, `bw_input_buffer`); `cToPseudocode` recovers the declarations
+and syntax (including the port block). `z80-text-terminal/program.bw` is now
+an executable Z80 blocks program (40x25x8 CRTC setup, shared-RAM `A` at
+`$F000`, ACIA `K`, input-buffer poll writing `$F001`/`$F000`) with index
+`kind: full`; `machine-roms-boot` tests its parse, C shape, declarations and
+byte-identical blocks↔C round-trip. The shipped ROM still comes from
+`scripts/build-machine-roms.mjs`; regenerating it from the block/C path and
+explicit refusal paths remain open. Synced the vendored compiler (overlay and
+packages mirror) at `sb3-creator@e82e6205`.
