@@ -1233,18 +1233,6 @@ on the VPS.
 
 ### Next Linux Arcade capabilities
 
-- **Computed periodic intervals.** Use the eight projects whose interval
-  periods are now reported during registration-site discovery. Examples
-  include `Spageetus/arcade-moving-platforms`, `carterobviously-creator/musicgen`,
-  and the Python project `mooman/snake`. Trace PXT's evaluation of the period
-  at registration and its behavior for small or nonpositive periods.
-  Lower integer expressions resolved in the registering scope and test
-  that changing a captured source variable later leaves existing registrations
-  independent. Include different periods from repeated setup, computed
-  periods inside a callback, source-located errors, and a Python replay.
-  Compare RGB frames with pinned PXT and re-audit all eight unchanged
-  projects. Record any previously reported blocker that remains.
-
 - **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
   with its own lifetime, position and draw order. Trace the pinned legacy
   renderer's text scrolling, edge clamping and placement below a speaker
@@ -1765,11 +1753,13 @@ node scripts/probes/arcade-linux-aot/verify-player-lives.mjs /tmp/arcade-linux-p
 
 The [timed fixture](../scripts/probes/arcade-linux-aot/timed-game.ts)
 uses two `game.onUpdateInterval` callbacks and one button callback.
-The probe accepts up to eight registration sites and 64 active registrations
-in the root scene. Periods are integer literals from 1 through 60,000
-milliseconds. Callbacks can use inline bodies or named parameterless
-procedures. Inline callbacks can retain globals and namespace state.
-A registration takes effect when its statement runs, including inside
+The probe accepts up to 64 authored sites and 64 active registrations
+in the root scene. A period is a numeric expression in milliseconds.
+It is evaluated once in the registering scope. A negative period skips
+registration, a zero period fires once per frame, and positive fractional
+periods retain their precision. Callbacks can use inline bodies or named
+parameterless procedures. Inline callbacks can retain globals and namespace
+state. Registration takes effect when its statement runs, including inside
 a setup procedure or another interval callback. Repeated calls create
 independent registrations.
 

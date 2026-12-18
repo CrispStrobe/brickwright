@@ -4958,13 +4958,14 @@ void game_start_startup_script(void (*run)(struct arcade_fiber *), void *locals,
 
 enum { MAX_INTERVAL_REGISTRATIONS = 64 };
 struct arcade_interval {
-    uint64_t due;
-    unsigned period, site;
+    double due, period;
+    unsigned site;
 };
 static struct arcade_interval intervals[MAX_INTERVAL_REGISTRATIONS];
 static unsigned interval_count;
 
-void game_register_interval(unsigned period, unsigned site, const char *source, int line) {
+void game_register_interval(double period, unsigned site, const char *source, int line) {
+    if (period < 0) return;
     if (current_dialog_depth() || interval_count == MAX_INTERVAL_REGISTRATIONS) {
         fprintf(stderr, "%s:%d: Use up to %u periodic registrations in the root Arcade scene.\n",
             source, line, MAX_INTERVAL_REGISTRATIONS);

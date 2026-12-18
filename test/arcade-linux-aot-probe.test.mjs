@@ -598,9 +598,7 @@ test('Arcade periodic callbacks lower in source order with independent deadlines
 });
 
 for (const [label, before, after, diagnostic] of [
-    ['zero period', '200, function', '0, function', /Integer must be between 1 and 60000/],
-    ['period outside the supported range', '200, function', '60001, function', /Integer must be between 1 and 60000/],
-    ['computed period', '200, function', '100 + 100, function', /Expected an integer literal/],
+    ['Boolean period', '200, function', 'true, function', /Expected an Arcade number value/],
     ['async callback', '200, function', '200, async function', /synchronous, parameterless periodic callback/],
     ['parameterized callback', '200, function ()', '200, function (count)', /synchronous, parameterless periodic callback/],
     ['expression-bodied callback', '400, () => {\n    cursor.y += -pulses\n}', '400, () => movePulse()', /synchronous, parameterless periodic callback/],
@@ -615,8 +613,8 @@ for (const [label, before, after, diagnostic] of [
 
 test('the Arcade probe bounds the number of registered periodic callbacks', () => {
     const more = 'game.onUpdateInterval(2, function () {})\n';
-    assert.doesNotThrow(() => lowerArcadeProbe(timedSource + more.repeat(6)));
-    assert.throws(() => lowerArcadeProbe(timedSource + more.repeat(7)), /up to eight periodic callback sites/);
+    assert.doesNotThrow(() => lowerArcadeProbe(timedSource + more.repeat(62)));
+    assert.throws(() => lowerArcadeProbe(timedSource + more.repeat(63)), /up to 64 periodic callback sites/);
 });
 
 const lifetimeSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/lifetime-game.ts', import.meta.url), 'utf8');
@@ -2661,4 +2659,24 @@ test('named periodic scripts preserve the registry cursor across frame suspensio
     assert.match(c, /unsigned interval_cursor;/);
     assert.match(c, /game_next_interval\(&locals->interval_cursor, millis\)/);
     assert.match(c, /case 1:[\s\S]+game_fiber_play_tone\(fiber, 300, 60, 1,[\s\S]+arcade_resume_1:;[\s\S]+case 2:/);
+});
+
+test('period expressions use the registering scope and are emitted once', () => {
+    const source = `let marker = sprites.create(img\`77\`, SpriteKind.Player)
+function step() { marker.x += 1 }
+function period(base: number): number { return base + randint(1, 10) }
+function install(delay: number) {
+    game.onUpdateInterval(period(delay) / 2, step)
+    delay += 80
+    game.onUpdateInterval(delay, step)
+}
+install(60)
+`;
+    const c = lowerArcadeProbe(source, 'computed-period.ts');
+    const computed = c.split('\n').find(line => line.startsWith('game_register_interval('));
+    assert.match(computed, /arcade_procedure_1\(value_\d+\).*\(2\).*\/.*, 1,/);
+    assert.equal(computed.match(/arcade_procedure_1\(/g).length, 1);
+    assert.match(c, /game_register_interval\(value_\d+, 2,/);
+    assert.throws(() => lowerArcadeProbe(source.replace('period(delay) / 2', 'install(delay)'), 'period-cycle.ts'),
+        /period-cycle\.ts:5:\d+ Arcade procedures cannot call themselves/);
 });

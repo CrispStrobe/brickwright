@@ -445,8 +445,11 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         activeProcedures.add(id);
         const effects = {moves: false, waits: false, finishes: false, callees: new Set()};
         function visit (child) {
-            // Registration does not run its handler in the registering procedure.
-            if (ts.isCallExpression(child) && name(child.expression) === 'game.onUpdateInterval') return;
+            if (ts.isCallExpression(child) && name(child.expression) === 'game.onUpdateInterval') {
+                // Only the period expression runs in the registering procedure.
+                if (child.arguments.length) visit(child.arguments[0]);
+                return;
+            }
             if (isExplicitMove(child)) effects.moves = true;
             if (waitsInTileHandler(child)) effects.waits = true;
             if (isFinishCall(child) || (ts.isCallExpression(child) && implicitFinishCalls.has(name(child.expression)))) {
@@ -630,7 +633,7 @@ game_continue_after_tile_move(${resume});`));
     }
     function collectIntervals (node) {
         if (ts.isCallExpression(node) && name(node.expression) === 'game.onUpdateInterval') {
-            if (intervals.size === 8) refuse(node, 'This probe supports up to eight periodic callback sites.');
+            if (intervals.size === 64) refuse(node, 'This probe supports up to 64 periodic callback sites.');
             const [period, argument] = call(node, 2);
             const callback = unwrapHandler(argument);
             const inline = syncCallback(callback);
@@ -641,7 +644,7 @@ game_continue_after_tile_move(${resume});`));
                 refuse(callback, 'Expected a synchronous, parameterless periodic callback.');
             }
             const block = procedure ? procedure.definition.body : callback.body;
-            intervals.set(node, {site: intervals.size + 1, callback, procedure, block, period: integer(period, 1, 60000)});
+            intervals.set(node, {site: intervals.size + 1, callback, procedure, block, period});
         }
         ts.forEachChild(node, collectIntervals);
     }
@@ -2769,7 +2772,9 @@ game_continue_after_tile_move(${resume});`));
             return (scope.has(child.text) && scope.get(child.text) !== globals.get(child.text)) ||
                 callbackSprites.has(child.text) || contact?.name === child.text;
         })) refuse(callback, 'An Arcade periodic callback can retain globals and namespace state only.');
-        return `game_register_interval(${period}, ${site}, __FILE__, __LINE__);`;
+        const milliseconds = coordinateOperand(period, scope) ?
+            coordinateExpression(period, scope) : integerExpression(period, scope);
+        return `game_register_interval(${milliseconds}, ${site}, __FILE__, __LINE__);`;
     }
 
     function handlerBinding (node, scope) {
