@@ -296,3 +296,14 @@ refusals) and refreshed the readable source-profile comments in `main.s` and
 block/C ROM pipeline and source profiles, and marked EX-01, EX-02 and EX-04
 complete in the breadboard roadmap. EX-03 remains open only for browser-level
 coverage of the live widgets/faces.
+
+
+EX-03 browser coverage: added `bw-circuit-ui/test/ay-face.html` and
+`test/ay-face.test.js` (Playwright/Vite) proving the AyFace polls live AY
+voices and VIA B, shows CHIP register lines, distinguishes register-rendered
+machine audio from probe voltage in EN and DE, and updates selection/voice
+rows. Registered it in `test:browser` and the interaction CI workflow; also
+registered the previously unlisted `test/decoded-map.test.js` in the unit
+test script. With a local `vite`/React plugin and the cached Chromium
+binary linked, both `test/ay-face.test.js` and `test/vdp-keyboard.test.js`
+(the latter includes the missing-font badge regression) pass.
