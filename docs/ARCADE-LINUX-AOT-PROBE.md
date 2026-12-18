@@ -1288,7 +1288,43 @@ The audit and playback receipts are at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-sprite-images-qualification/`
 on the VPS.
 
+### Cycle 112 after bitmap flips and outlines
+
+The native audit rose from 332 to **336 smoke passes out of 1,199**.
+All 332 previous passes retained their six sampled RGB hashes.
+Pinned offline PXT also compiled `StewH123/happy-flower-stewart-huddleston`, `chudave1/my-donkey-kong-`, `Galigomez30/take-me-home`, `Bethellu/platformer`.
+
+All 229 probe tests passed. Three replays matched 39 RGB samples
+against pinned PXT. They cover shared bitmaps, odd and even dimensions,
+two flips restoring the image, clipped and reversed rectangle edges,
+and a collision caused by an opaque pixel moving to the opposite side.
+The five existing sprite-image replays also matched 67 frames.
+
+The original `happy-flower-stewart-huddleston` snapshot matched
+opaque projectile pixels across 5 spawns in
+native SDL and pinned PXT, including the horizontally flipped artwork.
+
+The audit and playback receipts are at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-flips-outlines-qualification/`
+on the VPS.
+
 ### Next Linux Arcade capabilities
+
+- **Numeric enum kinds in sprite event registration.** Use
+  `ripkinz/under-the-under-the-undertale`, where creation already lowers
+  `SpriteKindCustom.Attack` and the overlap registration rejects it.
+  Resolve constant enum members through the same numeric kind values
+  that creation and `setKind` use. Replay matching and nonmatching
+  handlers, same-value enum aliases, and a default-valued enum member.
+  Compare emitted events against pinned PXT before re-auditing the
+  unchanged project.
+
+- **Slash game-over effect.** Use `Usershame/platformer`, where a tile
+  overlap calls `game.over(false, effects.slash)`. Trace the pinned effect's
+  frame timing and palette changes. Route both ending APIs to the
+  matching image effect and replay an active tile contact, a stopped
+  game timestamp, and a restart. Compare sampled RGB frames with PXT
+  and record the next blocker on the unchanged archive.
 
 - **Frame callbacks registered from setup procedures.** Start with
   `screenShake` in `NeverStopTheCoder/Crazy-effect-extension/Uu.ts`.
