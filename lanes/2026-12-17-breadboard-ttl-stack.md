@@ -592,3 +592,30 @@ the bus to prove capture stalls with no duplicate; releasing ACK captures
 the waiting byte exactly once and a follow-up zero byte transfers normally.
 bw-board ENG-32 parallel-handshake stage and Brickwright LAB-15 are marked
 complete.
+
+
+LAB-12 completed: `bw-board` `e2ccaf9c` adds `src/serial-terminal.js` and
+`test/lab12-two-serial-terminals.test.mjs`. `SerialTerminal` wraps the
+shared 8N1 edge schedule/decoder with per-terminal baud, decoded received
+bytes, and framing-error counts/callback; `createUartRx` now exposes
+framing errors without changing its byte output. Tests exchange payloads
+including `0x00` both ways at 9600 and 115200 baud, report framing failures
+for 4800/19200 receivers against a 9600 sender while a matching receiver is
+clean, and verify `ByteLevelSerialBridge` labels itself non-bit-timed with
+no framing-error detection while still transporting bytes intact.
+bw-board ENG-32 serial stage and Brickwright LAB-15/LAB-12 are marked
+complete.
+
+
+LAB-13 completed: `bw-board` `464580fa` adds
+`test/lab13-optical-modem.test.mjs`. An active-low MCU/LED transmitter
+(idle high = LED dark, fail-safe) drives a 2 cm air `light_path` into a
+phototransistor receiver with a 10k load; the collector threshold is
+sampled at quarter-bit intervals into a 1000-baud UART edge decoder. The
+test recovers `0xA5` and a multi-byte `0x00/0x55/0xff` frame through the
+optical path with explicit dark-high/lit-low collector spans and zero
+framing errors. Blocking the beam makes path light zero and receiver dark
+high, so a frame sent during the outage decodes to nothing without framing
+garbage; restoring the beam lets the next `0x5A` frame decode and the
+collector modulate low again. bw-board ENG-32 optical stage and Brickwright
+LAB-13 are marked complete.
