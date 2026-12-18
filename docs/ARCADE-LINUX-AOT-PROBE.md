@@ -1210,7 +1210,40 @@ The audit and playback receipts are at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-rest-dissolve-qualification/`
 on the VPS.
 
+### Cycle 112 after procedure-based interval registration
+
+The native audit rose from 330 to **331 smoke passes out of 1,199**.
+All 330 continuing passes retained their six sampled RGB hashes. The
+original `jakoblexis/2dshooter` project cleared the named interval call
+in its setup procedure and compiled with pinned PXT without network
+access. All 228 probe tests passed.
+
+The interval replays matched 63 RGB samples against PXT. They cover
+registration order, reusing a setup procedure without sharing a deadline,
+registering from a running interval, and resuming a blocked named
+callback with its place in the frame intact. The four existing
+frame-music replays and the timed SDL and SAMD51 fixture also passed.
+After the opening dialogs and melody, the original game produced matching
+crosshair, enemy and power-up positions in both runtimes. Both spawned
+the second enemy 1,000 ms after the first.
+
+The audit and playback receipts are at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-registered-intervals-qualification/`
+on the VPS.
+
 ### Next Linux Arcade capabilities
+
+- **Computed periodic intervals.** Use the eight projects whose interval
+  periods are now reported during registration-site discovery. Examples
+  include `Spageetus/arcade-moving-platforms`, `carterobviously-creator/musicgen`,
+  and the Python project `mooman/snake`. Trace PXT's evaluation of the period
+  at registration and its behavior for small or nonpositive periods.
+  Lower integer expressions resolved in the registering scope and test
+  that changing a captured source variable later leaves existing registrations
+  independent. Include different periods from repeated setup, computed
+  periods inside a callback, source-located errors, and a Python replay.
+  Compare RGB frames with pinned PXT and re-audit all eight unchanged
+  projects. Record any previously reported blocker that remains.
 
 - **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
   with its own lifetime, position and draw order. Trace the pinned legacy
