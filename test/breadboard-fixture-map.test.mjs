@@ -68,25 +68,27 @@ test('BASE-01 changed-wire and unsupported-mode expectations are named per fixtu
 test('Z80 terminal fixture wires the PS/2 DA strobe on both seated and flat circuits', () => {
   for (const file of ['circuit.json', 'circuit-flat.json']) {
     const circuit = JSON.parse(readFileSync(join(ROOT, 'overlay', 'scratch-gui', 'examples', 'z80-text-terminal', file), 'utf8'));
-    const endpoints = (w) => {
-      const end = (x) => typeof x === 'string' ? { part: x, terminal: w.fromTerminal ?? w.toTerminal } : x;
-      if (typeof w.from === 'string') {
-        return [[w.from, w.fromTerminal], [w.to, w.toTerminal]];
-      }
-      return [[w.from.part, w.from.terminal], [w.to.part, w.to.terminal]];
+    const endpoints = (w) => typeof w.from === 'string'
+      ? [[w.from, w.fromTerminal], [w.to, w.toTerminal]]
+      : [[w.from.part, w.from.terminal], [w.to.part, w.to.terminal]];
+    const parent = new Map();
+    const find = (key) => {
+      let root = key;
+      while (parent.has(root) && parent.get(root) !== root) root = parent.get(root);
+      return root;
     };
-    const daWires = circuit.wires.filter((w) => endpoints(w).some(([part, terminal]) =>
-      part === 'kbd1' && String(terminal).toLowerCase() === 'da'));
-    const partners = daWires.flatMap(endpoints).filter(([part, terminal]) =>
-      !(part === 'kbd1' && String(terminal).toLowerCase() === 'da'));
-    const names = partners.map(([part, terminal]) => `${part}.${terminal}`);
-    assert.ok(names.includes('glue2.2a') && names.includes('glue2.2b'),
-      `${file}: kbd1.da reaches both tied inputs of the inverter gate`);
-    const inverted = circuit.wires.some((w) => {
-      const pts = endpoints(w);
-      return pts.some(([p, t]) => p === 'glue2' && t === '2y') &&
-        pts.some(([p, t]) => p === 'cpu1' && t === 'intb');
-    });
-    assert.ok(inverted, `${file}: DA inverter drives Z80 /INT (cpu1.intb)`);
+    const union = (a, b) => {
+      const ra = find(a), rb = find(b);
+      if (ra !== rb) parent.set(ra, rb);
+    };
+    for (const wire of circuit.wires) {
+      const [a, b] = endpoints(wire).map(([part, terminal]) => `${part}.${terminal}`);
+      union(a, b);
+    }
+    const daNet = find('kbd1.da');
+    for (const target of ['glue2.2a', 'glue2.2b']) {
+      assert.equal(find(target), daNet, `${file}: ${target} shares the kbd1.da strobe net`);
+    }
+    assert.equal(find('glue2.2y'), find('cpu1.intb'), `${file}: DA inverter drives Z80 /INT (cpu1.intb)`);
   }
 });

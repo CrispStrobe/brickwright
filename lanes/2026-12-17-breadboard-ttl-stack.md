@@ -333,3 +333,17 @@ $40, ACIA $80) with typed PS/2 scan codes converted by the BDOS keyboard shim:
 `10 PRINT 6*7` / `RUN` prints `42` in the CRTC shared-RAM screen. The prior
 compact BBC test that fed host key arrays directly was replaced. MUSIC-01,
 Z80-01 and Z80-02 are marked complete in the roadmap.
+
+Z80 terminal PS/2 screen keyboard and CP/M console path: `bw-board`
+`src/ps2-ascii.js` decodes PS/2 Set 2 make/break frames (Shift, Caps Lock,
+Enter, Space, Backspace, arrows) into ASCII, and `z80-adapter.js`'s CP/M BDOS
+shim now reads the wired `$40` buffer through the PS/2 bridge when no serial
+keys are queued, falling back to `sendSerial`. Brickwright
+`overlay/scratch-gui/src/lib/bw-machines/ps2-scancodes.js` maps browser
+`KeyboardEvent.code` to Set 2 frames and supplies a wired-board `keyIn`; the
+mirrored Z80 screen face (`MachineConsole` + `debug-panel.jsx`) now uses
+`ps2-set2` when the Z80 runner exposes PS/2 input, with blur releasing held
+keys without routing screen typing into serial input. Covered by
+`bw-board/test/ps2-ascii.test.mjs`, `test/z80-text-terminal.test.mjs`
+(wired CP/M console reads `6*7` through PS/2 input), Brickwright
+`test/ps2-scancodes.test.mjs`, and `test/machine-console-window-blur.test.mjs`.

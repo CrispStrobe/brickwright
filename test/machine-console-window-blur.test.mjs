@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {keyToBytes} from '../overlay/scratch-gui/src/lib/bw-debug/terminal-keys.js';
 import {makeT} from '../overlay/scratch-gui/src/lib/bw-i18n.js';
 import {pcSet1Bytes} from '../overlay/scratch-gui/src/lib/bw-machines/pc-scancodes.js';
+import {ps2Set2Bytes} from '../overlay/scratch-gui/src/lib/bw-machines/ps2-scancodes.js';
 import {spectrumKeyboardEvent} from '../overlay/scratch-gui/src/lib/bw-machines/spectrum-keyboard.js';
 import {ps2ButtonBit, ps2Delta} from '../overlay/scratch-gui/src/lib/bw-machines/ps2-pointer.js';
 
@@ -66,10 +67,10 @@ function harness(props, canvas = null, useOwnerDocument = false) {
         }
     };
     React.useLayoutEffect = React.useEffect;
-    const Component = new Function('React', 'pcSet1Bytes', 'ps2ButtonBit', 'ps2Delta', 'useMachineExport', 'ImageData',
+    const Component = new Function('React', 'pcSet1Bytes', 'ps2Set2Bytes', 'ps2ButtonBit', 'ps2Delta', 'useMachineExport', 'ImageData',
         'spectrumKeyboardEvent', 'keyToBytes', 'makeT', 'createRgbaFramePainter', 'isRgbaFrame', `${helpSource}
 ${componentBody}; return MachineConsole;`)(
-        React, pcSet1Bytes, ps2ButtonBit, ps2Delta, () => ({}), class {
+        React, pcSet1Bytes, ps2Set2Bytes, ps2ButtonBit, ps2Delta, () => ({}), class {
             constructor(data, width, height) {
                 if (width <= 0 || height <= 0 || data.length !== width * height * 4) throw new RangeError('Bad frame');
             }
@@ -726,4 +727,26 @@ test('the machine canvas safely reuses frame storage until the video mode change
         assert.deepEqual(allocations, [[2, 1], [1, 2]]);
         assert.deepEqual(colors, [3, 7, 9]);
     } finally { ui.unmount(); ui.restore(); }
+});
+
+
+test('PS/2 screen keyboard sends Set 2 frames and releases held keys on blur without serial duplication', () => {
+    const keys = [], serial = [];
+    const ui = harness({keyboardSet: 'ps2-set2', keyIn: byte => { keys.push(byte); return true; },
+        serialIn: null});
+    try {
+        ui.key('ShiftLeft'); ui.key('Digit8');
+        assert.deepEqual(keys, [...ps2Set2Bytes('ShiftLeft', true), ...ps2Set2Bytes('Digit8', true)]);
+        assert.deepEqual(serial, [], 'screen typing does not leak into the serial input path');
+        ui.down();
+        const beforeBlur = keys.length;
+        ui.dispatch('blur');
+        assert.deepEqual(keys.slice(beforeBlur), [
+            ...ps2Set2Bytes('ShiftLeft', false), ...ps2Set2Bytes('Digit8', false),
+        ]);
+        const released = keys.length;
+        ui.dispatch('blur');
+        assert.equal(keys.length, released, 'repeated blur does not duplicate key-up frames');
+        assert.deepEqual(serial, []);
+    } finally { ui.restore(); }
 });

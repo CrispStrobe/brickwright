@@ -744,8 +744,12 @@ class DebugPanel extends React.Component {
         if (screen && typeof runner.video === 'function' &&
             typeof window !== 'undefined' &&
             typeof window.bwMirrorMachineVideo === 'function') {
+            const keyboardSet = spectrum ? 'spectrum'
+                : ['i80286', 'i80386'].includes(nextKind) ? 'at-set1'
+                    : nextKind === 'z80' && typeof runner.keyIn === 'function' ? 'ps2-set2'
+                        : 'xt-set1';
             window.bwMirrorMachineVideo({videoFn: () => runner.video(), widget: screen, transient: !declaredScreen,
-                keyboardSet: spectrum ? 'spectrum' : ['i80286', 'i80386'].includes(nextKind) ? 'at-set1' : 'xt-set1',
+                keyboardSet,
                 // The Controller screen face it shows in (controller-machine-faces.js).
                 face: spectrum ? 'zx' : ['i8086', 'i80286', 'i80386'].includes(nextKind) ? 'pc' :
                     machinePreset === 'CPM64K_TMS9918' ? 'tms9918' : undefined,
