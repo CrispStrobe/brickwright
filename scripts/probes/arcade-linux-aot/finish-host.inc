@@ -173,7 +173,7 @@ static unsigned ending_image_steps;
 static uint16_t ending_image_random;
 
 static bool ending_image_effect(enum arcade_effect effect) {
-    return effect == ARCADE_EFFECT_MELT || effect == ARCADE_EFFECT_SPLATTER;
+    return effect == ARCADE_EFFECT_MELT || effect == ARCADE_EFFECT_SPLATTER || effect == ARCADE_EFFECT_DISSOLVE;
 }
 
 static void begin_ending_effect(enum arcade_effect effect) {
@@ -240,10 +240,13 @@ static void draw_ending(SDL_Renderer *renderer) {
     bool refresh = !ending_background;
     const enum arcade_effect effect = finish_effects[finish_win];
     if (ending_image_effect(effect)) {
+        const unsigned interval = effect == ARCADE_EFFECT_DISSOLVE ? 100 : ENDING_IMAGE_INTERVAL_MS;
         while (ending_image_steps < ENDING_IMAGE_STEPS &&
-                effect_clock - finish_opened_at >= ending_image_steps * ENDING_IMAGE_INTERVAL_MS) {
+                effect_clock - finish_opened_at >= ending_image_steps * interval) {
             if (effect == ARCADE_EFFECT_MELT) melt_ending_frame();
-            else splatter_ending_frame();
+            else if (effect == ARCADE_EFFECT_DISSOLVE) {
+                dissolve_pixels(last_frame, WIDTH, HEIGHT, RGB_PIXEL_SIZE, &ending_image_random);
+            } else splatter_ending_frame();
             ending_image_steps++;
             refresh = true;
         }

@@ -2609,3 +2609,25 @@ test('legacy tones in frame scripts use the existing frame continuation', () => 
     assert.match(c, /game_fiber_play_tone\(fiber, 440, 240, 1, __FILE__, __LINE__\)/);
     assert.match(c, /case 1: goto arcade_resume_1/);
 });
+
+test('legacy rests clamp short waits and propagate suspension through helpers', () => {
+    const source = [
+        'function hold() { music.rest(music.beat(BeatFraction.Eighth)) }',
+        'music.rest(0)',
+        'controller.A.onEvent(ControllerButtonEvent.Pressed, () => {',
+        '    hold()',
+        '    scene.setBackgroundColor(8)',
+        '})'
+    ].join('\n');
+    const c = lowerArcadeProbe(source, 'legacy-rest.ts');
+    assert.match(c, /game_fiber_play_tone\(fiber, 0, arcade_max\(20, 0\), 1, __FILE__, __LINE__\)/);
+    assert.match(c, /game_fiber_play_tone\(fiber, 0, arcade_max\(20, game_music_beat\(1, 8\)\), 1, __FILE__, __LINE__\)/);
+    assert.match(c, /arcade_resume_1:;[\s\S]+game_background\(8\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('music.rest(0)', 'music.rest(true)'), 'rest.ts'),
+        /rest\.ts:2:\d+ Expected an Arcade number value/);
+});
+
+test('both ending APIs admit dissolve as an ending image effect', () => {
+    assert.match(lowerArcadeProbe('game.over(false, effects.dissolve)'), /game_finish_legacy\(false, ARCADE_EFFECT_DISSOLVE\)/);
+    assert.match(lowerArcadeProbe('game.setGameOverEffect(true, effects.dissolve)'), /game_set_finish_effect\(true, ARCADE_EFFECT_DISSOLVE\)/);
+});

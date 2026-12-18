@@ -382,7 +382,9 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
     })), emit);
     const music = arcadeMusic(ts, {name, call, integer, refuse}, projectFiles);
     const isLegacyTone = node => ts.isCallExpression(node) && name(node.expression) === 'music.playTone';
-    const blocksOnMusic = node => ts.isCallExpression(node) && (isLegacyTone(node) || music.waits(node));
+    const isMusicRest = node => ts.isCallExpression(node) && name(node.expression) === 'music.rest';
+    const blocksOnMusic = node => ts.isCallExpression(node) &&
+        (isLegacyTone(node) || isMusicRest(node) || music.waits(node));
     const waitsInTileHandler = node => isDialog(node) || isPause(node) || isPauseUntil(node) || blocksOnMusic(node);
     const procedureBodies = new Map();
     const procedureDeclarations = new WeakMap();
@@ -1734,6 +1736,7 @@ game_continue_after_tile_move(${resume});`));
         if (!effect || effect.kind === ts.SyntaxKind.NullKeyword) return 'ARCADE_EFFECT_NONE';
         const key = /^effects\.([a-zA-Z]+)$/.exec(name(effect))?.[1];
         if (key === 'melt') return 'ARCADE_EFFECT_MELT';
+        if (key === 'dissolve') return 'ARCADE_EFFECT_DISSOLVE';
         if (key === 'splatter') return 'ARCADE_EFFECT_SPLATTER';
         if (!screenEffects.has(key)) refuse(effect, 'Use an admitted MakeCode ending screen effect.');
         return 'ARCADE_EFFECT_' + effectKinds.get(key);
@@ -3292,10 +3295,14 @@ arcade_resume_${step}:;`);
                 }
                 if (fiber && blocksOnMusic(operation)) {
                     const step = ++fiber.steps;
-                    const playback = isLegacyTone(operation) ?
-                        orderedIntegers(call(operation, 2), scope, args =>
-                            `game_fiber_play_tone(fiber, ${args.join(', ')}, ${step}, __FILE__, __LINE__);`) :
-                        music.emit(operation, null, step, Boolean(fiber.musicUnderDialog));
+                    let playback;
+                    if (isMusicRest(operation)) {
+                        const [duration] = call(operation, 1);
+                        playback = `game_fiber_play_tone(fiber, 0, arcade_max(20, ${integerExpression(duration, scope)}), ${step}, __FILE__, __LINE__);`;
+                    } else if (isLegacyTone(operation)) {
+                        playback = orderedIntegers(call(operation, 2), scope, args =>
+                            `game_fiber_play_tone(fiber, ${args.join(', ')}, ${step}, __FILE__, __LINE__);`);
+                    } else playback = music.emit(operation, null, step, Boolean(fiber.musicUnderDialog));
                     return located(statement, `${playback} goto arcade_fiber_return;
 arcade_resume_${step}:;`);
                 }

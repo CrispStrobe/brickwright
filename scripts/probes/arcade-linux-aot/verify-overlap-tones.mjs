@@ -106,4 +106,33 @@ assert.equal(mixed.music.hash, pcmHash(mixed.ms, simultaneousNotes), 'Each activ
 assert.equal(concurrent.trace[11].music.stops, 1);
 assert.equal(concurrent.trace[11].music.peak, 0);
 
-await writeFile(join(output, 'receipt.json'), JSON.stringify({overlap, heard, concurrent, simultaneous}, null, 2) + '\n');
+const rests = await replay('rests-and-concurrent-tone', `
+scene.setBackgroundColor(8)
+controller.A.onEvent(ControllerButtonEvent.Pressed, () => {
+    music.playTone(300, 240)
+    scene.setBackgroundColor(7)
+})
+function phrase() {
+    music.rest(0)
+    scene.setBackgroundColor(5)
+    music.rest(-8)
+    scene.setBackgroundColor(6)
+    music.rest(music.beat(BeatFraction.Eighth))
+    scene.setBackgroundColor(9)
+}
+controller.B.onEvent(ControllerButtonEvent.Pressed, () => {
+    scene.setBackgroundColor(3)
+    phrase()
+})
+`, 23, {4: '+a', 5: '-a', 7: '+b', 8: '-b'},
+[0, 1, 2, 3, 5, 6, 10, 11, 13, 14, 17, 18, 22]);
+const restNotes = instructions(rests);
+assert.deepEqual(restNotes, [[300, 240], [0, 20], [0, 20], [0, 62]]);
+const restStart = startsOf(rests);
+assert.equal(restStart.length, 1, 'Only the audible tone takes a mixer slot');
+const uninterrupted = [{hz: 300, duration: 240, start: restStart[0].ms}];
+for (const sample of rests.trace.slice(restStart[0].frame)) {
+    assert.equal(sample.music.hash, pcmHash(sample.ms, uninterrupted), `Rest changes no samples at ${sample.ms} ms`);
+}
+
+await writeFile(join(output, 'receipt.json'), JSON.stringify({overlap, heard, concurrent, simultaneous, rests, restNotes}, null, 2) + '\n');

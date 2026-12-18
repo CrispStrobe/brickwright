@@ -1227,18 +1227,6 @@ on the VPS.
   Cover storage captured by a callback and report invalid lengths at the
   authored location. Re-audit the original source and record whether
   `LightSource` classes or a graphics API are the next blocker.
-- **Dissolve on the ending screen.** Use `jakoblexis/2dshooter` and
-  `game.over(false, effects.dissolve)`. Trace the pinned effect's pixel
-  selection, timing and completion in the modal ending scene. Compare
-  the first effect frame, several seeded intermediate frames and final
-  score screen against PXT. Check that restart and ordinary ending
-  effects still work, then re-audit the original snapshot.
-- **Legacy music rests.** Use `akvamor/creation-of-hatred`, which
-  now reaches `music.rest(music.beat(BeatFraction.Quarter))` inside
-  its theme loop. Pinned PXT plays a zero-frequency tone with a
-  minimum duration of 20 ms. Cover short and beat-length rests,
-  concurrent audible notes, and resume after the rest. Re-audit the
-  original archive after matching the timing and audio.
 - **Numeric fallback expressions.** Use the Mode 7 archive
   `Quarequin/snes-mode7`, which uses `cx || calcMode7(dx, to.width)`.
   Compare whether pinned PXT keeps or replaces positive, negative, zero
@@ -1354,7 +1342,9 @@ handler also have a direct playback path.
 whole beat in milliseconds and accepts named `BeatFraction` values.
 The duration is read when a tone starts, so tempo changes apply to
 the next note. Overlap handlers retain their sprite references across
-the wait.
+the wait. `music.rest(milliseconds)` suspends the same scripts, with a
+minimum wait of 20 ms and a supported range through 2,000 ms. It accepts
+`music.beat(...)` and leaves concurrent audio playing.
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify-overlap-tones.mjs /tmp/arcade-overlap-tones
@@ -1647,8 +1637,9 @@ the pinned melody presets. The default win and loss melodies play
 automatically. Modern wins default to confetti and modern losses melt
 the captured screen in 15 passes. `game.setGameOverEffect` selects an
 admitted screen effect, including `effects.melt`, `effects.splatter`,
-or `effects.none`. Splatter stamps the pinned seven masks onto the
-captured screen in 15 passes. The legacy
+`effects.dissolve` and `effects.none`. Splatter stamps the pinned seven
+masks onto the captured screen in 15 passes. Dissolve erases seeded
+rectangle outlines in 15 passes spaced 100 ms apart. The legacy
 `game.over([win[, effect]])` uses its optional effect, or a static
 background if it was omitted. An explicit `game.setGameOverEffect`
 setting takes precedence over that legacy argument.

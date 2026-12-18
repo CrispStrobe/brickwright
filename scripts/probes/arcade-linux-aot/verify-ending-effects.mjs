@@ -16,6 +16,8 @@ const cases = [
     ['legacy-confetti', '', 'game.over(false, effects.confetti)'],
     ['legacy-melt', '', 'game.over(true, effects.melt)'],
     ['legacy-splatter', '', 'game.over(false, effects.splatter)'],
+    ['legacy-dissolve', '', 'game.over(false, effects.dissolve)'],
+    ['configured-dissolve', 'game.setGameOverEffect(false, effects.dissolve)', 'game.gameOver(false)'],
     ['legacy-keeps-explicit', 'game.setGameOverEffect(true, effects.none)', 'game.over(true, effects.confetti)'],
     ['legacy-keeps-other-default', 'game.setGameOverEffect(true, effects.none)', 'game.over(false, effects.none)'],
     ['clear-old-particles', 'effects.confetti.startScreenEffect()\ngame.setGameOverEffect(false, effects.none)', 'game.gameOver(false)']

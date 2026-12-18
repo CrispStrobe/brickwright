@@ -30,14 +30,17 @@ controller.A.onEvent(ControllerButtonEvent.Pressed, function () {
 }
 
 const restart = [];
-for (const [mode, firstScore, secondScore] of [['HighScore', 42, 12], ['LowScore', 12, 42]]) {
+for (const [mode, firstScore, secondScore, effect] of [
+    ['HighScore', 42, 12], ['LowScore', 12, 42], ['HighScore', 42, 12, 'dissolve']
+]) {
     const source = `scene.setBackgroundColor(7)
 info.setScore(${firstScore})
 game.setGameOverScoringType(game.ScoringType.${mode})
+${effect ? `game.setGameOverEffect(true, effects.${effect})` : ''}
 controller.right.onEvent(ControllerButtonEvent.Pressed, () => { info.setScore(${secondScore}) })
 controller.A.onEvent(ControllerButtonEvent.Pressed, () => { game.gameOver(true) })
 `;
-    const name = 'restart-' + mode;
+    const name = ['restart', mode, effect].filter(Boolean).join('-');
     const build = await buildArcadeProbe(source, join(output, name), name + '.ts', null, host);
     const second = join(build.work, 'second-run');
     await mkdir(second);
@@ -54,7 +57,7 @@ controller.A.onEvent(ControllerButtonEvent.Pressed, () => { game.gameOver(true) 
     assert.equal(resumed.at(-1).win, true);
     assert.equal(resumed.at(-1).bestScore, firstScore);
     assert.notDeepEqual(await readFile(join(second, 'frame-4.rgb')), await readFile(join(second, 'frame-0.rgb')));
-    restart.push({mode, first, resumed});
+    restart.push({mode, ...(effect && {effect}), first, resumed});
 }
 const audio = [];
 for (const [mode, settings, win, before, after] of [

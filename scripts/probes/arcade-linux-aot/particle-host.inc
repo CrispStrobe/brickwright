@@ -205,6 +205,22 @@ void game_particle_control(enum arcade_particle_action action) {
     }
 }
 
+static void dissolve_pixels(unsigned char *pixels, int width, int height, unsigned channels, uint16_t *random) {
+    for (int repeats = (width * height) >> 5; repeats > 0; repeats--) {
+        const int x = effect_range(random, 0, width);
+        const int y = effect_range(random, 0, height);
+        const int w = effect_range(random, 1, 3);
+        const int h = effect_range(random, 1, 3);
+        for (int row = 0; row < h && y + row < height; row++) {
+            for (int column = 0; column < w && x + column < width; column++) {
+                if (!row || row == h - 1 || !column || column == w - 1) {
+                    memset(pixels + ((y + row) * width + x + column) * channels, 0, channels);
+                }
+            }
+        }
+    }
+}
+
 void game_destroy_effect(unsigned slot, enum arcade_effect kind, int32_t duration) {
     if (slot >= MAX_SPRITES || !sprites[slot].alive || sprites[slot].destroying || sprites[slot].destroyed) return;
     struct arcade_sprite *sprite = &sprites[slot];
@@ -213,19 +229,7 @@ void game_destroy_effect(unsigned slot, enum arcade_effect kind, int32_t duratio
     game_start_effect(kind, slot, 0, 0, false);
     game_set_lifespan(slot, duration ? duration : effect_definitions[kind].lifespan / 4);
     unsigned char *pixels = copy_effect_image(sprite);
-    for (int repeats = (sprite->width * sprite->height) >> 5; repeats > 0; repeats--) {
-        const int x = effect_range(&dissolve_random, 0, sprite->width);
-        const int y = effect_range(&dissolve_random, 0, sprite->height);
-        const int w = effect_range(&dissolve_random, 1, 3);
-        const int h = effect_range(&dissolve_random, 1, 3);
-        for (int row = 0; row < h && y + row < sprite->height; row++) {
-            for (int column = 0; column < w && x + column < sprite->width; column++) {
-                if (!row || row == h - 1 || !column || column == w - 1) {
-                    pixels[(y + row) * sprite->width + x + column] = 0;
-                }
-            }
-        }
-    }
+    dissolve_pixels(pixels, sprite->width, sprite->height, 1, &dissolve_random);
     apply_effect_image(slot, pixels);
 }
 
