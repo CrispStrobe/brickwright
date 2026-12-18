@@ -133,3 +133,11 @@ w65c02-music-workstation, Z80-01 z80-text-terminal): installed pinned
 revisions, reset state, measured results, changed-wire expected failures,
 named unsupported-mode limits, and SHA-256 freshness for both shipped ROMs so
 a stale/hand-edited image cannot display an earlier success.
+
+
+TTL-01 / ENG-06 completed: the seated `pc115-the-stack` test now removes the
+74LS193 UP count clock (pointer stays at 0 and every pop returns the same
+stale cell `7`) and removes the 74LS189 `/WE` strobe (pointer advances but
+pops read zeros instead of stored values), alongside the existing push/pop
+reverse order, wrap, reset and 16-pin seating checks. Marked TTL-01 complete
+in Brickwright and ENG-06 complete in bw-board.
