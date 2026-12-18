@@ -191,7 +191,7 @@ async fn bt_dispatch(txt: &str, out: &Outbound) {
             txt,
             out,
             "Classic Bluetooth RFCOMM is unavailable in the Mac App Store sandbox; use BLE or the direct download build",
-        );
+        ).await;
         return;
     }
     bt_macos::dispatch(txt, out).await;
@@ -223,11 +223,11 @@ async fn bt_dispatch(txt: &str, out: &Outbound) {
         txt,
         out,
         "Classic Bluetooth (MFi ExternalAccessory) is disabled in iOS App Store builds; use BLE hubs",
-    );
+    ).await;
 }
 
 #[allow(dead_code)]
-fn bt_unavailable_reply(txt: &str, out: &Outbound, message: &str) {
+async fn bt_unavailable_reply(txt: &str, out: &Outbound, message: &str) {
     let Ok(req) = serde_json::from_str::<Value>(txt) else {
         return;
     };
@@ -237,7 +237,7 @@ fn bt_unavailable_reply(txt: &str, out: &Outbound, message: &str) {
             "id": id,
             "error": { "code": -32000, "message": message }
         });
-        let _ = out.send(Message::Text(reply.to_string()));
+        let _ = out.send(Message::Text(reply.to_string())).await;
     }
 }
 
