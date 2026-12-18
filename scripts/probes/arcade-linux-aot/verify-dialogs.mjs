@@ -60,7 +60,10 @@ const startupCommands = [
 ];
 const startupFrames = await differential('startup', startup, startupCommands, [
     [1, 'splash', 0, 2], [2, undefined, undefined, 3], [4, 'text', 0, 8],
-    [5, undefined, undefined, 10], [7, undefined, undefined, 13],
+    [5, undefined, undefined, 10],
+    // The second dialog was opened by the 50 ms poll. Its restored scene
+    // renders frame 7 on the shifted phase at 150 ms in pinned MakeCode.
+    [7, undefined, undefined, 14],
     [9, undefined, undefined, 18], [15, undefined, undefined, 30]
 ]);
 

@@ -1382,16 +1382,40 @@ for maps with many live sprites.
 Evidence on the VPS is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-legacy-tilemap-qualification/`.
 
+### Frame timing after chained startup dialogs
+
+A top-level dialog opened by a startup continuation inherits the condition
+poll that woke it. MakeCode frame callbacks run every 20 ms and its
+condition queue polls every 50 ms, so the restored scene can run 10 ms
+later within the same render slot. The native host evaluates the dialog
+close and continuation against that frame phase while preserving the
+scene's physics step. Four reduced replays matched 47 RGB frames with
+accelerated and following sprites after single and chained splashes.
+
+The unchanged `Usershame/platformer` archive now matches the previous
+sprite divergence at frame 49 and the subsequent sampled movement
+through contact with the slash tile. Twenty-five sampled frames match
+exactly. The remaining sample advances the slash effect one image
+step early at native frame 194. The transition receipt records the 163
+different pixels and the previous native frames that match pinned
+MakeCode at that time.
+
+All 233 probe tests passed. The Cycle112 audit preserved all 342 native
+smoke passes and their frame hashes across 1,199 archived projects.
+
+Evidence on the VPS is at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-startup-dialog-phase-qualification/`.
+
 ### Next Linux Arcade capabilities
 
-- **Frame timing after chained startup dialogs.** Replay the exact
-  `Usershame/platformer` schedule from `archive-schedule.json` and use
-  `archive-timeline.json` to reproduce the first sprite divergence at
-  frame 49. Reduce it to chained splashes followed by sprite creation,
-  acceleration, and a follower. Trace startup continuation and physics
-  scheduling across the final dismissal. Require matching sprite positions
-  and RGB throughout the reduced replay and the original route through
-  the slash ending, with all earlier native smoke-frame hashes preserved.
+- **Slash effect presentation after a shifted scene.** Reproduce
+  `Usershame/platformer` frame 194 with the archived input schedule.
+  Trace the tile callback, replacement scene's first draw, and the
+  125 ms image-effect worker in pinned MakeCode. Reduce the case to a
+  chained splash followed by a tile-triggered slash. Compare every
+  effect boundary and adjacent frame in the reduced replay and the
+  archive. Preserve prior slash, melt, splatter, and dissolve
+  qualification, as well as native smoke-frame hashes.
 
 - **Frame callbacks registered from setup procedures.** Start with
   `screenShake` in `NeverStopTheCoder/Crazy-effect-extension/Uu.ts`.
