@@ -222,3 +222,11 @@ them through `bwMirrorMachineStatus`, and the debug boot path formats CRTC and
 PS/2 state from the passive snapshot. The `z80-text-terminal` faceplate now
 declares `Machine Status` (`sb3-creator` `69c53b15`), with EN/DE lessons and
 tests updated.
+
+
+EX-03 VIA key status: the status feed now also formats the passive VIA
+snapshot (port A key lines and DDR, port B marker and DDR), and the
+`w65c02-music-workstation` faceplate declares a `VIA Status` widget beside
+the AY Audio widget (`sb3-creator` `924fa9c2`). Lessons and EXPECTED describe
+the live key/port readout. The remaining EX-03 item is browser-level
+coverage of the live faces (local Playwright Chromium is still unavailable).
