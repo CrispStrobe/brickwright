@@ -109,6 +109,10 @@ const TILE_OFFSETS = new Map([
     ['TileDirection.Left', [-1, 0]], ['TileDirection.Right', [1, 0]], ['TileDirection.Top', [0, -1]],
     ['TileDirection.Bottom', [0, 1]], ['TileDirection.Center', [0, 0]]
 ]);
+const BEAT_FRACTIONS = new Map([
+    ['Whole', [1, 1]], ['Half', [1, 2]], ['Quarter', [1, 4]], ['Eighth', [1, 8]],
+    ['Sixteenth', [1, 16]], ['Double', [2, 1]], ['Breve', [4, 1]], ['Triplet', [1, 3]]
+]);
 const COORDINATES = new Set(['x', 'y', 'left', 'right', 'top', 'bottom', 'vx', 'vy']);
 const COORDINATE_ARITHMETIC = new Set(['+', '-', '*', '/', '%']);
 const ASSIGN_MODE = new Map([
@@ -377,7 +381,8 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         type: 'number', code: node ? integerExpression(node, scope) : defaults[index]
     })), emit);
     const music = arcadeMusic(ts, {name, call, integer, refuse}, projectFiles);
-    const blocksOnMusic = node => ts.isCallExpression(node) && music.waits(node);
+    const isLegacyTone = node => ts.isCallExpression(node) && name(node.expression) === 'music.playTone';
+    const blocksOnMusic = node => ts.isCallExpression(node) && (isLegacyTone(node) || music.waits(node));
     const waitsInTileHandler = node => isDialog(node) || isPause(node) || isPauseUntil(node) || blocksOnMusic(node);
     const procedureBodies = new Map();
     const procedureDeclarations = new WeakMap();
@@ -1433,6 +1438,17 @@ game_continue_after_tile_move(${resume});`));
             call(form, 0);
             return {type: 'number', code: 'game_info_get_color(ARCADE_INFO_' + infoColor[1].toUpperCase() + ')'};
         }
+        if (api === 'music.tempo') {
+            call(form, 0);
+            return {type: 'number', code: 'game_music_tempo()'};
+        }
+        if (api === 'music.beat') {
+            const [fraction] = call(form, form.arguments.length ? 1 : 0);
+            const key = !fraction || fraction.kind === ts.SyntaxKind.NullKeyword ? 'BeatFraction.Whole' : name(fraction);
+            const ratio = key.startsWith('BeatFraction.') && BEAT_FRACTIONS.get(key.slice('BeatFraction.'.length));
+            if (!ratio) refuse(fraction, 'Use a named Arcade BeatFraction.');
+            return {type: 'number', code: `game_music_beat(${ratio.join(', ')})`};
+        }
         if (api === 'music.volume') {
             call(form, 0);
             return {type: 'number', code: 'game_music_volume()'};
@@ -1880,6 +1896,10 @@ game_continue_after_tile_move(${resume});`));
             const [actor] = call(form, 1);
             const slot = namedSprite(actor, 'Clear effects from a named Arcade sprite.', true, scope);
             return `game_clear_sprite_effects(${slot});`;
+        }
+        if (api === 'music.setTempo' || api === 'music.changeTempoBy') {
+            const [bpm] = call(form, 1);
+            return `game_set_music_tempo(${integerExpression(bpm, scope)}, ${api === 'music.changeTempoBy'});`;
         }
         if (api === 'music.setVolume') {
             const [ink] = call(form, 1);
@@ -3272,7 +3292,11 @@ arcade_resume_${step}:;`);
                 }
                 if (fiber && blocksOnMusic(operation)) {
                     const step = ++fiber.steps;
-                    return located(statement, `${music.emit(operation, null, step, Boolean(fiber.musicUnderDialog))} goto arcade_fiber_return;
+                    const playback = isLegacyTone(operation) ?
+                        orderedIntegers(call(operation, 2), scope, args =>
+                            `game_fiber_play_tone(fiber, ${args.join(', ')}, ${step}, __FILE__, __LINE__);`) :
+                        music.emit(operation, null, step, Boolean(fiber.musicUnderDialog));
+                    return located(statement, `${playback} goto arcade_fiber_return;
 arcade_resume_${step}:;`);
                 }
                 const handler = invokeHandler(operation, scope);
@@ -3282,7 +3306,7 @@ arcade_resume_${step}:;`);
                 const api = name(operation.expression);
                 if (api === 'music.playTone') {
                     if (!allowTone || index !== reachable.length - 1) {
-                        refuse(operation, 'A tone is supported only as the final statement of a button callback.');
+                        refuse(operation, 'Play a blocking tone from an Arcade script that can suspend.');
                     }
                     const [pitch, duration] = call(operation, 2);
                     return located(statement, `game_tone(${integer(pitch, 100, 4000)}, ${integer(duration, 1, 200)});`);
@@ -3464,9 +3488,16 @@ arcade_resume_${step}:;`);
             }
             scope.set(handler.parameter.text, {type: 'player', player: handler.player});
         }
+        const last = handler.block.statements.at(-1);
+        const finalCall = last && ts.isExpressionStatement(last) ? last.expression : null;
+        // A short literal final tone retains the original direct playback path.
+        const terminalTone = finalCall && isLegacyTone(finalCall) && finalCall.arguments.length === 2 &&
+            finalCall.arguments.every(ts.isNumericLiteral) &&
+            Number(finalCall.arguments[0].text) >= 100 && Number(finalCall.arguments[0].text) <= 4000 &&
+            Number(finalCall.arguments[1].text) >= 1 && Number(finalCall.arguments[1].text) <= 200 ? finalCall : null;
         const explicitMotion = tileWaits && containsOperation(handler.block, maySuspendOnMotion);
         if (containsPause(handler.block) || explicitMotion ||
-            containsOperation(handler.block, node => blocksOnMusic(node) || nestedProcedureWait(node))) {
+            containsOperation(handler.block, node => (node !== terminalTone && blocksOnMusic(node)) || nestedProcedureWait(node))) {
             const internal = symbol + '_fiber';
             return [...lowerFiber(handler.block, internal, true, scope), functionCode(symbol, [
                 'if (game_has_ended()) return;',

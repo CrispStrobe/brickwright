@@ -7,7 +7,7 @@ import {join, resolve} from 'node:path';
 import {recordOriginal} from '../../lib/arcade-differential/pxt-side.mjs';
 import {buildArcadeProbe, compileArcadeProbeHost} from './build.mjs';
 
-export async function createGameplayReplay (script) {
+export async function createGameplayReplay (script, {captureMusic = false} = {}) {
     const [destination] = process.argv.slice(2);
     if (!destination || process.argv.length !== 3) throw new Error(`Usage: node ${script} output-directory`);
     const output = resolve(destination);
@@ -47,7 +47,7 @@ export async function createGameplayReplay (script) {
         assert.equal(trace.length, steps.length + 1);
         let pxt;
         await recordOriginal(source, [{name, edgesAt: index => edges.has(index) ? [edges.get(index)] : []}],
-            {fps: 100, seconds: (trace.at(-1).ms + 60) / 1000, files: originalFiles || files}, (_name, result) => { pxt = result; });
+            {fps: 100, seconds: (trace.at(-1).ms + 60) / 1000, files: originalFiles || files, captureMusic}, (_name, result) => { pxt = result; });
         assert.equal(pxt.status, 'ok', JSON.stringify(pxt).slice(0, 1000));
         const frames = [];
         for (const index of sampleFrames || trace.keys()) {
@@ -79,7 +79,7 @@ export async function createGameplayReplay (script) {
         }
         assert.ok(new Set(frames.map(frame => frame.sha256)).size > 1, `${name} must change the framebuffer`);
         console.log(`${name} matched ${frames.length} RGB frames`);
-        return {name, sourceSha256: sha256(source), frames};
+        return {name, sourceSha256: sha256(source), frames, ...(captureMusic && {musicTrace: pxt.musicTrace, trace})};
     }
     return {output, replay, replayTimeline, host};
 }

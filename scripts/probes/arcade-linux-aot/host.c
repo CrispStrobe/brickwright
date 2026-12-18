@@ -2389,6 +2389,8 @@ struct arcade_music_voice {
     struct arcade_music_waiter waiter;
     bool loop;
     double gain;
+    struct arcade_audio_span tone;
+    struct arcade_score tone_score;
 };
 
 static struct arcade_music_voice music_voices[MUSIC_VOICES];
@@ -2398,6 +2400,22 @@ static void finish_frame_state(uint64_t delta);
 static unsigned music_ready_count, music_starts, music_completions, music_stops;
 static uint64_t music_order;
 static int32_t music_volume = 128;
+static int32_t music_tempo = 120;
+
+int32_t game_music_tempo(void) {
+    return music_tempo;
+}
+
+int32_t game_music_beat(int32_t numerator, int32_t denominator) {
+    return (int32_t)((60000 * numerator) / ((int64_t)music_tempo * denominator));
+}
+
+void game_set_music_tempo(int32_t bpm, bool relative) {
+    const int64_t next = (int64_t)bpm + (relative ? music_tempo : 0);
+    if (next <= 0) return;
+    const int32_t wrapped = game_to_int32((double)next);
+    music_tempo = wrapped > 0 ? wrapped : 1;
+}
 static bool music_used;
 static uint64_t music_output_end, music_pcm_frames, music_legacy_start;
 static struct arcade_audio_span music_legacy_tone;
@@ -2435,7 +2453,7 @@ static void wake_music_waiter(struct arcade_music_voice *voice, bool stopped) {
 }
 
 static void play_score(const struct arcade_score *score, bool loop, bool shared, int volume,
-        struct arcade_music_waiter waiter) {
+        struct arcade_music_waiter waiter, bool owns_tone) {
     if (hud.game_over) return;
     music_used = true;
     const uint64_t now = clock_millis * (AUDIO_RATE / 1000);
@@ -2465,11 +2483,17 @@ static void play_score(const struct arcade_score *score, bool loop, bool shared,
     const double level = music_volume / 255.0;
     *slot = (struct arcade_music_voice){.score = score, .start = now, .order = ++music_order,
         .waiter = waiter, .loop = loop, .gain = level * (volume < 0 ? level : volume / 255.0)};
+    if (owns_tone) {
+        slot->tone = score->spans[0];
+        slot->tone_score = *score;
+        slot->tone_score.spans = &slot->tone;
+        slot->score = &slot->tone_score;
+    }
     music_starts++;
 }
 
 void game_play_score(const struct arcade_score *score, bool loop, bool shared, int volume, void (*resume)(void)) {
-    play_score(score, loop, shared, volume, (struct arcade_music_waiter){.resume = resume});
+    play_score(score, loop, shared, volume, (struct arcade_music_waiter){.resume = resume}, false);
 }
 
 void game_stop_music(void) {
@@ -2612,6 +2636,21 @@ void game_tone(int hz, int milliseconds) {
     last_crossings = crossings;
     last_peak = peak;
     last_hz = hz;
+}
+
+void game_fiber_play_tone(struct arcade_fiber *fiber, int32_t hz, int32_t milliseconds, unsigned step,
+        const char *source, int line) {
+    if (hz < 0 || hz > 20000 || milliseconds < 1 || milliseconds > 2000) {
+        fprintf(stderr, "%s:%d: Use a tone from 0 to 20000 Hz lasting 1 to 2000 milliseconds.\n", source, line);
+        exit(EXIT_FAILURE);
+    }
+    if (hz) {
+        const unsigned samples = (unsigned)milliseconds * (AUDIO_RATE / 1000);
+        const struct arcade_audio_span span = {0, samples, 3, hz, hz, 1, 1, 0};
+        const struct arcade_score score = {.duration = samples, .end = samples, .count = 1, .spans = &span};
+        play_score(&score, false, false, 255, (struct arcade_music_waiter){0}, true);
+    }
+    game_fiber_pause(fiber, milliseconds, step);
 }
 
 static void color(SDL_Renderer *renderer, unsigned index) {
@@ -4842,7 +4881,7 @@ void game_play_score_fiber(const struct arcade_score *score, bool shared, int vo
         struct arcade_fiber *fiber, unsigned step, bool under_dialog) {
     fiber->step = step;
     suspend_tile_handler(fiber, false);
-    play_score(score, false, shared, volume, (struct arcade_music_waiter){.fiber = fiber, .under_dialog = under_dialog});
+    play_score(score, false, shared, volume, (struct arcade_music_waiter){.fiber = fiber, .under_dialog = under_dialog}, false);
 }
 
 static void run_resumed_fiber(struct arcade_fiber *fiber) {

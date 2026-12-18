@@ -284,6 +284,9 @@ int32_t game_music_volume(void);
 void game_stop_music(void);
 
 void game_tone(int hz, int milliseconds);
+int32_t game_music_tempo(void);
+int32_t game_music_beat(int32_t numerator, int32_t denominator);
+void game_set_music_tempo(int32_t bpm, bool relative);
 enum arcade_info_field { ARCADE_INFO_SCORE, ARCADE_INFO_LIFE, ARCADE_INFO_COUNTDOWN };
 enum arcade_info_color { ARCADE_INFO_BORDER, ARCADE_INFO_BACKGROUND, ARCADE_INFO_FONT };
 int32_t game_info_value(enum arcade_info_field field);
@@ -365,6 +368,8 @@ bool game_fiber_wait_for_tile(struct arcade_fiber *fiber, unsigned step);
 bool game_fiber_wait_until(struct arcade_fiber *fiber, bool (*condition)(const struct arcade_fiber *),
     int32_t timeout, unsigned step);
 void game_fiber_pause(struct arcade_fiber *fiber, int32_t millis, unsigned step);
+void game_fiber_play_tone(struct arcade_fiber *fiber, int32_t hz, int32_t milliseconds, unsigned step,
+    const char *source, int line);
 void game_fiber_complete(struct arcade_fiber *fiber);
 void game_pause_then(int32_t millis, void (*resume)(void));
 void game_after_frame_then(void (*resume)(void));

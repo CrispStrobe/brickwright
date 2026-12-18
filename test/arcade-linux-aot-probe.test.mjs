@@ -603,8 +603,7 @@ for (const [label, before, after, diagnostic] of [
     ['async callback', '200, function', '200, async function', /synchronous, parameterless periodic callback/],
     ['parameterized callback', '200, function ()', '200, function (count)', /synchronous, parameterless periodic callback/],
     ['expression-bodied callback', '400, () => {\n    cursor.y += -pulses\n}', '400, () => movePulse()', /synchronous, parameterless periodic callback/],
-    ['wait inside periodic callback', '    cursor.y += -pulses', '    pause(100)', /Pause is supported in startup, controller, background and overlap scripts/],
-    ['tone inside periodic callback', '    cursor.y += -pulses', '    music.playTone(440, 80)', /final statement of a button callback/]
+    ['wait inside periodic callback', '    cursor.y += -pulses', '    pause(100)', /Pause is supported in startup, controller, background and overlap scripts/]
 ]) {
     test(`the timing profile refuses ${label} at an authored position`, () => {
         assert.ok(timedSource.includes(before));
@@ -2576,4 +2575,37 @@ test('a suspending sprite procedure retains its fractional argument in the curre
     assert.match(c, /double value_\d+_call_\d+;/);
     assert.match(c, /locals->value_\d+_call_\d+ = 20\.5/);
     assert.match(c, /game_write_coordinate\(0, ARCADE_COORD_X, locals->value_\d+_call_\d+, 0\)/);
+});
+
+test('legacy timed tones yield from overlap helpers and preserve both sprite references', () => {
+    const source = [
+        'function sound() { music.playTone(208, music.beat(BeatFraction.Eighth)) }',
+        'sprites.onOverlap(SpriteKind.Player, SpriteKind.Food, (actor, food) => {',
+        '    sound()',
+        '    actor.x += 8',
+        '    food.destroy()',
+        '})',
+        'music.setTempo(120)',
+        'music.changeTempoBy(-20)',
+        'const beats = music.beat() + music.beat(BeatFraction.Triplet)',
+        'if (music.tempo() === 100) scene.setBackgroundColor(8)'
+    ].join('\n');
+    const c = lowerArcadeProbe(source, 'overlap-tone.ts');
+    assert.match(c, /game_fiber_play_tone\(fiber, 208, game_music_beat\(1, 8\), 1, __FILE__, __LINE__\)/);
+    assert.match(c, /arcade_resume_1:;[\s\S]+game_move\(game_overlap_actor\(fiber, 0\), 8, 0\)/);
+    assert.match(c, /game_destroy\(game_overlap_actor\(fiber, 1\)\)/);
+    assert.match(c, /game_start_overlap_script\(arcade_overlap_0_step, /);
+    assert.match(c, /game_set_music_tempo\(120, false\)/);
+    assert.match(c, /game_set_music_tempo\(-20, true\)/);
+    assert.match(c, /game_music_beat\(1, 1\).*game_music_beat\(1, 3\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('BeatFraction.Eighth', 'BeatFraction.Unknown'), 'beat.ts'),
+        /beat\.ts:1:\d+ Use a named Arcade BeatFraction/);
+});
+
+test('legacy tones in frame scripts use the existing frame continuation', () => {
+    const c = lowerArcadeProbe(timedSource.replace('    cursor.y += -pulses',
+        '    music.playTone(440, 240)\n    cursor.y += -pulses'), 'periodic-tone.ts');
+    assert.match(c, /game_start_frame_script\(arcade_frame_step, /);
+    assert.match(c, /game_fiber_play_tone\(fiber, 440, 240, 1, __FILE__, __LINE__\)/);
+    assert.match(c, /case 1: goto arcade_resume_1/);
 });

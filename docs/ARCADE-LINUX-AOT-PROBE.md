@@ -1213,14 +1213,6 @@ on the VPS.
   the first effect frame, several seeded intermediate frames and final
   score screen against PXT. Check that restart and ordinary ending
   effects still work, then re-audit the original snapshot.
-- **Legacy tones inside collision scripts.** Use the first overlap
-  handler in `thrashman2015/blocky-boss-battle` and its
-  `music.playTone(208, music.beat(BeatFraction.Eighth))` call. Trace how
-  pinned PXT derives beat duration and when the calling script resumes.
-  Verify default and changed tempo, tone duration and frequency, and a
-  statement after the note. Replay an overlap while the tone is active
-  and check sprite-reference lifetimes and other input handling.
-  Re-audit the original snapshot after comparing the audio and frames.
 - **Numeric fallback expressions.** Use the Mode 7 archive
   `Quarequin/snes-mode7`, which uses `cx || calcMode7(dx, to.width)`.
   Compare whether pinned PXT keeps or replaces positive, negative, zero
@@ -1307,8 +1299,8 @@ button handler. It suspends that script while the scene keeps running.
 A handler registered after a startup wait becomes active when the
 startup continuation reaches it. Keep button callback locals after a
 blocking call, or store persistent state in a global binding. Blocking
-music in nested control flow and in frame or collision handlers remains
-outside this profile.
+music uses script continuations in startup, controller, background,
+frame and supported overlap handlers.
 
 At startup, a packed song played in either background mode lets the scene
 present its current frame while the sequencer initializes. The song starts
@@ -1322,6 +1314,25 @@ host playback. There are up to eight simultaneous scores, 16 tracks per
 packed song, and 16 notes per song event. A score can last up to two
 minutes. Stopping music clears queued audio and lets waiting scripts
 continue. A volume of zero mutes the output.
+
+`music.playTone(hz, milliseconds)` also suspends its caller. The Linux
+path accepts integer frequencies from 0 to 20,000 Hz and durations from
+1 through 2,000 milliseconds. Zero frequency is a silent wait. Each
+audible note has its own mixer slot, phase and duration. Stopping the
+sound clears the audio while the tone's script still waits for the
+requested duration. Short literal tones at the end of a button
+handler also have a direct playback path.
+
+`music.tempo()` starts at 120 beats per minute. Change it with
+`music.setTempo` or `music.changeTempoBy`. `music.beat()` returns the
+whole beat in milliseconds and accepts named `BeatFraction` values.
+The duration is read when a tone starts, so tempo changes apply to
+the next note. Overlap handlers retain their sprite references across
+the wait.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-overlap-tones.mjs /tmp/arcade-overlap-tones
+```
 
 The Linux mixer sends 48 kHz mono PCM to SDL. The replay verifies
 pinned MakeCode note and duration instructions, screen timing while
