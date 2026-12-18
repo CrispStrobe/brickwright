@@ -6864,6 +6864,10 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         /** The board, so a circuit panel can render what the program is doing. */
         board: () => board,
 
+        /** Passive peripheral snapshot for live controller faces (via/psg8912). */
+        peripheralState: kind => (target && typeof target.peripheralState === 'function'
+            ? target.peripheralState(kind) : null),
+
         symbols: () => symbols,
 
         destroy({preserveRuntime = false} = {}) {

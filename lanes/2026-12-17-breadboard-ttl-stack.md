@@ -194,3 +194,20 @@ highlights the part/select pin/wire net, clicking a conflict reveals its
 address/active parts/select nets, editing invalidates the old map and tears
 down the wired runner, and shared read/write port 0 maps both devices without
 a false conflict. Covered by `bw-circuit-ui/test/decoded-map.test.js`.
+
+
+EX-03 partial: `bw-board` adds a read-only `audio` controller widget
+(`setAudioState` with deduplicated `{voices, viaB}` state, render descriptor,
+display-only binding), the Brickwright Controller view renders it as a live
+AY-3-8912 voice table and VIA port-B readout, and `debug-panel` feeds it
+through `bwPlayMachineAudio` with `readViaFn` reading the VIA ORB from
+`machineConfig6502`/`machineConfig`. The generated
+`w65c02-music-workstation/controller.json` now declares the `AY Audio`
+widget, which also shows the 16 AY registers. The 6502 debug target gained a
+passive `peripheralState(kind)` snapshot (VIA ORB/DDR plus AY registers) so
+the host never performs destructive bus reads; `test/controller-audio-widget.test.mjs`
+checks the example, renderer, GUI polling/teardown and debug boot path.
+`bw-board` moved to `3deda5ae`, `bw-circuit-ui` to `f6f0704` (including the
+AY face, decoded map and VDP missing-font reporting), and the
+census/provenance/notices/source profiles were refreshed with the
+sb3-creator sync at `f1b72544`; sb3-creator also now parses `CHIP <name> = AY38912 AT $xxxx` for EATER6502, emits `BW_AY_SELECT`/`BW_AY_DATA` defines and round-trips the declaration through C and pseudocode.

@@ -47,7 +47,7 @@ const L10N = {
         exitFullScreen: 'Exit full screen',
         addWidget: '+ Add Widget',
         joystick: 'Joystick', button: 'Button', slider: 'Slider',
-        dpad: 'D-Pad', dial: 'Dial',
+        dpad: 'D-Pad', dial: 'Dial', audio: 'Audio',
         bindPart: 'Bind to part…', bindProgram: 'Program only',
         unbind: 'Unbind', remove: 'Remove',
         hideBindings: 'Hide binding targets', keyboardKey: 'Keyboard key', compact: 'Compact card',
@@ -81,7 +81,7 @@ const L10N = {
         exitFullScreen: 'Vollbild verlassen',
         addWidget: '+ Widget hinzufügen',
         joystick: 'Joystick', button: 'Taste', slider: 'Schieberegler',
-        dpad: 'Steuerkreuz', dial: 'Drehregler',
+        dpad: 'Steuerkreuz', dial: 'Drehregler', audio: 'Audio',
         bindPart: 'An Bauteil binden…', bindProgram: 'Nur Programm',
         unbind: 'Lösen', remove: 'Entfernen',
         hideBindings: 'Bindungsziele ausblenden', keyboardKey: 'Tastenkürzel', compact: 'Kompakte Karte',
@@ -176,6 +176,7 @@ const CONFIG_FIELDS = {
         { key: 'height', kind: 'num', label: 'height', min: 1 },
     ],
     rgb_light: [{ key: 'mode', kind: 'choice', label: 'mode', choices: ['rgb', 'legoColor'] }],
+    audio: [],
     text: [
         { key: 'text', kind: 'text', label: 'text' },
         { key: 'fontSize', kind: 'num', label: 'size', min: 1 },
@@ -203,7 +204,7 @@ const CONFIG_FIELDS = {
 //     in the generic inspector would disconnect the face from its owner.
 const NON_FIELD_CONFIG_KEYS = new Set([
     'value', 'pressed', 'text', 'x', 'y', 'up', 'down', 'left', 'right',
-    'lastKey', 'buffer', 'labels', 'src', 'face',
+    'lastKey', 'buffer', 'labels', 'src', 'face', 'voices', 'viaB', 'registers',
 ]);
 
 /** Binding targets the panel model implements, in the order the UI offers them. */
@@ -1376,6 +1377,50 @@ function SerialKeyboard({name, sendLine, label, placeholder}) {
     </form>;
 }
 
+function AudioWidget({ widget }) {
+    const voices = Array.isArray(widget.state.voices) ? widget.state.voices : [];
+    const selected = voices.findIndex(v => v && v.on);
+    const labels = ['A', 'B', 'C'];
+    return (
+        <div data-testid={'bw-ctl-audio-' + widget.name}
+            style={{width: '100%', background: '#0f172a', color: '#cbd5e1', borderRadius: 4,
+                padding: 6, fontFamily: 'monospace', fontSize: 10, lineHeight: 1.45}}>
+            <div style={{color: '#93c5fd', fontWeight: 600}}>AY-3-8912 · machine audio</div>
+            {[0, 1, 2].map(i => {
+                const v = voices[i] || {hz: 0, on: false, vol: 0};
+                const on = !!v.on;
+                return <div key={i} data-audio-voice={labels[i]}
+                    style={{display: 'grid', gridTemplateColumns: '18px 1fr 38px 42px',
+                        background: i === selected ? '#1e3a5f' : 'transparent',
+                        color: on ? '#86efac' : '#64748b', padding: '0 3px', borderRadius: 2}}>
+                    <span>{labels[i]}</span>
+                    <span>{Number(v.hz) || 0} Hz</span>
+                    <span>{on ? 'ON' : 'OFF'}</span>
+                    <span>vol {Number(v.vol) || 0}</span>
+                </div>;
+            })}
+            {widget.state.viaB != null && (
+                <div data-audio-viab style={{color: '#fde68a'}}>
+                    VIA B = ${(Number(widget.state.viaB) & 0xff).toString(16).toUpperCase().padStart(2, '0')}
+                </div>
+            )}
+            {Array.isArray(widget.state.registers) && widget.state.registers.length > 0 && (
+                <div data-audio-regs style={{marginTop: 3, paddingTop: 3, borderTop: '1px solid #334155', color: '#a5b4fc'}}>
+                    {[0, 7].map(start => (
+                        <div key={start}>
+                            {Array.from({length: 7}, (_, k) => {
+                                const idx = start + k;
+                                const val = Number(widget.state.registers[idx]) & 0xff;
+                                return `R${idx} ${val.toString(16).toUpperCase().padStart(2, '0')}`;
+                            }).join(' ')}
+                        </div>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+}
+
 function WidgetCard({ widget, mode, panel, onRemove, onBindPart, hideBindings, buttonInputs, sendBasicLine, runtime, videoKind, locale }) {
     const serialRoute = useMonitorConsole(runtime, isConsoleMonitor(widget) ? widget.name : null);
     const displayLabel = {tms9918: 'TMS9918', mc6845: 'MC6845'}[videoKind] || 'VGA';
@@ -1384,7 +1429,7 @@ function WidgetCard({ widget, mode, panel, onRemove, onBindPart, hideBindings, b
         dpad: t('dpad'), dial: t('dial'), gauge: 'Gauge', matrix: 'Matrix', sevenseg: '7-Seg',
         keypad: 'Keypad', lcd: 'LCD', oled: 'OLED', terminal: 'Terminal',
         text: 'Text', image: 'Image',
-        keyboard: 'Keyboard', bargraph: 'Bar Graph', simplevga: serialRoute ? 'Serial' : displayLabel,
+        keyboard: 'Keyboard', bargraph: 'Bar Graph', audio: 'Audio', simplevga: serialRoute ? 'Serial' : displayLabel,
         mono_lcd: 'Mono LCD', rgb_light: 'RGB Light',
     };
     const bindingLabel = widget.binding
@@ -1578,6 +1623,10 @@ function WidgetCard({ widget, mode, panel, onRemove, onBindPart, hideBindings, b
 
             {widget.type === 'simplevga' && (
                 <SimpleVgaWidget locale={locale} widget={widget} route={serialRoute} interactive={mode === 'play'} />
+            )}
+
+            {widget.type === 'audio' && (
+                <AudioWidget widget={widget} />
             )}
 
             {widget.type === 'mono_lcd' && (
