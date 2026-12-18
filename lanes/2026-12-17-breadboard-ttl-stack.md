@@ -619,3 +619,14 @@ high, so a frame sent during the outage decodes to nothing without framing
 garbage; restoring the beam lets the next `0x5A` frame decode and the
 collector modulate low again. bw-board ENG-32 optical stage and Brickwright
 LAB-13 are marked complete.
+
+
+LAB-14 completed: `bw-board` `9275001c` adds `src/fsk-modem.js` and
+`test/lab14-fsk-modem.test.mjs`. Continuous-phase FSK audio at 100 baud
+traces alternating 0/1 symbols at 1200 Hz mark and 2200 Hz space (<1%
+zero-crossing error) and recovers the pattern through a bandwidth-limited
+receiver with zero errors. Shifting receiver tuning +150 Hz remains inside
+the ±250 Hz tested passband and still decodes; shifting +400 Hz puts both
+symbols outside the passband and reports all symbols as measurable errors
+with ~400 Hz nearest-tone offsets rather than silent aliasing. bw-board
+ENG-32 FSK stage and Brickwright LAB-14 are marked complete.
