@@ -643,3 +643,16 @@ and reject corrupted frames before delivery with counted CRC errors and
 zero bad payloads. bw-board ENG-32 packet stage (all five named link
 primitives now have executable engine stages) and Brickwright LAB-16 are
 marked complete.
+
+
+LAB-17 completed: `bw-board` `102bf94f` adds `src/cassette-program.js`
+and `test/lab17-cassette-loader.test.mjs`. Program bytes are framed with a
+CASS magic, length, load address and CRC-16, serialized LSB-first as
+LAB-14 FSK mark/space tones and saved as 16-bit mono PCM WAV. The test
+writes a small Z80 program to a WAV file, replays/decodes it, verifies the
+recovered bytes/CRC/load address, loads the bytes into an all-RAM Z80 and
+executes them to the expected `$3000=$5A`, `$3001=$5B` stores and HALT.
+Truncating the final CRC byte or cutting mid-symbol produces a well-formed
+WAV that raises `CassetteLoadError`; raw WAV truncation is rejected as WAV
+damage. bw-board ENG-33 cassette stage and Brickwright LAB-17 are marked
+complete.
