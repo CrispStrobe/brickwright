@@ -555,3 +555,17 @@ arrays, checks busy/done transitions and unchanged 512K SRAM guard bytes,
 and verifies scanout -> CPU -> engine arbitration order with zero conflicts.
 bw-board ENG-18 and Brickwright VID-07 are marked complete, closing the
 BB-VIDEO task series VID-01 through VID-07.
+
+
+LAB-18 completed: `bw-board` `47dbabcc` adds removable-card support to
+`src/sdcard-spi.js` and `test/lab18-sdcard-spi.test.mjs`. The test drives
+the existing W65C02 VIA bit-banged SPI master to read, CMD24-write, save
+and reopen one 512-byte block while neighboring blocks stay identical,
+including reopening the captured card image in a fresh machine; an
+out-of-range CMD24 is refused with `$20` without touching saved data.
+`eject()` leaves MISO idle-high and ignores clocks, so commands time out at
+`$FF`, mid-read transfers return a visibly incomplete tail, and a mid-write
+partial frame is discarded without committing; `insert()` requires re-init
+and preserves the last saved image, after which a complete write succeeds.
+bw-board ENG-33 SPI-SD first stage and Brickwright LAB-18 are marked
+complete.
