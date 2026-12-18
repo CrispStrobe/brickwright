@@ -345,6 +345,11 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
     for (const example of native) assert.deepEqual(visited.get(example.id), new Set(example.targets), example.id);
 
     const cardsById = new Map(cards.map(card => [card.id, card]));
+    const calendar = cardsById.get('crisplib-ds3231-calendar');
+    assert.deepEqual([...calendar.targets].sort(), ['stm32f030', 'stm32g030']);
+    assert.equal(calendar.variants.length, 5);
+    assert.ok(calendar.variants.every(variant =>
+        !variant.codeExample && calendar.targets.every(chip => variant.nativeByDevice[chip])));
     const displayBoards = ['arduino-uno', 'arduino-nano', 'microbit', 'pico', 'pico2', 'stm32f030', 'stm32g030', 'stc89c52rc'];
     for (const family of ['lcd20', 'oled-text', 'sh1106-text', 'bmp280', 'servo']) {
         const card = cardsById.get(`crisplib-${family}`);
