@@ -1,5 +1,5 @@
-import { v as ve, s as me, t, i as Qa, n as Ae, c as ta, a as Ga, b as Xa, d as $a, g as za, e as Ka, f as wa, k as Ja, a9 as Za, p as qa, A as _a, D as Ya, h as et, L as at, j as tt, l as nt, m as ft, o as st, q as dt, r as ct, u as bt, w as ot, x as rt, y as it, z as ut, B as ht, C as pt, E as lt, F as mt, G as yt, H as kt, I as wt, J as St, K as gt, M as Mt, N as Tt, O as Pt, P as Ct, Q as At, R as Bt, S as Ft, T as Et, U as Dt, V as Rt, W as Lt, X as It, Y as vt, Z as jt, _ as xt, $ as Nt, a0 as Ot, a1 as Ht, a2 as Ut, a3 as Vt, a4 as Wt, a5 as Qt, a6 as Gt, a7 as Xt, a8 as $t } from "./sdk-Ca1dcQSy.js";
-async function zt(n, f) {
+import { a as ve, s as me, t, i as Qa, n as Ae, c as ta, b as Ga, d as Xa, e as $a, g as za, f as Ka, h as wa, k as Ja, ai as Za, p as qa, A as _a, D as Ya, j as et, K as at, L as tt, l as nt, m as ft, o as st, q as dt, r as ct, u as bt, w as ot, x as rt, y as it, z as ut, B as ht, C as pt, E as lt, F as mt, G as yt, H as kt, I as wt, J as St, M as gt, N as Mt, O as Tt, P as Pt, Q as Ct, R as At, S as Bt, T as Ft, U as Et, V as Dt, W as Rt, X as Lt, Y as It, Z as vt, _ as jt, $ as xt, a0 as Nt, a1 as Ot, a2 as Ht, a3 as Ut, a4 as Vt, a5 as Wt, a6 as Qt, a7 as Gt, a8 as Xt, a9 as $t, aa as zt, ab as Kt, ac as Jt, ad as Zt, ae as qt, af as _t, ag as Yt, ah as e2 } from "./sdk-DCokWrLC.js";
+async function a2(n, f) {
   if (!n.body)
     throw new Error("Model library response has no readable body.");
   const a = n.body.getReader(), b = [];
@@ -25,7 +25,7 @@ async function zt(n, f) {
     i.set(p, h), h += p.length;
   return i;
 }
-const Kt = (n) => {
+const t2 = (n) => {
   try {
     const f = new URL(n);
     return f.protocol === "https:" && !f.username && !f.password;
@@ -33,7 +33,7 @@ const Kt = (n) => {
     return !1;
   }
 };
-async function Jt(n, f, a) {
+async function n2(n, f, a) {
   const b = ve(n);
   if (!b.valid)
     throw new Error(`Invalid model library catalogue: ${b.errors.join(" ")}`);
@@ -68,10 +68,10 @@ async function Jt(n, f, a) {
   if (!k)
     throw new Error("Model library fetching is unavailable.");
   const r = await k(h.url, { credentials: "omit", mode: "cors", redirect: "error", cache: "no-store", signal: a.signal });
-  if (!r.ok || r.url && !Kt(r.url))
+  if (!r.ok || r.url && !t2(r.url))
     throw r.body?.cancel().catch(() => {
     }), new Error("Model library download failed or redirected to an unsafe URL.");
-  const l = await zt(r, h.bytes);
+  const l = await a2(r, h.bytes);
   if (a.signal?.throwIfAborted(), !await o(l))
     throw new Error("Model library file size or SHA-256 mismatch.");
   let P = !1;
@@ -81,10 +81,10 @@ async function Jt(n, f, a) {
   }
   return { bytes: l, source: "network", cached: P };
 }
-const Zt = "crispcad-kcad-catalog", qt = "crispcad-kcad-catalog-kit", _t = "https://github.com/CrispStrobe/crispcad-kernel-lab", Be = Object.freeze({ catalogBytes: 4 << 20, kitBytes: 4 << 20, spriteBytes: 1 << 20, models: 5e3, kits: 200, params: 32 }), ue = (n) => !!n && typeof n == "object" && !Array.isArray(n), Le = (n, f = 4096) => typeof n == "string" && n.length > 0 && n.length <= f, ea = (n) => typeof n == "string" && /^[a-z0-9][a-z0-9-]{0,79}$/.test(n), Ie = (n) => typeof n == "string" && /^[a-f0-9]{64}$/.test(n), Yt = (n) => typeof n == "string" && /^[a-f0-9]{40}$/.test(n), la = (n, f, a) => typeof n == "string" && new RegExp(`^${f}/[a-z0-9][a-z0-9-]{0,79}\\.${a.replace(".", "\\.")}$`).test(n), Sa = (n) => typeof n == "string" && /^#[0-9a-fA-F]{6}$/.test(n), re = (n) => {
+const f2 = "crispcad-kcad-catalog", s2 = "crispcad-kcad-catalog-kit", d2 = "https://github.com/CrispStrobe/crispcad-kernel-lab", Be = Object.freeze({ catalogBytes: 4 << 20, kitBytes: 4 << 20, spriteBytes: 1 << 20, models: 5e3, kits: 200, params: 32 }), ue = (n) => !!n && typeof n == "object" && !Array.isArray(n), Le = (n, f = 4096) => typeof n == "string" && n.length > 0 && n.length <= f, ea = (n) => typeof n == "string" && /^[a-z0-9][a-z0-9-]{0,79}$/.test(n), Ie = (n) => typeof n == "string" && /^[a-f0-9]{64}$/.test(n), c2 = (n) => typeof n == "string" && /^[a-f0-9]{40}$/.test(n), la = (n, f, a) => typeof n == "string" && new RegExp(`^${f}/[a-z0-9][a-z0-9-]{0,79}\\.${a.replace(".", "\\.")}$`).test(n), Sa = (n) => typeof n == "string" && /^#[0-9a-fA-F]{6}$/.test(n), re = (n) => {
   throw new Error(t`Invalid model catalog: ${n}`);
 };
-async function e2(n, f) {
+async function b2(n, f) {
   let a = n;
   if (a.length >= 2 && a[0] === 31 && a[1] === 139) {
     if (typeof DecompressionStream != "function")
@@ -109,7 +109,7 @@ async function e2(n, f) {
   return new TextDecoder("utf-8", { fatal: !0 }).decode(a);
 }
 async function ga(n, f, a) {
-  const b = await e2(n, f);
+  const b = await b2(n, f);
   if (a !== void 0 && await me(new TextEncoder().encode(b)) !== a)
     throw new Error(t("Model catalog file does not match its SHA-256"));
   try {
@@ -118,11 +118,11 @@ async function ga(n, f, a) {
     return re("JSON");
   }
 }
-function a2(n) {
-  if (!ue(n) || n.format !== Zt || n.version !== 1)
+function o2(n) {
+  if (!ue(n) || n.format !== f2 || n.version !== 1)
     return re("format or version");
   const f = n.source;
-  (!ue(f) || f.repository !== _t || !Yt(f.commit) || !/^\d{4}-\d{2}-\d{2}$/.test(String(f.committedOn)) || !Ie(f.indexSha256)) && re("source"), n.licence !== "CC0-1.0" && re("licence"), (!Array.isArray(n.kits) || n.kits.length > Be.kits || !Array.isArray(n.models) || n.models.length > Be.models) && re("kit or model list");
+  (!ue(f) || f.repository !== d2 || !c2(f.commit) || !/^\d{4}-\d{2}-\d{2}$/.test(String(f.committedOn)) || !Ie(f.indexSha256)) && re("source"), n.licence !== "CC0-1.0" && re("licence"), (!Array.isArray(n.kits) || n.kits.length > Be.kits || !Array.isArray(n.models) || n.models.length > Be.models) && re("kit or model list");
   const a = /* @__PURE__ */ new Set();
   for (const d of n.kits) {
     (!ue(d) || !ea(d.id) || a.has(d.id) || !Le(d.title, 200) || typeof d.description != "string" || !Number.isSafeInteger(d.models)) && re("kit");
@@ -134,8 +134,8 @@ function a2(n) {
     (!ue(d) || !ea(d.id) || !a.has(d.kit) || b.has(`${d.kit}/${d.id}`) || !Le(d.title, 200) || typeof d.description != "string" || d.description.length > 4096 || !Array.isArray(d.tags) || !d.tags.every((i) => Le(i, 80)) || !["converted", "partial", "refused"].includes(d.status) || !Number.isSafeInteger(d.parts) || !Number.isSafeInteger(d.tile) || d.tile < 0) && re("model"), b.add(`${d.kit}/${d.id}`);
   return n;
 }
-function t2(n, f, a) {
-  if (!ue(n) || n.format !== qt || n.version !== 1 || n.kit !== f || n.commit !== a || !Array.isArray(n.models))
+function r2(n, f, a) {
+  if (!ue(n) || n.format !== s2 || n.version !== 1 || n.kit !== f || n.commit !== a || !Array.isArray(n.models))
     return re(`kit ${f}`);
   for (const b of n.models) {
     (!ue(b) || !ea(b.id) || typeof b.path != "string" || !b.path.startsWith(`catalog/kits/${f}/`) || !Ie(b.sourceSha256) || !Number.isSafeInteger(b.sourceBytes) || !Le(b.script, 65536) || !Ie(b.scriptSha256) || !Array.isArray(b.params) || b.params.length > Be.params || !ue(b.presets)) && re(`kit ${f} model`);
@@ -144,16 +144,16 @@ function t2(n, f, a) {
   }
   return n;
 }
-async function n2(n) {
-  return a2(await ga(n, Be.catalogBytes));
+async function i2(n) {
+  return o2(await ga(n, Be.catalogBytes));
 }
-async function f2(n, f, a) {
+async function u2(n, f, a) {
   const b = n.kits.find((d) => d.id === f);
   if (!b)
     throw new Error(t`Unknown model catalog kit ${f}`);
-  return t2(await ga(a, Be.kitBytes, b.bundle.sha256), f, n.source.commit);
+  return r2(await ga(a, Be.kitBytes, b.bundle.sha256), f, n.source.commit);
 }
-async function s2(n, f, a) {
+async function h2(n, f, a) {
   const b = n.kits.find((d) => d.id === f);
   if (!b)
     throw new Error(t`Unknown model catalog kit ${f}`);
@@ -178,7 +178,7 @@ function Ma(n, f, a = {}) {
     i(h, p);
   return b;
 }
-async function d2(n, f) {
+async function p2(n, f) {
   if (await me(new TextEncoder().encode(n.script)) !== n.scriptSha256)
     throw new Error(t("Model catalog file does not match its SHA-256"));
   const a = Qa(n.script, f);
@@ -210,7 +210,7 @@ function Ta(n, f, a) {
     conversion: { sourceUnits: "mm", unitAssumption: "Catalog models are authored in millimetres with Z up.", sourceUpAxis: "Z", toMillimetresZUp: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] }
   };
 }
-const Pa = "brickwright-stl-quality/1", le = 16 * 1024 * 1024, Te = 83333, Ye = "[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?", c2 = new RegExp(`^(${Ye})\\s+(${Ye})\\s+(${Ye})$`);
+const Pa = "brickwright-stl-quality/1", le = 16 * 1024 * 1024, Te = 83333, Ye = "[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?", l2 = new RegExp(`^(${Ye})\\s+(${Ye})\\s+(${Ye})$`);
 function Ca(n) {
   const f = new DataView(n.buffer, n.byteOffset, n.byteLength), a = n.length >= 84 ? f.getUint32(80, !0) : 0;
   if (a && n.length === 84 + a * 50) {
@@ -231,7 +231,7 @@ function Ca(n) {
   if (!/^solid(?:\s.*)?$/i.test(d[i++] ?? ""))
     throw new Error("Invalid STL header or binary length.");
   const h = [], p = (o) => {
-    const y = d[i++] ?? "", k = o.exec(y), r = k && c2.exec(y.slice(k[0].length));
+    const y = d[i++] ?? "", k = o.exec(y), r = k && l2.exec(y.slice(k[0].length));
     if (!r)
       throw new Error("Invalid ASCII STL facet.");
     const l = r.slice(1).map(Number);
@@ -450,7 +450,7 @@ async function Ba(n, f, a, b, d) {
 async function Fa(n, f, a, b = {}) {
   if (a.id !== f.id)
     throw new Error(t("Catalog entry and model differ"));
-  const d = Ma(a, b.preset, b.values), i = await d2(a, d), h = Ta(n, f, a), p = Object.entries(d).filter(([k, r]) => a.params.find((l) => l.name === k)?.default !== r), o = [
+  const d = Ma(a, b.preset, b.values), i = await p2(a, d), h = Ta(n, f, a), p = Object.entries(d).filter(([k, r]) => a.params.find((l) => l.name === k)?.default !== r), o = [
     `Converted at ${p.length ? `parameters ${JSON.stringify(Object.fromEntries(p))}` : "the default parameters"}${b.preset ? ` (preset ${b.preset})` : ""} into ${i.parts.length} CAD Script code bod${i.parts.length === 1 ? "y" : "ies"}.`,
     i.skippedParts.length ? `Parts over CAD Script limits left out: ${i.skippedParts.map((k) => k.name).join(", ")}.` : "",
     b.notes?.trim() ?? ""
@@ -472,65 +472,73 @@ async function Ea(n, f, a, b, d) {
     throw new Error(t("Project changed during model library insertion; retry against the current revision."));
   return n.insert(h, [0, 0, 0], { label: "Insert catalog model" }), { ids: [...n.state.selection], parts: h.roots.length, skipped: p, values: o };
 }
-const b2 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const m2 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   ATTRIBUTION_3MF_PARTS: _a,
   DEFAULT_PRINTABILITY_SETTINGS: Ya,
   DEFAULT_VIEW: et,
-  LDRAW_LIMITS_DESKTOP: at,
-  LDRAW_LIMITS_TABLET: tt,
-  LDRAW_MIRROR_URL: nt,
-  LYL_LIMITS_DESKTOP: ft,
-  LYL_LIMITS_TABLET: st,
-  LYL_READER_VERSION: dt,
-  LYL_SCHEMAS: ct,
-  LdrawError: bt,
-  LdrawMissingError: ot,
-  LylError: rt,
+  KicadError: at,
+  LDRAW_LIMITS_DESKTOP: tt,
+  LDRAW_LIMITS_TABLET: nt,
+  LDRAW_MIRROR_URL: ft,
+  LYL_LIMITS_DESKTOP: st,
+  LYL_LIMITS_TABLET: dt,
+  LYL_READER_VERSION: ct,
+  LYL_SCHEMAS: bt,
+  LdrawError: ot,
+  LdrawMissingError: rt,
+  LylError: it,
   MODEL_LIBRARY_MESH_CHECK_VERSION: Pa,
   MODEL_LIBRARY_MESH_MAX_BYTES: le,
   MODEL_LIBRARY_MESH_MAX_TRIANGLES: Te,
-  assemblyCutJogs: it,
-  blobSource: ut,
-  checkMeshTopology: ht,
+  assemblyCutJogs: ut,
+  blobSource: ht,
+  checkMeshTopology: pt,
   checkModelLibrarySTL: Aa,
-  entriesLdrawLibrary: pt,
-  export3MF: lt,
-  exportAttributed3MF: mt,
-  exportAttributedSTL: yt,
-  exportDocumentLdraw: kt,
-  exportLdrawPart: wt,
-  exportMeshIssues: St,
-  exportOBJ: gt,
-  exportOBJArchive: Mt,
-  exportSTL: Tt,
-  formatExportMeshIssues: Pt,
-  formatLdrawExport: Ct,
-  formatLdrawReport: At,
-  formatLylReport: Bt,
-  getBundledFontData: Ft,
-  import3MF: Et,
-  importMeshFile: Dt,
-  importOBJ: Rt,
-  importPLY: Lt,
-  importSTL: It,
+  entriesLdrawLibrary: lt,
+  export3MF: mt,
+  exportAttributed3MF: yt,
+  exportAttributedSTL: kt,
+  exportDocumentLdraw: wt,
+  exportLdrawPart: St,
+  exportMeshIssues: gt,
+  exportOBJ: Mt,
+  exportOBJArchive: Tt,
+  exportSTL: Pt,
+  exportURDF: Ct,
+  exportURDFArchive: At,
+  formatExportMeshIssues: Bt,
+  formatKicadReport: Ft,
+  formatLdrawExport: Et,
+  formatLdrawReport: Dt,
+  formatLylReport: Rt,
+  getBundledFontData: Lt,
+  import3MF: It,
+  importMeshFile: vt,
+  importOBJ: jt,
+  importPLY: xt,
+  importSTL: Nt,
   insertKcadCatalogModel: Ea,
   insertModelLibrarySTL: aa,
   insertModelLibrarySource: Ba,
+  inspectBodies: Ot,
   kcadCatalogFragment: Fa,
-  ldrawFileName: vt,
-  ldrawImport: jt,
-  ldrawLibraryPath: xt,
-  ldrawPartName: Nt,
-  lylImport: Ot,
-  meshFileFragment: Ht,
-  openLdrawMirror: Ut,
-  openZipLdrawLibrary: Vt,
-  orientShells: Wt,
-  parseMTL: Qt,
-  rasterize: Gt,
-  readLylMesh: Xt,
-  readLylProject: $t
+  kicadImport: Ht,
+  ldrawFileName: Ut,
+  ldrawImport: Vt,
+  ldrawLibraryPath: Wt,
+  ldrawPartName: Qt,
+  lylImport: Gt,
+  massProperties: Xt,
+  meshFileFragment: $t,
+  openLdrawMirror: zt,
+  openZipLdrawLibrary: Kt,
+  orientShells: Jt,
+  parseMTL: Zt,
+  rasterize: qt,
+  readLylMesh: _t,
+  readLylProject: Yt,
+  symmetricEigen: e2
 }, Symbol.toStringTag, { value: "Module" }));
 async function ma(n, f, a, b = globalThis.fetch, d = !1, i) {
   if (!n.folders.some((R) => R.files.includes(f)))
@@ -587,7 +595,7 @@ async function ma(n, f, a, b = globalThis.fetch, d = !1, i) {
   }
   return C;
 }
-function o2() {
+function y2() {
   const n = (a) => `https://brickwright.invalid/model-library/sha256/${a}`, f = () => {
     if (!globalThis.caches)
       throw new Error("Browser storage unavailable.");
@@ -629,8 +637,8 @@ function o2() {
     }
   };
 }
-async function r2(n, f, a, b, d, i, h) {
-  const { checkModelLibrarySTL: p, MODEL_LIBRARY_MESH_MAX_BYTES: o } = await Promise.resolve().then(() => b2);
+async function k2(n, f, a, b, d, i, h) {
+  const { checkModelLibrarySTL: p, MODEL_LIBRARY_MESH_MAX_BYTES: o } = await Promise.resolve().then(() => m2);
   if (!f.files.includes(a) || !n.folders.includes(f) || !a.path.toLowerCase().endsWith(".stl"))
     throw new Error("Select an original STL.");
   if (a.bytes > o || b.length !== a.bytes || await me(b) !== a.sha256)
@@ -643,7 +651,7 @@ async function r2(n, f, a, b, d, i, h) {
   const l = n.baseUrl + a.path.split("/").map(encodeURIComponent).join("/"), P = `User selected ${d} and ${i} up; STL does not establish its own units or orientation.`, C = `adafruit-${a.sha256.slice(0, 32)}`;
   return { catalogue: { format: "brickwright-model-library", version: 1, assets: [{ id: C, version: n.upstreamCommit, title: f.name, author: "Adafruit Industries", sourceUrl: l, sourceRevision: { repositoryUrl: "https://github.com/adafruit/Adafruit_CAD_Parts", commit: n.upstreamCommit }, licence: { spdx: "MIT", scope: "asset", attribution: `Adafruit Industries. ${n.licence.replace(/\s+/g, " ").trim()}`, evidenceUrl: n.licenceUrl, capturedOn: "2026-11-15", review: "accepted", reviewer: "Adafruit root licence review" }, original: { url: l, format: "stl", sha256: a.sha256, bytes: a.bytes }, derivatives: [], modificationNotes: "Original Adafruit STL; screened on demand without repair.", conversion: { sourceUnits: d, unitAssumption: P, sourceUpAxis: i, toMillimetresZUp: k }, quality: r.quality }] }, id: C, matrix: k, assumption: P };
 }
-const i2 = { title: "Adafruit CAD Parts", commit: "fb6c7632c50e9a1d58ab57167d6d3f9f9365ae73", upstreamCommit: "9f2a89f3d5c3491886d58cb7fe83385417563cf4", baseUrl: "https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/fb6c7632c50e9a1d58ab57167d6d3f9f9365ae73/projects/adafruit-cad-parts/original/", licence: `MIT License
+const w2 = { title: "Adafruit CAD Parts", commit: "fb6c7632c50e9a1d58ab57167d6d3f9f9365ae73", upstreamCommit: "9f2a89f3d5c3491886d58cb7fe83385417563cf4", baseUrl: "https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/fb6c7632c50e9a1d58ab57167d6d3f9f9365ae73/projects/adafruit-cad-parts/original/", licence: `MIT License
 
 Copyright (c) 2016 Adafruit Industries
 
@@ -668,14 +676,14 @@ SOFTWARE.
   const a = document.createElement(n);
   return f !== void 0 && (a.textContent = f), a;
 };
-function u2(n) {
+function S2(n) {
   let f, a, b = !1;
   const d = /* @__PURE__ */ new Map(), i = /* @__PURE__ */ new Map(), h = [], p = /* @__PURE__ */ new WeakMap(), o = (r) => {
     let l = i.get(r);
     if (!l) {
       const P = f.kits.find((C) => C.id === r);
       l = n.file(P.thumbnails.file).then(async (C) => {
-        await s2(f, r, C);
+        await h2(f, r, C);
         const E = URL.createObjectURL(new Blob([C.slice().buffer], { type: "image/webp" }));
         return b ? URL.revokeObjectURL(E) : h.push(E), E;
       }), l.catch(() => i.delete(r)), i.set(r, l);
@@ -705,7 +713,7 @@ function u2(n) {
       return f;
     },
     load() {
-      return f ? Promise.resolve(f) : (a ?? (a = n.catalog().then(n2).then((r) => (f = r, r)).finally(() => {
+      return f ? Promise.resolve(f) : (a ?? (a = n.catalog().then(i2).then((r) => (f = r, r)).finally(() => {
         a = void 0;
       })), a);
     },
@@ -715,7 +723,7 @@ function u2(n) {
         const P = f?.kits.find((C) => C.id === r);
         if (!P)
           return Promise.reject(new Error(t`Unknown model catalog kit ${r}`));
-        l = n.file(P.bundle.file).then((C) => f2(f, r, C)), l.catch(() => d.delete(r)), d.set(r, l);
+        l = n.file(P.bundle.file).then((C) => u2(f, r, C)), l.catch(() => d.delete(r)), d.set(r, l);
       }
       return l;
     },
@@ -738,7 +746,7 @@ const ya = (n, f) => {
   const a = N("a", n);
   return a.href = f, a.target = "_blank", a.rel = "noopener noreferrer", a;
 };
-function h2(n, f, a) {
+function g2(n, f, a) {
   const { browser: b } = a, d = b.catalog, i = N("div");
   i.className = "model-library-preview", i.append(b.thumbnail(f, f.title));
   const h = N("div");
@@ -857,18 +865,18 @@ ${d.source.repository}@${d.source.commit}`), N("p", t`${f.parts} parts at the de
 const c = (n, f) => {
   const a = document.createElement(n);
   return f !== void 0 && (a.textContent = f), a;
-}, p2 = { async read() {
+}, M2 = { async read() {
 }, async write() {
   throw new Error("Storage unavailable");
 }, async remove() {
 } }, ka = (n) => n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase(), Ge = 36;
-function m2(n, f, a, b, d, i, h) {
+function P2(n, f, a, b, d, i, h) {
   let p = { format: "brickwright-model-library", version: 1, assets: [] }, o = "";
   if (b?.catalogue) {
     const e = ve(b.catalogue);
     e.valid ? p = e.catalogue : o = e.errors.join(" ");
   }
-  const y = i2, k = b?.cache ?? o2();
+  const y = w2, k = b?.cache ?? y2();
   let r, l;
   const P = () => l ?? (l = import("./_brickwright_adafruit-previews-kwPfFXiu.js").then(({ default: e }) => {
     if (e.upstreamCommit !== y.upstreamCommit || e.archiveCommit !== y.commit)
@@ -1187,7 +1195,7 @@ ${G.file.url ?? G.file.path}` : "", ae.replaceChildren(), G && te?.fileSha256 ==
       const G = z[Number(I.value)], te = f.state, x = v.value.trim() || "Inserted without manual changes; recorded millimetres/Z-up conversion applied.", J = M.checked;
       m = !0, S = new AbortController(), se.disabled = _.disabled = Z.disabled = I.disabled = v.disabled = M.disabled = !0, oe(), de(), X.textContent = t("Verifying selected model…");
       try {
-        const ne = G.file.path ? V(G.file.path) : void 0, pe = ne ? { bytes: ne.slice(), cached: !0 } : await Jt(p, G.selection, { cache: b?.cache ?? p2, fetch: b?.fetch, offline: J, signal: S.signal, maxBytes: le });
+        const ne = G.file.path ? V(G.file.path) : void 0, pe = ne ? { bytes: ne.slice(), cached: !0 } : await n2(p, G.selection, { cache: b?.cache ?? M2, fetch: b?.fetch, offline: J, signal: S.signal, maxBytes: le });
         if (w)
           throw new Error(t("Editor was disposed"));
         if (f.state.document !== te.document || f.state.revision !== te.revision)
@@ -1283,7 +1291,7 @@ Mirror commit: ${e.commit}`, z.href = `https://github.com/adafruit/Adafruit_CAD_
       const x = s.files[Number(T.value)], J = f.state, ne = M.value, pe = ae.value;
       m = !0, S = new AbortController(), T.disabled = v.disabled = M.disabled = ae.disabled = !0, oe(), de(), X.textContent = t("Verifying and screening STL…");
       try {
-        const be = await ma(e, x, k, b?.fetch, v.checked, S.signal), Ce = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10), Qe = await r2(e, s, x, be, ne, pe, Ce);
+        const be = await ma(e, x, k, b?.fetch, v.checked, S.signal), Ce = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10), Qe = await k2(e, s, x, be, ne, pe, Ce);
         if (w)
           throw new Error(t("Editor was disposed"));
         if (f.state.document !== J.document || f.state.revision !== J.revision)
@@ -1353,7 +1361,7 @@ Mirror commit: ${e.commit}`, z.href = `https://github.com/adafruit/Adafruit_CAD_
     g.className = "model-library-collision-report", g.append(c("summary", t("Inspect complete recorded collision report"))), g.append(c("p", t`Report version ${B.version}; checked ${I.checkedOn}; scope: ${I.scope}.`), c("p", t`Engine: ${I.engine} ${I.engineVersion}; qualifier: ${I.qualifierVersion}; mesh checker: ${v.toolVersion}.`), c("p", t`Native check: ${I.nativeCheck.build} build; ${I.nativeCheck.steps} rigid step of ${I.nativeCheck.stepSeconds} s; no ground.`), c("p", t("No ground settling, cavity clearance, contacts, mechanisms, elasticity, printability or manufacturing accuracy were tested. Native capacity/error telemetry is unavailable.")), c("p", t`STL SHA-256: ${I.fileSha256}`), c("p", t`Converted geometry SHA-256: ${I.geometrySha256}`), c("p", t`Evaluated source volume: ${I.sourceVolumeMm3} mm³; hulls: ${I.hulls} / ${K.maxHulls}; algorithm: ${K.algorithm}; strategy: ${K.strategy}.`), c("p", t`Missing volume: ${K.missingVolumeMm3} mm³; extra volume: ${K.extraVolumeMm3} mm³; relative error: ${K.relativeError}; allowed volume fraction: ${K.tolerance.volumeFraction}.`), c("p", t`Bounds error: ${K.boundsErrorMm} mm; allowed bounds error: ${K.tolerance.boundsMm} mm.`), c("p", t`Screened mesh: ${v.triangles} triangles; signed volume: ${v.signedVolumeMm3} mm³; bounds min: ${v.boundsMm.min.join(", ")} mm; max: ${v.boundsMm.max.join(", ")} mm.`), c("p", t("The complete record below retains the exact file identity, conversion matrix, screening limits, checks, diagnostics, bindings and tolerances. Metadata consistency does not verify that the reported run occurred.")), c("pre", JSON.stringify(B, null, 2))), e.append(g);
   }
   function Va(e) {
-    h2(ee, e, {
+    g2(ee, e, {
       browser: F,
       session: f,
       evaluate: a,
@@ -1379,7 +1387,7 @@ Mirror commit: ${e.commit}`, z.href = `https://github.com/adafruit/Adafruit_CAD_
     e.value = "kcad", Me.append(e), Z.append(Me);
   }
   function Wa() {
-    F?.catalog || U || !b?.kcadCatalog || (qe(), F ?? (F = u2(b.kcadCatalog)), U = !0, F.load().then((e) => {
+    F?.catalog || U || !b?.kcadCatalog || (qe(), F ?? (F = S2(b.kcadCatalog)), U = !0, F.load().then((e) => {
       if (!w) {
         Me.querySelector("option").textContent = t`All catalog kits (${e.models.length})`;
         for (const s of e.kits) {
@@ -1442,5 +1450,5 @@ Mirror commit: ${e.commit}`, z.href = `https://github.com/adafruit/Adafruit_CAD_
   };
 }
 export {
-  m2 as mountModelLibraryPanel
+  P2 as mountModelLibraryPanel
 };

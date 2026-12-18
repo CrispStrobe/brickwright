@@ -162,6 +162,22 @@ runtime pin after this signing step and rebuild with that pin. The receipt's
 runtime-pin check covers the package before Apple's TestFlight re-signing;
 launching the installed TestFlight simulator was not tested in this delivery.
 
+## Exact kernel 0.1.19, P12d mitred thicken, P32 URDF, P31/P37 joints, P30 KiCad, P41 repair, P8/P9/P33, drag & perf (18 December 2026)
+
+Lite pins CrispCAD SDK `7070cfcb6a0065a722269fc5cf09f29e86c86874` (document version 77, `@crispcad/exact-kernel` **0.1.19**).
+Over the previous pin (`75c519f9`), this brings:
+- **`@crispcad/exact-kernel@0.1.19`** (`mitreThicken` exact mitred thickening across multi-face creased open sheets, closing P12d; `smlibwasm` unchanged);
+- **URDF 1.0 mechanism export (P32)** (`<robot>.urdf` + per-link binary STL meshes in metres inside one ZIP, exact masses/inertia, joints & `<mimic>`);
+- **Finger (box) and half-lap joints (P31)** with explicit `play <mm>` override, plus **twist-lock detent** and post-apply root selection (P37);
+- **KiCad `.kicad_pcb` board reader (P30)** importing board outlines (`Edge.Cuts`), cutouts, holes and component heights as `reference: true` bodies;
+- **Mesh repair flush-touching shell merging (P41 / P27)** (verified across all 185 bundled LDraw corpus STLs);
+- **kernelCAD assemblies (P9)** (`opts.connect`, `part.connector`, spanning-tree `mate` FK at zero and nonzero poses, canonical face topology connector origins, CrispCAD `CadJoint` mapping, and `kcad-panel` Update deduplication);
+- **Joint-range suggestions (P8)** (`mechanism range` command, `suggestedRange` on mechanism reports, MCP `cad_check_mechanism` `suggestRange`/`margin`, and **Apply safe limits** in the assembly panel);
+- **Small UX & agent improvements (P33)** (MCP `--tool-groups` / `CAD_MCP_TOOL_GROUPS` filtering, actionable localized `fix` hints on every MCP error, and automatic undo when a move breaks a working exact feature);
+- **UX fixes & 7 performance rounds**: fixes click-hold-drag-release snap-back and drag/resize flickering in the viewport, moves the imported-mesh bar into the Properties panel; adds bounded per-body mesh/repair LRU caches, O(N) sticky-regex code lexer + compile cache, read-only document validation, in-place rigid viewport mesh transforms, and 12× faster direct typed-array creased normals and crease edges;
+- **LDraw concentric wheel/gear ring gap fill & fast multi-rim closing (P4b)**, **IGES 5.3 conic/spline/408 coverage (P6)**, **revision diff & sweep gaps (P5)**, and **`.lyl` round roofs/pyramids/text (P4)**;
+- Updated the 6 BrickWright CAD browser gate scripts (`verify-cad-{command-palette,mirror,pattern,dwg,dxf-region,outline-constraints}-browser.mjs`) for P39 non-modal `region` tool panels (`Apply`/`Cancel`), `'Import DXF, DWG or SVG outline'`, and the improved conflicting-constraint diagnostic message.
+
 ## Exact kernel 0.1.18, freeform slice 2, STEP defeaturing, P21 picks & face plane picker (17 December 2026)
 
 Lite pins CrispCAD SDK `75c519f94f4bbf6204aa5f546dfdc47596183b04` (document version 77, `@crispcad/exact-kernel` **0.1.18**).
