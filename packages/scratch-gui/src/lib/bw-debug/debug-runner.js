@@ -56,6 +56,7 @@ import {createTerminalOutput} from './terminal-output.js';
 import {picoBasicAtPrompt, picoBasicConsoleSpec} from '../bw-machines/pico-basic-source.js';
 import {mountPicoFlashStorage} from '../bw-machines/pico-basic-flash.js';
 import {createEngineeringInputRoute} from './engineering-input-route.js';
+import {createPs2BoardKeyIn} from '../bw-machines/ps2-scancodes.js';
 import {cpmFileName} from './cpm-z80.js';
 import {createCpmConsoleInput} from './cpm-console-input.js';
 import { canRecordDebugInput } from 'bw-board/debug-replay-contract.js';
@@ -3900,6 +3901,13 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             }
         }
         if (wiredBoard && !attachWiredBoard(result, wiredBoard, 'Z80')) return null;
+        if (wiredBoard) {
+            // The controller screen face sends Code Set 2 make/break bytes;
+            // queue them into the wired module's keyboard, whose capture
+            // chain paces them onto the DA-gated $40 buffer.
+            const ps2KeyIn = createPs2BoardKeyIn(wiredBoard);
+            if (ps2KeyIn) runner.keyIn = guardGuestInput(ps2KeyIn);
+        }
         const latch = declaredMachine?.latchConsole && result.adapter.machine.chips[declaredMachine.latchConsole];
         if (latch) {
             runner.terminalName = 'Z80 port 0';
@@ -6930,6 +6938,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             session = target = board = symbols = null;
             delete runner.esp32S040PartId;
             delete runner.video;
+            delete runner.keyIn;
             runToTarget = runToController = null;
             for (const branch of forkRecordingStore.summaries()) {
                 const payload = forkRecordingStore.recordingFor(branch.branchId).recording;

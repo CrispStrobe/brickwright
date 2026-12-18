@@ -8,6 +8,7 @@ import {makeT} from '../../lib/bw-i18n.js';
 import {createRgbaFramePainter, isRgbaFrame} from '../../lib/rgba-frame.js';
 import {keyToBytes} from '../../lib/bw-debug/terminal-keys.js';
 import {pcSet1Bytes} from '../../lib/bw-machines/pc-scancodes.js';
+import {ps2Set2Bytes} from '../../lib/bw-machines/ps2-scancodes.js';
 import {spectrumKeyboardEvent} from '../../lib/bw-machines/spectrum-keyboard.js';
 import {ps2ButtonBit, ps2Delta} from '../../lib/bw-machines/ps2-pointer.js';
 
@@ -118,7 +119,10 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
         const pressed = [...held.current];
         held.current.clear();
         for (const code of pressed) {
-            for (const byte of pcSet1Bytes(code, false, keyboardSet === 'at-set1')) sendInput(keyIn, byte);
+            const bytes = keyboardSet === 'ps2-set2'
+                ? ps2Set2Bytes(code, false)
+                : pcSet1Bytes(code, false, keyboardSet === 'at-set1');
+            for (const byte of bytes || []) sendInput(keyIn, byte);
         }
     };
     const release = () => {
@@ -190,7 +194,9 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
                 return;
             }
             const code = e.code;
-            const bytes = pcSet1Bytes(code, down, keyboardSet === 'at-set1');
+            const bytes = keyboardSet === 'ps2-set2'
+                ? ps2Set2Bytes(code, down)
+                : pcSet1Bytes(code, down, keyboardSet === 'at-set1');
             if (bytes == null || (!down && !held.current.has(code))) return;
             if (focused) { e.preventDefault(); e.stopPropagation(); }
             if (down) {
