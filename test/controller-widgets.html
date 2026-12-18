@@ -1,0 +1,32 @@
+<!doctype html>
+<html><head><title>Controller live widgets</title>
+<style>html,body,#root{width:800px;height:600px;margin:0;padding:0;} #root{position:relative;}</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="module">
+import React from 'react';
+import ReactDOM from 'react-dom';
+import { ControllerPanel } from 'bw-board/controller.js';
+import ControllerPanelView from '../overlay/scratch-gui/src/components/tw-pseudocode/controller-panel-view.jsx';
+
+const params = new URLSearchParams(location.search);
+const locale = params.get('lang') || 'en';
+const panel = new ControllerPanel();
+panel.setMode('play');
+panel.addWidget('AY Audio', 'audio', {}, { x: 8, y: 8, w: 260, h: 140 });
+panel.addWidget('Machine Status', 'status', { title: 'Z80 bench' }, { x: 280, y: 8, w: 300, h: 120 });
+panel.addWidget('VIA Status', 'status', { title: 'VIA keys / port B' }, { x: 8, y: 164, w: 300, h: 80 });
+const runtime = {
+  on () {}, off () {}, removeListener () {},
+  getTargetForStage () { return null; },
+  controllerPanel: null,
+};
+const vm = { runtime, on () {}, removeListener () {} };
+window.__panel = panel;
+window.__vm = vm;
+ReactDOM.render(React.createElement(ControllerPanelView, { panel, vm, locale, manageBoardBinding: false }), document.getElementById('root'));
+window.__controllerReady = true;
+</script>
+</body>
+</html>

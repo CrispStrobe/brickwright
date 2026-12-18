@@ -307,3 +307,15 @@ registered the previously unlisted `test/decoded-map.test.js` in the unit
 test script. With a local `vite`/React plugin and the cached Chromium
 binary linked, both `test/ay-face.test.js` and `test/vdp-keyboard.test.js`
 (the latter includes the missing-font badge regression) pass.
+
+
+EX-03 dedicated Controller browser coverage: added root test
+`test/controller-widgets-browser.test.mjs` with `test/controller-widgets.html`.
+It renders the real `ControllerPanelView` over a `bw-board` `ControllerPanel`
+in Chromium via Vite, feeds the declared AY Audio, Machine Status and VIA
+Status widgets through `setAudioState` / `setStatusState`, and asserts the
+live voice rows, VIA B byte, AY register rows, CRTC/PS-2 lines and German
+edit/add-widget chrome (`locale: de-DE`). The Vite harness resolves the GUI
+package's React 16 scope and falls back to packaged files for overlay-relative
+imports; `vite` is now a root devDependency with its lockfile entry. EX-03 is
+complete in the roadmap.
