@@ -592,3 +592,16 @@ the bus to prove capture stalls with no duplicate; releasing ACK captures
 the waiting byte exactly once and a follow-up zero byte transfers normally.
 bw-board ENG-32 parallel-handshake stage and Brickwright LAB-15 are marked
 complete.
+
+
+LAB-12 completed: `bw-board` `e2ccaf9c` adds `src/serial-terminal.js` and
+`test/lab12-two-serial-terminals.test.mjs`. `SerialTerminal` wraps the
+shared 8N1 edge schedule/decoder with per-terminal baud, decoded received
+bytes, and framing-error counts/callback; `createUartRx` now exposes
+framing errors without changing its byte output. Tests exchange payloads
+including `0x00` both ways at 9600 and 115200 baud, report framing failures
+for 4800/19200 receivers against a 9600 sender while a matching receiver is
+clean, and verify `ByteLevelSerialBridge` labels itself non-bit-timed with
+no framing-error detection while still transporting bytes intact.
+bw-board ENG-32 serial stage and Brickwright LAB-15/LAB-12 are marked
+complete.
