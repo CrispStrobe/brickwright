@@ -187,11 +187,14 @@ try {
     await subset.click();
     assert.equal(await riscv.machine.inputValue(), 'riscv32');
     await riscv.page.getByTestId('bw-run-c-riscv').click();
-    const riscvDebug = riscv.page.locator('[data-debug-panel]:visible').first();
-    await riscvDebug.waitFor();
-    await riscv.page.getByText('Hello from C on RISC-V!', {exact: false}).first().waitFor().catch(async error => {
-            throw new Error(await riscvDebug.innerText() + '\n' +
-                await riscv.page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status'), {cause: error});
+    const riscvSerial = riscv.page.locator('[data-bw-stage-dock=controller]').getByTestId('bw-serial-console');
+    // The greeting also appears in the C source. Wait for the guest to finish printing
+    // before changing compilers, which retires the previous run.
+    await riscvSerial.filter({hasText: /Hello from C on RISC-V!\s+sum\(1\.\.10\) = 55/}).waitFor()
+        .catch(async error => {
+            const output = await riscvSerial.allTextContents();
+            const status = await riscv.page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status');
+            throw new Error(JSON.stringify({output, status}), {cause: error});
         });
     const compiler = riscv.page.getByTestId('bw-riscv-c-route');
     // The route stays locked while the run is still starting; a learner can choose it once it is enabled.
@@ -211,7 +214,7 @@ try {
         req.url() === 'https://stc-compiler.vercel.app/compile');
     await riscv.page.getByTestId('bw-run-c-riscv').click();
     assert.equal((await hosted).postDataJSON().target, 'riscv32-gcc');
-    await riscv.page.getByText('21.75', {exact: true}).first().waitFor();
+    await riscvSerial.filter({hasText: /\b21\.75\b/}).waitFor();
     await riscv.page.close();
     console.log('micro:bit Python, Z80 C (CP/M and ROM), Uno C++ and RISC-V C ran from the shared Examples menu.');
 } finally {
