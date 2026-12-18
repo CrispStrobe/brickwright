@@ -2,9 +2,9 @@
   "updated": "2026-12-18",
   "description": "BASE-01 mapping: example, program/program generator, model, reset state, measured result, changed-wire failure and stale-ROM/unsupported-mode guard for TTL-01, MUSIC-01 and Z80-01.",
   "revisions": {
-    "bw-board": "734108e81a7bff4fda8802900a986cff18808ea6",
+    "bw-board": "994b54d49b4d1d5e63f1b67b15ac75e52a4970f5",
     "bw-circuit-ui": "f6f0704e155e0b99cc6d36b437ba3a3157a267fc",
-    "sb3-creator": "bdf695736b409390693ca541ef21a9e9cdfdb764"
+    "sb3-creator": "fd384ef150dc4181c6e72faf33b2f42d3c89d548"
   },
   "fixtures": [
     {
@@ -58,7 +58,7 @@
       "example": "w65c02-music-workstation",
       "program": {
         "kind": "rom",
-        "source": "scripts/build-machine-roms.mjs#MUSIC_WORKSTATION",
+        "source": "scripts/build-block-roms.mjs (program.bw -> C -> cc65)",
         "path": "overlay/scratch-gui/examples/w65c02-music-workstation/rom.bin",
         "romSha256": "bf9d75d2c64f7567ce5231543b724bc740f3c3eaaf676417c033004ef5fe1dff"
       },
@@ -98,7 +98,7 @@
       "example": "z80-text-terminal",
       "program": {
         "kind": "rom",
-        "source": "scripts/build-machine-roms.mjs#Z80_TEXT_TERMINAL",
+        "source": "scripts/build-block-roms.mjs (program.bw -> C -> SDCC)",
         "path": "overlay/scratch-gui/examples/z80-text-terminal/rom.bin",
         "romSha256": "23b547339e381cb94b116d8e4340e2f011bb7b14cb7697367ac43b911eb126d6"
       },
@@ -119,7 +119,8 @@
         "screenRamF000": "$41 glyph A matches FUNSCII bitmap (28 lit pixels)",
         "serial": "K",
         "ps2Key": "scanned $32 lands at $F001 and replaces $F000/display",
-        "evidence": "bw-board/test/z80-text-terminal.test.mjs + sb3-creator/test/machine-roms-boot.test.mjs"
+        "evidence": "bw-board/test/z80-text-terminal.test.mjs + sb3-creator/test/machine-roms-boot.test.mjs",
+        "ps2Basic": "PS/2 keyboard through DA-gated $40 buffer enters 10 PRINT 6*7 / RUN and prints 42 on the CRTC shared-RAM screen"
       },
       "changedWire": {
         "change": "disconnect CRTC /CS (csb) from the I/O decode",
