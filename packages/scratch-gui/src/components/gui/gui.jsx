@@ -996,6 +996,7 @@ const GUIComponent = props => {
         let mirror = null;
         let steer = null;
         let speaker = null;
+        let audioMeter = null;
         let live = true;
         const current = () => live && props.vm?.runtime === controllerRuntime;
         const stop = () => {
@@ -1012,6 +1013,10 @@ const GUIComponent = props => {
         const stopAudio = () => {
             const previous = speaker;
             speaker = null;
+            if (audioMeter != null) {
+                if (typeof clearInterval === 'function') clearInterval(audioMeter);
+                audioMeter = null;
+            }
             previous?.dispose();
         };
         // Play a machine's audio() (an array of {hz,on} voices) through Web Audio
@@ -1028,6 +1033,34 @@ const GUIComponent = props => {
             stopAudio();
             speaker = createMachineAudioSpeaker({audioFn});
             speaker.start();
+            const audioWidget = p.widget && typeof p.widget.name === 'string'
+                ? p.widget
+                : controllerPanel.getWidgets?.().find(w => w.type === 'audio');
+            if (audioWidget && typeof controllerPanel.setAudioState === 'function' &&
+                typeof setInterval === 'function') {
+                const readViaFn = typeof p.readViaFn === 'function' ? p.readViaFn : null;
+                const peripheralFn = typeof p.peripheralFn === 'function' ? p.peripheralFn : null;
+                const poll = () => {
+                    if (!live || !current()) return;
+                    if (controllerPanel.getWidget?.(audioWidget.name)?.type !== 'audio') return;
+                    let voices = [];
+                    try { voices = audioFn() || []; } catch { voices = []; }
+                    let viaB = null;
+                    let registers = [];
+                    if (peripheralFn) {
+                        try {
+                            const via = peripheralFn('via');
+                            if (via && via.portB != null) viaB = Number(via.portB) & 0xff;
+                            const psg = peripheralFn('psg8912');
+                            if (Array.isArray(psg?.registers)) registers = psg.registers.map(v => Number(v) & 0xff);
+                        } catch { /* peripheral reads are optional */ }
+                    }
+                    if (viaB == null && readViaFn) { try { viaB = readViaFn(); } catch { viaB = null; } }
+                    controllerPanel.setAudioState(audioWidget.name, {voices, viaB, registers});
+                };
+                poll();
+                audioMeter = setInterval(poll, 100);
+            }
         };
         // Steer a machine from a Widgets keyboard widget: drain its keys and feed
         // runner.keyIn (design §4.5). The input counterpart of the video mirror.
@@ -1100,9 +1133,12 @@ const GUIComponent = props => {
             const previousMirror = mirror;
             const previousSteer = steer;
             const previousSpeaker = speaker;
+            const previousMeter = audioMeter;
             mirror = null;
             steer = null;
             speaker = null;
+            audioMeter = null;
+            if (previousMeter != null && typeof clearInterval === 'function') clearInterval(previousMeter);
             setMachineTerminal(null);
             setCodeDisplay(null);
             setScreenSession(null);

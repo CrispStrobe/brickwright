@@ -783,7 +783,9 @@ class DebugPanel extends React.Component {
         if (typeof runner.audio === 'function' &&
             typeof window !== 'undefined' &&
             typeof window.bwPlayMachineAudio === 'function') {
-            window.bwPlayMachineAudio({audioFn: () => runner.audio()});
+            const audioPeripheral = kind => (typeof runner.peripheralState === 'function'
+                ? runner.peripheralState(kind) : null);
+            window.bwPlayMachineAudio({audioFn: () => runner.audio(), peripheralFn: audioPeripheral});
         }
         if (e.detail?.onGPascalReady && profile === 'gpascal') {
             if (!runner.gPascalSerial) throw new Error('The G-Pascal serial port is unavailable.');
