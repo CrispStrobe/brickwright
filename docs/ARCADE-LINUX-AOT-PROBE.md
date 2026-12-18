@@ -1231,7 +1231,39 @@ The audit and playback receipts are at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-registered-intervals-qualification/`
 on the VPS.
 
+### Cycle 112 after computed periodic intervals
+
+The native audit rose from 331 to **332 smoke passes out of 1,199**.
+All continuing passes retained their six sampled RGB hashes. The new
+pass, `LefyMate/Diet`, also built offline with pinned PXT. After
+dismissing its opening splash, both runtimes spawned projectiles at
+identical positions at 660 ms and 1,160 ms. The eight projects previously flagged in the interval scan now reach other
+blockers, including state captured by callbacks and image size limits.
+`PomPomMom/base-code-conditionals` reaches execution and reports an
+empty sprite binding when its A-button handler reads `mySprite3`.
+
+All 227 probe tests passed. The six interval replays matched 113 RGB
+samples against pinned PXT, including repeated setup with different
+computed periods, registration from a callback, zero and negative
+periods, fractional delays, and the active Python editor path.
+
+The audit and playback receipts are at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-computed-intervals-qualification/`
+on the VPS.
+
 ### Next Linux Arcade capabilities
+
+- **State captured by interval callbacks.** Start with `glitchShake`
+  and `pixelShift` in `NeverStopTheCoder/Crazy-effect-extension/Uu.ts`.
+  Preserve the sprite argument and procedure-local timing or intensity
+  bindings in each runtime registration. Repeated calls must retain
+  independent state. Compare PXT with a captured binding changed after
+  registration, two registrations for different sprites, and a sprite
+  destroyed before its callback runs. Check that the registration keeps
+  any required managed references alive across frame suspensions and
+  releases them on an internal restart. Re-audit the unchanged project
+  and record its next blocker if other extension APIs still prevent
+  a native smoke pass.
 
 - **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
   with its own lifetime, position and draw order. Trace the pinned legacy
@@ -1772,6 +1804,7 @@ callback against pinned PXT.
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-timed timed
+node scripts/probes/arcade-linux-aot/verify-computed-intervals.mjs /tmp/brickwright-arcade-computed-intervals
 ```
 
 The check compares seven complete SDL frames against pinned PXT, including
