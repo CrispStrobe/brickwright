@@ -116,6 +116,11 @@ let shifts: number[] = [2, 4, 8]
 let alias = shifts
 let next = false
 let update = false
+let lookups = 0
+function nextIndex() {
+    lookups += 1
+    return 0
+}
 function install() {
     let images: Image[] = []
     images.push(img\`2 2\`.clone())
@@ -127,7 +132,8 @@ function install() {
     game.onUpdate(() => {
         if (next) {
             next = false
-            marker.setImage(images[0])
+            marker.setImage(images[nextIndex()])
+            marker.y += lookups
             images[0] = img\`5 5\`.clone()
             update = true
         }
