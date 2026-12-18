@@ -569,3 +569,14 @@ partial frame is discarded without committing; `insert()` requires re-init
 and preserves the last saved image, after which a complete write succeeds.
 bw-board ENG-33 SPI-SD first stage and Brickwright LAB-18 are marked
 complete.
+
+
+LAB-21 completed: `bw-board` `7bcf9563` adds
+`test/lab21-bcd-calculator.test.mjs`, wiring a two-digit BCD calculator on
+BoardImpl from four 74HC283 adders plus 74HC32/74HC08 correction and
+invalid-input logic. It proves decimal correction 09+01→10 with the ones
++6 correction asserted, 99+01→00 with the hundreds carry and both digit
+corrections, a vector sweep against independent decimal arithmetic, and an
+invalid-input flag for out-of-range BCD digits on either input/digit while
+valid 99+99 stays unflagged. bw-board ENG-37 BCD stage and Brickwright
+LAB-21 are marked complete.
