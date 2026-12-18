@@ -179,9 +179,23 @@ mod imp {
     }
 
     #[tauri::command]
-    pub fn pico_flash_uf2(uf2_base64: String) -> Result<String, String> {
-        let volume = find_bootsel_in(&bootsel_roots())
-            .ok_or("no BOOTSEL Pico found — hold BOOTSEL while plugging in")?;
+    pub fn pico_flash_uf2(
+        uf2_base64: String,
+        target_dir: Option<String>,
+    ) -> Result<String, String> {
+        let volume = if let Some(dir) = target_dir {
+            let path = std::path::PathBuf::from(&dir);
+            let info = path.join("INFO_UF2.TXT");
+            let text = std::fs::read_to_string(&info)
+                .map_err(|_| format!("{} does not contain INFO_UF2.TXT (select the RPI-RP2 BOOTSEL drive)", path.display()))?;
+            if !text.contains("RPI-RP2") && !text.contains("UF2 Bootloader") {
+                return Err(format!("{} is not a UF2 bootloader drive", path.display()));
+            }
+            path
+        } else {
+            find_bootsel_in(&bootsel_roots())
+                .ok_or("no BOOTSEL Pico found — hold BOOTSEL while plugging in (or choose the RPI-RP2 folder in Mac App Store builds)")?
+        };
         let bytes = base64::engine::general_purpose::STANDARD
             .decode(uf2_base64)
             .map_err(|e| format!("bad payload: {e}"))?;
@@ -310,7 +324,10 @@ mod imp {
     }
 
     #[tauri::command]
-    pub fn pico_flash_uf2(_uf2_base64: String) -> Result<String, String> {
+    pub fn pico_flash_uf2(
+        _uf2_base64: String,
+        _target_dir: Option<String>,
+    ) -> Result<String, String> {
         Err("BOOTSEL flashing is desktop-only".into())
     }
 }

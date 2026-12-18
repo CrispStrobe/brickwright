@@ -787,6 +787,10 @@ jobs:
       contents: read
     if: github.event_name != 'workflow_dispatch' || (inputs.ios_audit_preflight_only != true && inputs.ios_audit_interface_only != true && inputs.ios_audit_interface_diagnostic != true && inputs.ios_audit_interface_manual_only != true && inputs.ios_audit_interface_inventory_only != true && inputs.ios_audit_directory_only != true)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: [direct, apple-app-store]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -797,6 +801,8 @@ jobs:
       - name: Build web bundle (vendor + integrate + webpack)
         env:
           GH_TOKEN: ${{ github.token }}
+          BW_DISTRIBUTION_CHANNEL: ${{ matrix.channel }}
+          BW_REMOTE_CODE_POLICY: ${{ matrix.channel == 'apple-app-store' && 'deny' || 'allow' }}
           BW_RELEASE_CRISPBASIC: 1
           BW_CRISPBASIC_AVR_BOARD_ENDPOINT: ${{ vars.BW_CRISPBASIC_AVR_BOARD_ENDPOINT }}
           BW_CRISPBASIC_CALLIOPE_ENDPOINT: ${{ vars.BW_CRISPBASIC_CALLIOPE_ENDPOINT }}
@@ -808,13 +814,16 @@ jobs:
         run: bash scripts/vercel-build.sh || (echo "retrying web build" && bash scripts/vercel-build.sh)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: web-build
+          name: web-build-${{ matrix.channel }}
           path: packages/scratch-gui/build
           retention-days: 3
 
   android:
     needs: build-web
     runs-on: ubuntu-latest
+    env:
+      BW_DISTRIBUTION_CHANNEL: direct
+      BW_REMOTE_CODE_POLICY: allow
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -822,7 +831,7 @@ jobs:
           node-version: 22
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: web-build
+          name: web-build-direct
           path: packages/scratch-gui/build
 
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
@@ -907,6 +916,9 @@ jobs:
   ios:
     needs: build-web
     runs-on: macos-latest
+    env:
+      BW_DISTRIBUTION_CHANNEL: apple-app-store
+      BW_REMOTE_CODE_POLICY: deny
     # Simulator-only, so no Apple signing certificate or developmentTeam is
     # needed. A real-device/TestFlight build still would be. This job is
     # blocking: it used to be continue-on-error, which hid a genuine link
@@ -923,7 +935,7 @@ jobs:
 
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: web-build
+          name: web-build-apple-app-store
           path: packages/scratch-gui/build
 
       - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable branch head, 2026-08-24
@@ -3015,21 +3027,25 @@ jobs:
         run: |
           set -euo pipefail
           PROJ=src-tauri/gen/apple/project.yml
-          for fw in CoreBluetooth ExternalAccessory; do
-            grep -q "$fw.framework" "$PROJ" || { echo "::error::$fw.framework missing from $PROJ"; exit 1; }
-          done
+          grep -q "CoreBluetooth.framework" "$PROJ" || { echo "::error::CoreBluetooth.framework missing from $PROJ"; exit 1; }
+          if grep -q "ExternalAccessory.framework" "$PROJ"; then
+            echo "::error::ExternalAccessory.framework must not be linked in iOS App Store builds (Guideline 2.5.1 / MFi)"; exit 1
+          fi
           APP=$(find src-tauri/gen/apple/build -type d -name '*.app' | head -1)
           [ -n "$APP" ] || { echo "::error::no .app produced"; exit 1; }
           # Apple requires the privacy manifest at the bundle ROOT, not nested.
           [ -f "$APP/PrivacyInfo.xcprivacy" ] \
             || { echo "::error::PrivacyInfo.xcprivacy missing from the app bundle root"; exit 1; }
           PLIST="$APP/Info.plist"
-          for key in NSAppTransportSecurity UISupportedExternalAccessoryProtocols \
+          for key in NSAppTransportSecurity \
                      NSBluetoothAlwaysUsageDescription NSCameraUsageDescription \
                      NSMicrophoneUsageDescription; do
             /usr/libexec/PlistBuddy -c "Print :$key" "$PLIST" >/dev/null 2>&1 \
               || { echo "::error::$key missing from the built app's Info.plist"; exit 1; }
           done
+          if /usr/libexec/PlistBuddy -c "Print :UISupportedExternalAccessoryProtocols" "$PLIST" >/dev/null 2>&1; then
+            echo "::error::UISupportedExternalAccessoryProtocols must not be present in iOS App Store builds"; exit 1
+          fi
 
           # The icon is the one thing no test looks at and every tester sees.
           # Assert the SOURCE that went into the asset catalog is ours (the
@@ -3134,6 +3150,8 @@ jobs:
       IOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERT_P12_PASSWORD }}
       IOS_MOBILE_PROVISION: ${{ secrets.IOS_PROFILE_APP_BASE64 }}
       APPLE_DEVELOPMENT_TEAM: N9XSJ4M3GT
+      BW_DISTRIBUTION_CHANNEL: apple-app-store
+      BW_REMOTE_CODE_POLICY: deny
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -3141,7 +3159,7 @@ jobs:
           node-version: 22
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: web-build
+          name: web-build-apple-app-store
           path: packages/scratch-gui/build
 
       - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable branch head, 2026-08-24
@@ -3301,7 +3319,7 @@ jobs:
           APPSTORE_API_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
           APPSTORE_API_KEY_P8: ${{ secrets.APPSTORE_API_KEY_P8 }}
           APPSTORE_APP_ID: ${{ vars.APPSTORE_APP_ID }}
-        run: node scripts/testflight-submit.mjs --platform IOS
+        run: node scripts/testflight-submit.mjs --platform IOS --internal-only
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         # Never let the artifact sink the release: the upload above is the point,
@@ -3344,6 +3362,8 @@ jobs:
       IOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERT_P12_PASSWORD }}
       IOS_MOBILE_PROVISION: ${{ secrets.IOS_PROFILE_ADHOC_BASE64 }}
       APPLE_DEVELOPMENT_TEAM: N9XSJ4M3GT
+      BW_DISTRIBUTION_CHANNEL: apple-app-store
+      BW_REMOTE_CODE_POLICY: deny
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -3351,7 +3371,7 @@ jobs:
           node-version: 22
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: web-build
+          name: web-build-apple-app-store
           path: packages/scratch-gui/build
 
       - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable branch head, 2026-08-24

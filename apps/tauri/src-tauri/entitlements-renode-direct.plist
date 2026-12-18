@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- Direct notarized macOS child entitlements for Contents/Resources/renode/renode.
+       Signed with Hardened Runtime (--options runtime) for Apple Notarization;
+       allow-unsigned-executable-memory permits tlib's mach_vm_remap RX alias
+       and CoreCLR JIT without disabling Hardened Runtime. -->
+  <key>com.apple.security.cs.allow-jit</key>
+  <true/>
+  <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+  <true/>
+</dict>
+</plist>

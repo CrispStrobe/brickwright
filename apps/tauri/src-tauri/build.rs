@@ -29,17 +29,20 @@ fn main() {
         println!("cargo:rustc-link-lib=framework=Foundation");
         println!("cargo:rustc-link-lib=framework=CoreBluetooth");
     } else if target_os == "ios" {
-        // iOS BTC via MFi ExternalAccessory (EV3/NXT).
-        cc::Build::new()
-            .file("src/scratchlink/bt_ios.m")
-            .flag("-fobjc-arc")
-            .compile("bt_ios");
-        println!("cargo:rerun-if-changed=src/scratchlink/bt_ios.m");
         // btleplug (via tauri-plugin-blec) uses CoreBluetooth for BLE on iOS but
         // doesn't emit the framework link directive there, so link it explicitly.
         println!("cargo:rustc-link-lib=framework=CoreBluetooth");
-        println!("cargo:rustc-link-lib=framework=ExternalAccessory");
         println!("cargo:rustc-link-lib=framework=Foundation");
+        // iOS BTC via MFi ExternalAccessory (EV3/NXT) is opt-in via `--features ios-mfi`
+        // and omitted from App Store builds (Guideline 2.5.1 requires a LEGO MFi PPID).
+        if std::env::var_os("CARGO_FEATURE_IOS_MFI").is_some() {
+            cc::Build::new()
+                .file("src/scratchlink/bt_ios.m")
+                .flag("-fobjc-arc")
+                .compile("bt_ios");
+            println!("cargo:rerun-if-changed=src/scratchlink/bt_ios.m");
+            println!("cargo:rustc-link-lib=framework=ExternalAccessory");
+        }
     }
 
     // CoreBluetooth *state* probe (permission + power), on both Apple targets.
