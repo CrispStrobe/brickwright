@@ -1192,14 +1192,6 @@ on the VPS.
   the first effect frame, several seeded intermediate frames and final
   score screen against PXT. Check that restart and ordinary ending
   effects still work, then re-audit the original snapshot.
-- **Fractional procedure arguments and results.** Use
-  `thrashman2015/blocky-boss-battle` and the angle passed from
-  `enemyShootAimingPlayer` to `shootBulletFromSprite`. Track real numeric
-  values across call sites, nested calls and returned values while
-  retaining the checked integer path for integer-only procedures.
-  Compare mixed integer and fractional invocations, caller argument order,
-  a local parameter mutation, and the resulting aimed projectile against
-  pinned PXT. Re-audit the original archive after matching the replay.
 - **Sprite reference equality.** Use `lithawk007/fighting-game` and its
   `attacker == player1` damage branch. Compare a typed Sprite parameter
   with fixed and managed sprite bindings using object identity across
@@ -1957,9 +1949,11 @@ A sprite coordinate can flow through initialized `let` or `const` bindings,
 including a binding initialized to zero and assigned later. The compiler
 preserves the fractional value in arithmetic, comparisons and `Math.abs`.
 `Math.sqrt`, `Math.sin`, `Math.cos` and `Math.atan2` also produce fractional
-numeric values. This applies to program-level numeric bindings and
-procedure-local values. Procedure parameters and results retain their
-existing integer-number contract. Use `Math.floor`, `Math.ceil`, `Math.round`
+numeric values. Program-level numeric bindings, local values and
+procedure signatures carry fractional values when a supported call,
+return or assignment can supply them. Calls can mix integer and fractional
+arguments, including through nested procedures. Integer-only signatures
+keep checked 32-bit arithmetic. Use `Math.floor`, `Math.ceil`, `Math.round`
 or `| 0` before passing a fractional value to an integer-only API. Movement
 checks the guarded fixed-point range before changing sprite state.
 
@@ -2007,6 +2001,15 @@ from a sprite, from the edge and with an explicit kind and origin.
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify-fractional-motion.mjs /tmp/brickwright-arcade-aot-fractional-motion
+```
+
+The procedure replay qualifies mixed calls, named and inferred return
+types, left-to-right argument evaluation, parameter mutation and retained
+fractional arguments across a pause. The pause replay compares stable
+checkpoints before and after the callbacks resume.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify-fractional-procedures.mjs /tmp/brickwright-arcade-aot-fractional-procedures
 ```
 
 ### Held-button sprite movement

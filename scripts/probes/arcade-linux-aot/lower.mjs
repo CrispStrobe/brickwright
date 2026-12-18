@@ -343,9 +343,8 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         }
         return null;
     }
-    const motionValues = motionValueDeclarations(ts, file, COORDINATES, COORDINATE_ARITHMETIC);
     const values = arcadeValues(ts, file, refuse, reserved, arcadeExpression, sequence, temporary, numericEnums,
-        namespaceBinding, (node, scope) => hasImageValue(node, scope), motionValues,
+        namespaceBinding, (node, scope) => hasImageValue(node, scope), node => motionValues.has(node),
         (node, scope) => coordinateOperand(node, scope) ? coordinateExpression(node, scope) : null);
     const playerVisibility = (node, scope) => {
         if (!ts.isBinaryExpression(node)) return null;
@@ -428,6 +427,9 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         if (scoped && procedureBodies.has(scoped)) return scoped;
         return functions.has(api) ? api : privateQualified.get(api) ?? api;
     }
+    const {motion: motionValues, readsMotion: inferredMotion} = motionValueDeclarations(
+        ts, file, COORDINATES, COORDINATE_ARITHMETIC, functions.values(),
+        operation => functions.get(procedureId(operation)));
     const procedureEffect = new Map();
     const activeProcedures = new Set();
     function analyzeProcedure (id, node) {
@@ -594,7 +596,10 @@ game_continue_after_tile_move(${resume});`));
     }
     for (const id of procedureEffect.keys()) {
         const procedure = functions.get(id);
-        if (procedure.definition.type) continue;
+        if (procedure.definition.type) {
+            if (procedure.resultType === 'number' && motionValues.has(procedure.definition)) procedure.resultType = 'real';
+            continue;
+        }
         const {type, unsupported} = values.inferResult(procedure.definition, operation => {
             const callee = functions.get(procedureId(operation));
             if (callee) return callee.resultType;
@@ -609,7 +614,8 @@ game_continue_after_tile_move(${resume});`));
             if (INTEGER_MATH.has(api) || CENTER_ROUNDING.has(api) || api === 'Math.constrain' ||
                 api === 'randint' || api === 'Math.randomRange') return 'number';
             return api === 'Math.percentChance' ? 'boolean' : null;
-        }, node => isImageInitializer(node) || knownNamespaceImages.has(imageAssetName(node)));
+        }, node => isImageInitializer(node) || knownNamespaceImages.has(imageAssetName(node)),
+        node => inferredMotion(node, true));
         procedure.resultType = type;
         procedure.unsupportedResult = unsupported;
     }
@@ -1144,8 +1150,12 @@ game_continue_after_tile_move(${resume});`));
         if (ts.isParenthesizedExpression(node)) return coordinateOperand(node.expression, scope);
         if (ts.isNumericLiteral(node)) return !Number.isInteger(Number(node.text));
         if (ts.isIdentifier(node)) return scope.get(node.text)?.type === 'real';
+        if (values.isUpdate(node)) return ts.isIdentifier(node.operand) && scope.get(node.operand.text)?.type === 'real';
         if (ts.isPropertyAccessExpression(node)) return COORDINATES.has(spriteMember(node, scope)?.member);
-        if (motionMath(node, scope)) return true;
+        if (motionMath(node, scope) || realProcedureCall(node, scope)) return true;
+        if (ts.isConditionalExpression(node)) {
+            return coordinateOperand(node.whenTrue, scope) || coordinateOperand(node.whenFalse, scope);
+        }
         if (ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.MinusToken) {
             return coordinateOperand(node.operand, scope);
         }
@@ -1164,9 +1174,15 @@ game_continue_after_tile_move(${resume});`));
         return null;
     }
 
+    function realProcedureCall (node, scope) {
+        return ts.isCallExpression(node) && !(ts.isIdentifier(node.expression) && scope.has(node.expression.text)) &&
+            functions.get(procedureId(node))?.resultType === 'real';
+    }
+
     function readsMotionValue (node, scope) {
         if (ts.isParenthesizedExpression(node)) return readsMotionValue(node.expression, scope);
         if (ts.isIdentifier(node)) return scope.get(node.text)?.type === 'real';
+        if (values.isUpdate(node)) return ts.isIdentifier(node.operand) && scope.get(node.operand.text)?.type === 'real';
         if (ts.isPropertyAccessExpression(node)) return COORDINATES.has(spriteMember(node, scope)?.member);
         if (ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.MinusToken) {
             return readsMotionValue(node.operand, scope);
@@ -1174,12 +1190,20 @@ game_continue_after_tile_move(${resume});`));
         if (ts.isBinaryExpression(node) && COORDINATE_ARITHMETIC.has(name(node.operatorToken))) {
             return readsMotionValue(node.left, scope) || readsMotionValue(node.right, scope);
         }
-        return Boolean(motionMath(node, scope));
+        return Boolean(motionMath(node, scope) || realProcedureCall(node, scope));
     }
 
     function coordinateExpression (node, scope) {
         if (!coordinateOperand(node, scope)) return `(double)(${integerExpression(node, scope)})`;
-        if (ts.isIdentifier(node)) return values.requireType(node, values.expression(node, scope), 'real');
+        if (ts.isIdentifier(node) || values.isUpdate(node) || realProcedureCall(node, scope)) {
+            return values.requireType(node, values.expression(node, scope), 'real');
+        }
+        if (ts.isConditionalExpression(node)) {
+            const test = booleanCondition(node.condition, scope);
+            const yes = coordinateExpression(node.whenTrue, scope);
+            const no = coordinateExpression(node.whenFalse, scope);
+            return `((${test}) ? (${yes}) : (${no}))`;
+        }
         const math = motionMath(node, scope);
         if (math) {
             return orderedCoordinates(call(node, math.arity), scope,
@@ -2664,7 +2688,8 @@ game_continue_after_tile_move(${resume});`));
     function procedureParameterTypes (procedure) {
         return procedure.parameterTypes ??= procedure.definition.parameters.map(node => {
             const enumName = procedure.namespace && node.type && procedure.namespace + '.' + name(node.type);
-            return values.parameterType(node, enumName);
+            const type = values.parameterType(node, enumName);
+            return type === 'number' && motionValues.has(node) ? 'real' : type;
         });
     }
 

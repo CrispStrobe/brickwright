@@ -2527,3 +2527,53 @@ test('sprite-derived absolute distances and aimed projectiles lower through fini
     assert.match(c, /game_projectile\(2, 1, 1, pixels, 1, .*cos\(value_1\).*sin\(value_1\).*0\)/);
     assert.match(c, /game_velocity_precise\(2, \(double\)\(1\), -\(2\.5\)\)/);
 });
+
+test('fractional procedure signatures propagate through calls, returns and stored values', () => {
+    const source = [
+        'function outer(x: number): number { return inner(x++) }',
+        'function inner(x: number): number { x += 0.125; return x++ }',
+        'function choose(flag: boolean) { if (flag) return outer(2.5); return 1 }',
+        'function twice(x: number) { return x * 2 }',
+        'let saved = 0',
+        'saved = choose(true)',
+        'scene.setBackgroundColor(twice(Math.floor(saved)))'
+    ].join('\n');
+    const c = lowerArcadeProbe(source, 'fractional-calls.ts');
+    assert.match(c, /double arcade_procedure_0\(double value_\d+\)/);
+    assert.match(c, /double arcade_procedure_1\(double value_\d+\)/);
+    assert.match(c, /return value_\d+\+\+;/);
+    assert.match(c, /double arcade_procedure_2\(bool value_\d+\)/);
+    assert.match(c, /int32_t arcade_procedure_3\(int32_t value_\d+\)/);
+    assert.match(c, /static double value_0;/);
+    assert.match(c, /game_number_round\(value_0, ARCADE_FLOOR/);
+});
+
+test('fractional returns respect lexical names, integer projections and callback boundaries', () => {
+    const source = [
+        'let angle = 0',
+        'namespace Aim {',
+        '    export function angle(x: number, y: number): number { return Math.atan2(y, x) }',
+        '    export function marker(angle: number) { return angle * 2 }',
+        '}',
+        'angle = Aim.angle(8, -3)',
+        'scene.setBackgroundColor(Aim.marker(Math.ceil(angle)))'
+    ].join('\n');
+    const c = lowerArcadeProbe(source, 'aim-namespace.ts');
+    assert.match(c, /double arcade_procedure_0\(int32_t value_\d+, int32_t value_\d+\)/);
+    assert.match(c, /int32_t arcade_procedure_1\(int32_t value_\d+\)/);
+    assert.match(c, /game_number_round\(value_0, ARCADE_CEIL/);
+    assert.throws(() => lowerArcadeProbe(source.replace('Aim.marker(Math.ceil(angle))', 'angle'), 'aim-namespace.ts'),
+        /aim-namespace\.ts:7:\d+ Expected an Arcade number value/);
+});
+
+test('a suspending sprite procedure retains its fractional argument in the current fiber', () => {
+    const source = [
+        'let actor = sprites.create(img`7`, SpriteKind.Player)',
+        'function glide(value: number) { pause(40); actor.x = value }',
+        'controller.A.onEvent(ControllerButtonEvent.Pressed, () => { glide(20.5) })'
+    ].join('\n');
+    const c = lowerArcadeProbe(source, 'glide.ts');
+    assert.match(c, /double value_\d+_call_\d+;/);
+    assert.match(c, /locals->value_\d+_call_\d+ = 20\.5/);
+    assert.match(c, /game_write_coordinate\(0, ARCADE_COORD_X, locals->value_\d+_call_\d+, 0\)/);
+});

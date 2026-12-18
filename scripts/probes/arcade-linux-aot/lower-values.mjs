@@ -8,7 +8,7 @@ const TYPES = {number: 'int32_t', wide: 'int64_t', real: 'double', boolean: 'boo
     [IMAGE_REFERENCE]: 'const struct arcade_image *', [TILE_LOCATION]: 'struct arcade_tile_location',
     [SPRITE_REFERENCE]: 'struct arcade_sprite_ref', [NUMBER_PAIR_HANDLER]: 'arcade_number_pair_handler'};
 
-export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequence, temporary, numericEnums, namespaceBinding, hasImageValue, motionValues, coordinateValue) {
+export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequence, temporary, numericEnums, namespaceBinding, hasImageValue, isMotionBinding, coordinateValue) {
     const kinds = ts.SyntaxKind;
     const arithmetic = new Map([[kinds.PlusToken, '+'], [kinds.MinusToken, '-'], [kinds.AsteriskToken, '*']]);
     const compound = new Map([[kinds.PlusEqualsToken, '+'], [kinds.MinusEqualsToken, '-'],
@@ -100,7 +100,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             if (state.type === NUMBER_PAIR_HANDLER) refuse(node, 'Use an Arcade handler in an assignment or call.');
             return {type: state.type, code: readBinding(state)};
         }
-        if (isUpdate(node)) return {type: 'number', code: increment(node, scope)};
+        if (isUpdate(node)) return {type: lookup(node.operand, scope).type, code: increment(node, scope)};
         if (ts.isBinaryExpression(node) && equality.has(node.operatorToken.kind)) {
             const leftEmpty = emptyImage(node.left, scope);
             const rightEmpty = emptyImage(node.right, scope);
@@ -214,10 +214,11 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         refuse(node, 'Expected a supported integer or Boolean expression.');
     }
 
-    function inferResult (definition, callType, imageSource) {
+    function inferResult (definition, callType, imageSource, realSource) {
         const empty = Symbol('empty image branch');
         function combine (left, right) {
             if (left === right) return left;
+            if ((left === 'number' && right === 'real') || (left === 'real' && right === 'number')) return 'real';
             if ((left === empty && right === IMAGE_REFERENCE) || (right === empty && left === IMAGE_REFERENCE)) return IMAGE_REFERENCE;
             return null;
         }
@@ -258,6 +259,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         }
 
         function infer (node) {
+            if (realSource(node)) return 'real';
             if (ts.isParenthesizedExpression(node)) return infer(node.expression);
             if (ts.isNumericLiteral(node) || isUpdate(node)) return 'number';
             if (node.kind === kinds.TrueKeyword || node.kind === kinds.FalseKeyword) return 'boolean';
@@ -320,7 +322,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             !node.initializer && (node.type?.getText(file) !== 'Image' || !(list.flags & ts.NodeFlags.Let))) {
             refuse(list, 'Declare one initialized let or const value.');
         }
-        const annotation = motionValues.has(node) ? 'real' : declaredType(node.type);
+        const annotation = isMotionBinding(node) ? 'real' : declaredType(node.type);
         const initial = node.initializer ? expression(node.initializer, scope, annotation) : {type: IMAGE_REFERENCE, code: 'NULL'};
         const type = annotation || initial.type;
         const value = {...binding(node.name, scope), type, mutable: !(list.flags & ts.NodeFlags.Const),
@@ -417,6 +419,10 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             refuse(node, 'Increment or decrement a named integer value.');
         }
         const value = mutableValue(node.operand, scope);
+        if (value.type === 'real') {
+            const operator = node.operator === kinds.PlusPlusToken ? '++' : '--';
+            return ts.isPostfixUnaryExpression(node) ? value.symbol + operator : operator + value.symbol;
+        }
         if (value.type !== 'number') refuse(node, 'Increment or decrement a named integer value.');
         const increasing = node.operator === kinds.PlusPlusToken;
         if (statement && !value.state) return `${value.symbol} = ${checked(value.symbol, increasing ? '+' : '-', '1')}`;
