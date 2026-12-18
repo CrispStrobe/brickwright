@@ -59,6 +59,7 @@ try {
         const input = join(scratch, `${bench}.bas`);
         const output = join(scratch, bench);
         await writeFile(input, source);
+        // gate-shapes-allow (AMBIENT-BINDING): POSIX sh only interprets the SDK's own build script from CRISPLIB_SDK_DIR; the verdict is the replayed firmware below, and a missing sh throws.
         execFileSync('sh', [resolve(sdk, 'tools/build-stc89-circuit.sh'), output, bench],
             {env: {...process.env, CRISPBASIC: compiler, CRISPBASIC_PROGRAM: input}, stdio: 'pipe'});
         const firmware = await readFile(join(output, 'crispbasic.ihx'), 'utf8');
