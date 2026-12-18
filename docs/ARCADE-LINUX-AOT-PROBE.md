@@ -1596,7 +1596,26 @@ unchanged Cycle112 snapshots.
 | `Quarequin/idx-font` | Unsupported integer or Boolean expression |
 | `felixtsu/pxt-spritelife` | Unsupported integer or Boolean expression |
 
+Three focused replays matched 36 sampled RGB frames against pinned PXT,
+using stable samples around the worker wakes. The delayed forwarding
+trace kept two setup contexts and two forwarding contexts live until
+their workers completed, then reclaimed all four. The full Cycle112 audit
+preserved all 360 existing smoke passes and their frame hashes. Nine of
+the 1,199 archived snapshots reached a different first diagnostic.
+VPS evidence is at
+§/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-forwarded-worker-qualification/§.
+
 ### Next Linux Arcade capabilities
+
+- **Sprite reference failures in corpus runs.** Replay the recorded input
+  sequence in pinned PXT for §MiroTotev/demo_arcade§,
+  §issue4th/untitled§, §PomPomMom/base-code-conditionals§ and
+  §GustavLK/sep1-spil§. Compare setup order and sprite or status-bar
+  binding state at the first access. For each native-only failure,
+  add a focused differential repro, fix the binding or lifetime rule,
+  and re-audit the archived original. Record matching guest errors with
+  their input sequence and source location. Preserve stale reference
+  checks when generations differ.
 
 - **Per-iteration and suspending frame callback captures.** Extend the setup
   closure to bindings declared inside loops and to setup procedures
