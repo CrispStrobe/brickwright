@@ -51,6 +51,7 @@ mod native_policy;
 // docs/PEERS-SECURITY-REVIEW.md; test/peers-gate.test.mjs holds the default build to none of it.
 #[cfg(feature = "peers")]
 mod peer;
+mod ev3_wifi;
 mod pico;
 mod scratchlink;
 mod share_server;
@@ -210,6 +211,9 @@ pub fn run_with_context(context: tauri::Context<tauri::Wry>) {
             pico::pico_bootsel_volume,
             pico::pico_flash_uf2,
             spike_usb::spike_usb_bridge_run,
+            ev3_wifi::ev3_wifi_connect,
+            ev3_wifi::ev3_wifi_exchange,
+            ev3_wifi::ev3_wifi_disconnect,
             scratchlink::bridge::scratchlink_bridge_open,
             scratchlink::bridge::scratchlink_bridge_send,
             scratchlink::bridge::scratchlink_bridge_close,
@@ -250,6 +254,7 @@ pub fn run_with_context(context: tauri::Context<tauri::Wry>) {
             native_capability::native_broker_audit
         ])
         .manage(scratchlink::bridge::BridgeState::default())
+        .manage(ev3_wifi::Ev3WifiState::default())
         .manage(fileio::Documents::default())
         .setup(move |app| {
             // The reviewed peer capability exists only in a `peers` build; see build.rs.
