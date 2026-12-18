@@ -1290,19 +1290,6 @@ on the VPS.
 
 ### Next Linux Arcade capabilities
 
-- **In-place bitmap flips and outlines.** The sprite-image audit exposes
-  `Image.flipX()` in `StewH123/happy-flower-stewart-huddleston`,
-  `chudave1/my-donkey-kong-`, `Galigomez30/take-me-home`,
-  `Usershame/platformer`, and `Bethellu/platformer`. It also exposes
-  `Image.drawRect()` in `ripkinz/under-the-under-the-undertale`.
-  Trace the pinned image mutators and use the existing writable-image
-  and sprite-bound refresh helpers. Replay odd and even widths, two
-  flips restoring the bitmap, aliased sprites, clipped outline edges,
-  and collision changes after flipping an asymmetric bitmap. Compare
-  RGB and sprite state, then re-audit all six unchanged projects.
-  Account for the next diagnosis for each snapshot and preserve the
-  continuing corpus frame hashes.
-
 - **Frame callbacks registered from setup procedures.** Start with
   `screenShake` in `NeverStopTheCoder/Crazy-effect-extension/Uu.ts`.
   It registers `game.onUpdate` inside a procedure and reads two
@@ -2516,6 +2503,10 @@ sprite that still uses it. `clone()` creates an independent image.
 `drawTransparentImage` preserves the destination at transparent pixels.
 Both match MakeCode's row order when the source and destination share
 the same image.
+`flipX()` and `flipY()` edit the bitmap in place and refresh sprite
+collision bounds. `drawRect(x, y, width, height, color)` clips outline
+edges to the image and follows MakeCode's endpoint calculation for
+negative dimensions and one-pixel sides.
 
 When a project uses `sprite.image`, the compiler materializes authored
 artwork in the bounded image heap. Named image bindings retain their
@@ -2526,6 +2517,7 @@ binding reports an authored diagnostic when read.
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify-sprite-images.mjs /tmp/arcade-sprite-images
+node scripts/probes/arcade-linux-aot/verify-image-flips-outlines.mjs /tmp/arcade-flips-outlines
 ```
 
 ## Packed image literals and procedure parameters

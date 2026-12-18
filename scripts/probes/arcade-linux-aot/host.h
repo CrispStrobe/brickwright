@@ -42,6 +42,9 @@ void game_fill_image(const struct arcade_image *image, int32_t color, const char
 const struct arcade_image *game_sprite_image(unsigned slot, const char *source, int line);
 void game_replace_image_color(const struct arcade_image *image, int32_t from, int32_t to,
     const char *source, int line);
+void game_flip_image(const struct arcade_image *image, bool horizontal, const char *source, int line);
+void game_draw_image_rect(const struct arcade_image *image, int32_t x, int32_t y, int32_t width,
+    int32_t height, int32_t color, const char *source, int line);
 void game_draw_image(const struct arcade_image *image, const struct arcade_image *from,
     int32_t x, int32_t y, bool opaque, const char *source, int line);
 void game_set_image_pixel(const struct arcade_image *image, int32_t x, int32_t y, int32_t color,

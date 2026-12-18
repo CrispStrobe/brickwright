@@ -125,6 +125,24 @@ void game_replace_image_color(const struct arcade_image *image, int32_t from, in
     refresh_image_sprites(item);
 }
 
+void game_flip_image(const struct arcade_image *image, bool horizontal, const char *source, int line) {
+    struct owned_image *item = writable_image(image, source, line);
+    const int rows = horizontal ? image->height : image->height / 2;
+    const int columns = horizontal ? image->width / 2 : image->width;
+    for (int y = 0; y < rows; y++) {
+        const int other_y = horizontal ? y : image->height - 1 - y;
+        for (int x = 0; x < columns; x++) {
+            const int other_x = horizontal ? image->width - 1 - x : x;
+            unsigned char *first = item->pixels + y * image->width + x;
+            unsigned char *second = item->pixels + other_y * image->width + other_x;
+            const unsigned char color = *first;
+            *first = *second;
+            *second = color;
+        }
+    }
+    refresh_image_sprites(item);
+}
+
 void game_set_image_pixel(const struct arcade_image *image, int32_t x, int32_t y, int32_t color,
         const char *source, int line) {
     struct owned_image *item = writable_image(image, source, line);
@@ -133,22 +151,46 @@ void game_set_image_pixel(const struct arcade_image *image, int32_t x, int32_t y
     refresh_image_sprites(item);
 }
 
-void game_fill_image_rect(const struct arcade_image *image, int32_t x, int32_t y, int32_t width,
+static bool fill_image_region(struct owned_image *item, int32_t x, int32_t y, int32_t width,
         int32_t height, int32_t color, const char *source, int line) {
-    struct owned_image *item = writable_image(image, source, line);
-    if (width <= 0 || height <= 0) return;
+    if (width <= 0 || height <= 0) return false;
+    const struct arcade_image *image = &item->image;
     const int64_t right = (int64_t)x + width;
     const int64_t bottom = (int64_t)y + height;
     const int left = x < 0 ? 0 : x;
     const int top = y < 0 ? 0 : y;
     const int end_x = right > image->width ? image->width : (int)right;
     const int end_y = bottom > image->height ? image->height : (int)bottom;
-    if (left >= end_x || top >= end_y) return;
+    if (left >= end_x || top >= end_y) return false;
     const unsigned char ink = palette_color(color, source, line);
     for (int row = top; row < end_y; row++) {
         memset(item->pixels + row * image->width + left, ink, (size_t)(end_x - left));
     }
-    refresh_image_sprites(item);
+    return true;
+}
+
+void game_fill_image_rect(const struct arcade_image *image, int32_t x, int32_t y, int32_t width,
+        int32_t height, int32_t color, const char *source, int line) {
+    struct owned_image *item = writable_image(image, source, line);
+    if (fill_image_region(item, x, y, width, height, color, source, line)) refresh_image_sprites(item);
+}
+
+void game_draw_image_rect(const struct arcade_image *image, int32_t x, int32_t y, int32_t width,
+        int32_t height, int32_t color, const char *source, int line) {
+    struct owned_image *item = writable_image(image, source, line);
+    if (!width || !height) return;
+    // MakeCode's rectangle helper packs and clamps each line endpoint.
+    const int x0 = arcade_clamp(-30000, 30000, x);
+    const int y0 = arcade_clamp(-30000, 30000, y);
+    const int x1 = arcade_clamp(-30000, 30000, game_to_int32((double)x + width - 1));
+    const int y1 = arcade_clamp(-30000, 30000, game_to_int32((double)y + height - 1));
+    const int left = x0 < x1 ? x0 : x1, right = x0 < x1 ? x1 : x0;
+    const int top = y0 < y1 ? y0 : y1, bottom = y0 < y1 ? y1 : y0;
+    bool changed = fill_image_region(item, left, top, right - left + 1, 1, color, source, line);
+    changed |= fill_image_region(item, left, bottom, right - left + 1, 1, color, source, line);
+    changed |= fill_image_region(item, left, top, 1, bottom - top + 1, color, source, line);
+    changed |= fill_image_region(item, right, top, 1, bottom - top + 1, color, source, line);
+    if (changed) refresh_image_sprites(item);
 }
 
 void game_draw_image(const struct arcade_image *image, const struct arcade_image *from,

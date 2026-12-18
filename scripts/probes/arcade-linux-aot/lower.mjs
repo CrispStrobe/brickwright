@@ -1935,6 +1935,9 @@ game_continue_after_tile_move(${resume});`));
         ['setPixel', ['game_set_image_pixel', 3]],
         ['fillRect', ['game_fill_image_rect', 5]],
         ['replace', ['game_replace_image_color', 2]],
+        ['flipX', ['game_flip_image', 0, true]],
+        ['flipY', ['game_flip_image', 0, false]],
+        ['drawRect', ['game_draw_image_rect', 5]],
         ['drawImage', ['game_draw_image', 3, true]],
         ['drawTransparentImage', ['game_draw_image', 3, false]]
     ]);
@@ -1946,15 +1949,15 @@ game_continue_after_tile_move(${resume});`));
             if (member.questionDotToken) refuse(member, 'Update an Arcade image directly.');
             const image = member.expression;
             if (!usesSpriteImages && constantImage(image, scope)) refuse(image, 'Clone the read-only Arcade image before changing its pixels.');
-            const [method, arity, opaque] = writer;
+            const [method, arity, ...options] = writer;
             const args = call(form, arity);
             const art = values.requireType(image, values.expression(image, scope), IMAGE_REFERENCE);
             const operands = [{type: IMAGE_REFERENCE, code: art},
-                ...args.map((node, index) => opaque !== undefined && index === 0 ?
+                ...args.map((node, index) => method === 'game_draw_image' && index === 0 ?
                     {type: IMAGE_REFERENCE, code: checkedImage(node, scope)} :
                     {type: 'number', code: integerExpression(node, scope)})];
             return sequence([image, ...args], operands, ordered =>
-                `${method}(${[...ordered, ...(opaque === undefined ? [] : [opaque])].join(', ')}, __FILE__, __LINE__)`) + ';';
+                `${method}(${[...ordered, ...options].join(', ')}, __FILE__, __LINE__)`) + ';';
         }
         const api = name(form.expression);
         if (api === 'game.onUpdateInterval') return registerInterval(form, scope);

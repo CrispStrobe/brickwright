@@ -2704,3 +2704,18 @@ test('Arcade sprite image values infer Image results and sequence mutating recei
     assert.throws(() => lowerArcadeProbe(shadowed, 'image-tag.ts'),
         /image-tag\.ts:2:\d+ Use an Image local name other than “img”/);
 });
+
+test('Arcade bitmap flips and outlines lower through the sprite image receiver', () => {
+    const source = [
+        'let sprite = sprites.create(img`123`, SpriteKind.Player)',
+        'sprite.image.flipX()',
+        'sprite.image.flipY()',
+        'sprite.image.drawRect(-2, 1, 4, 3, 5)'
+    ].join('\n');
+    const c = lowerArcadeProbe(source, 'bitmap-mutations.ts');
+    assert.match(c, /game_flip_image\(game_sprite_image\(0, "bitmap-mutations\.ts", 2\), true,/);
+    assert.match(c, /game_flip_image\(game_sprite_image\(0, "bitmap-mutations\.ts", 3\), false,/);
+    assert.match(c, /game_draw_image_rect\(/);
+    assert.throws(() => lowerArcadeProbe(source.replace('flipX()', 'flipX(1)'), 'bitmap-mutations.ts'),
+        /bitmap-mutations\.ts:2:\d+ Expected an Arcade call with 0 argument/);
+});
