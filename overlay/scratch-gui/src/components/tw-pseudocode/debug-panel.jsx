@@ -321,6 +321,7 @@ class DebugPanel extends React.Component {
         this.syncProjectTokens = this.syncProjectTokens.bind(this);
         this.onGreenFlag = this.onGreenFlag.bind(this);
         this._onMachineExtracted = this._onMachineExtracted.bind(this);
+        this._onMachineInvalidated = this._onMachineInvalidated.bind(this);
         this._onMediaLoad = this._onMediaLoad.bind(this);
         this._onAsmRomReady = this._onAsmRomReady.bind(this);
         /** Boot image handed over by the Machine Loader / ASM tab —
@@ -339,6 +340,19 @@ class DebugPanel extends React.Component {
      *  Stored, and any live runner destroyed, so the NEXT boot threads
      *  the config into createDebugTarget — the machine the user wired,
      *  not a hardcoded preset. */
+    /** UI-02: the circuit wiring changed after Build Machine, so the old
+     *  decoded map and any machine running from it are invalid. Stop the
+     *  runner, drop the extracted config/media and return to idle. */
+    _onMachineInvalidated () {
+        this._teardownRunner();
+        this._bootMedia = null;
+        if (typeof window !== 'undefined' && window.__bwMachineExtracted) {
+            delete window.__bwMachineExtracted;
+        }
+        this.setState({machineConfig: null, runner: null,
+            ui: {phase: 'idle', message: ''}});
+    }
+
     _onMachineExtracted (e) {
         const detail = e.detail || {};
         if (!detail.config) return;
@@ -926,6 +940,7 @@ class DebugPanel extends React.Component {
         // The machine-bench pipeline: Build Machine → config; Machine
         // Loader / ASM tab → image; both meet in _onMediaLoad's reboot.
         window.addEventListener('bw-machine-extracted', this._onMachineExtracted);
+        window.addEventListener('bw-machine-invalidated', this._onMachineInvalidated);
         window.addEventListener('bw-circuit-replaced', this._onCircuitReplaced);
         this._onCp1CircuitDetached = event => {
             this._suspendedCp1Media = event.detail?.suspended ? this._bootMedia : null;
@@ -1432,6 +1447,7 @@ class DebugPanel extends React.Component {
         if (rt && rt.off && this._onProjectChanged) rt.off('PROJECT_CHANGED', this._onProjectChanged);
         else if (rt && rt.removeListener && this._onProjectChanged) rt.removeListener('PROJECT_CHANGED', this._onProjectChanged);
         window.removeEventListener('bw-machine-extracted', this._onMachineExtracted);
+        window.removeEventListener('bw-machine-invalidated', this._onMachineInvalidated);
         window.removeEventListener('bw-circuit-replaced', this._onCircuitReplaced);
         window.removeEventListener('bw-cp1-circuit-detached', this._onCp1CircuitDetached);
         window.removeEventListener('bw-cardiac-detached', this._onCardiacDetached);

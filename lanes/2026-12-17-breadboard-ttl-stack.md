@@ -141,3 +141,14 @@ stale cell `7`) and removes the 74LS189 `/WE` strobe (pointer advances but
 pops read zeros instead of stored values), alongside the existing push/pop
 reverse order, wrap, reset and 16-pin seating checks. Marked TTL-01 complete
 in Brickwright and ENG-06 complete in bw-board.
+
+
+UI-02 partial progress: `bw-circuit-ui` now has a pure `describeDecodedMap`
+model + `DecodedMapPanel` under Build Machine details, splitting memory and I/O
+rows with aliases, unmapped ranges, conflicts/refusals and clickable part
+selection; E6/Z5 tests verify reload equivalence, disconnected-select refusal
+by terminal, contention address/parts, and stale-map invalidation when the
+wiring changes. CircuitDesigner dispatches `bw-machine-invalidated` on edits,
+and Brickwright's debug panel tears down the runner/extracted config in
+response. Row selection currently highlights the part; pin/net selection and
+generic decoder metadata remain for UI-02 completion.
