@@ -1624,6 +1624,15 @@ idle and fail after the early A and Right inputs, respectively.
 The PXT replay used the smoke test's button order with 20 ms between
 presses and captured a separate idle run for each project.
 
+The result replays matched 20 sampled RGB frames against pinned PXT.
+The full audit retained all 360 existing smoke passes out of 1,199 and
+all of their frame hashes. Eleven projects reached a different first
+blocker beyond changes to diagnostic wording. For example, the
+`CamelCityTimeJam` image-frame procedure advanced to a UI expression,
+and `Chemthunder/coil` advanced from a string result to a later
+unsupported result type. Evidence is at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-procedure-result-qualification/`.
+
 ### Next Linux Arcade capabilities
 
 - **Per-iteration and suspending frame callback captures.** Extend the setup
