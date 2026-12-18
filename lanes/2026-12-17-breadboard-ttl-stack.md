@@ -692,3 +692,21 @@ checked. Underflow on empty or single-operand stacks, division by zero,
 max-depth overflow and invalid values return refusal records with the stack
 byte-for-byte unchanged so later operations recover. bw-board ENG-37 RPN
 stage and Brickwright LAB-22 are marked complete.
+
+
+CI follow-up: `bw-board` picked up merged SPICE ComplexSparseLU (#903) and
+Brickwright isolated desktop packaging now also copies
+`overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json` (commit
+`35120409e4`), fixing the SPIKE package compile include_str lookup.
+
+
+LAB-23 completed: `bw-board` `90acb9b7` adds `src/floating-calculator.js`
+and `test/lab23-floating-calculator.test.mjs`. The published binary16
+teaching format (1 sign/5 exponent/10 fraction, bias 15, subnormals,
+round-to-nearest ties-to-even, overflow to Infinity) is verified against
+independently encoded constants: exponent alignment of 1 + 2^-10 → 0x3c01
+with aligned significand trace, tie-to-even both down (0x4000) and up
+(0x4002), exact and cross-exponent cancellation (2 - 1.0009765625 →
+0x3bfe), overflow of 65504 + 65504 → +Infinity and negative overflow →
+-Infinity, plus +0/Infinity/NaN handling. bw-board ENG-37 floating-point
+stage and Brickwright LAB-23 are marked complete.
