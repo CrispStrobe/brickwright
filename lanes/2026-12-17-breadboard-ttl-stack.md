@@ -682,3 +682,13 @@ at 39 with PCN 45, fails reads with ST1.ND/ST2.WC and recovers via
 RECALIBRATE to track 0. bw-board ENG-33 floppy stage (all four storage
 adapters now have executable stages) and Brickwright LAB-20 are marked
 complete.
+
+
+LAB-22 completed: `bw-board` `cf7c6007` adds `src/rpn-calculator.js`
+and `test/lab22-rpn-calculator.test.mjs`. `RpnCalculator` records
+before/after stack snapshots for every enter/add/subtract/multiply/divide/
+clear operation; `7 5 - 3 *` evaluates to 6 with all five transitions
+checked. Underflow on empty or single-operand stacks, division by zero,
+max-depth overflow and invalid values return refusal records with the stack
+byte-for-byte unchanged so later operations recover. bw-board ENG-37 RPN
+stage and Brickwright LAB-22 are marked complete.
