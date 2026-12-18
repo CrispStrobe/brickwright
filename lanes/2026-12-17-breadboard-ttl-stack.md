@@ -484,3 +484,15 @@ is cleared while frames keep advancing. Combined with the existing
 `$80-$FF` conflict, A4 `/CS2` relocation, full `$98-$9F`/`$80-$8F`
 masks, alias writes and serial checks, Z80-04 is marked complete; UI-06
 remains its own modular-backplane task.
+
+
+PART-07 / PART-08 supplier contracts complete: `bw-parts` `447b68c` adds
+`contracts/video-interfaces.json`, `contracts/storage-interfaces.json`,
+`docs/VIDEO-STORAGE-INTERFACES.md` and `test/video-storage-interfaces.js`.
+The gate verifies distinct positions/polarity and shift order for
+74LS161/74HC138/28C256/matrix8x8/74HC165/74HC595, defines the signal
+monitor RGB + active-low HSYNC/VSYNC + return contract and rejects
+simplevga_card's vcc/gnd/bus/bank connector as a substitute, documents
+the full 28C256 programmer socket with `/WE` pin 27 and A14 pin 1 checked
+independently against the 62256 pinout, and records keyed pin tables,
+supplies and modes for cassette, SD, CompactFlash and floppy.
