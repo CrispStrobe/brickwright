@@ -34,6 +34,7 @@ export async function dispatchCircuitRequest (host, packet) {
         case 6:
             return await host.i2cByte(a, b, c, d);
         case 7: {
+            if (b >= 256 && b <= 259) return await host.serialTransfer('i2c', a, b * 65536 + c, d);
             const threeBytes = (b & 0x30) === 0x30;
             if (d > 255 || (!threeBytes && c > 255)) return -1;
             return await host.serialTransfer('i2c', a, b * 65536 + (threeBytes ? c : c * 256 + d), threeBytes ? d : 0);

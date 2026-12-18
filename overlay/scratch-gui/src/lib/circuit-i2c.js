@@ -50,7 +50,7 @@ export async function transferI2c ({drive, read, tick}, scl, sda, address, outpu
     try {
         await start();
         const input = [];
-        if (output.length) {
+        if (output.length || !inputLength) {
             await send(address * 2);
             for (const byte of output) await send(byte);
         }

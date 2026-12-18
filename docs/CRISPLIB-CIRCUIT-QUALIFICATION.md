@@ -134,6 +134,32 @@ node scripts/verify-crisplib-native-calendar.mjs
 
 [API, example sources and native build evidence](https://github.com/CrispStrobe/CrispLib/blob/7708c2069491ca4a19c821d01e6d8b9f5d92d6d3/reports/stm32-calendar-eeprom-qualification.md)
 
+## Set the DS3231 calendar from editable examples
+
+Open **DS3231** in Circuit or Code Examples, then select a board and language.
+The program uses RtcSelect to choose the wired SCL and SDA pins, then calls
+RtcSetDateTime with the calendar values. It rejects 29 February 2023, sets
+28 February 2024 at 23:59:59, and prints 29 after the simulated clock rolls
+into the leap day. The date snapshot remains available after reading the
+oscillator-stop flag.
+
+The wired replay passed all 40 combinations of ACK EM BASIC, CrispBASIC,
+CrispLogo, Cowgol, and ACK Pascal on Uno, Nano, Mega, Pico, ESP8266, micro:bit,
+STM32F030, and STC89. It checks that the valid calendar write uses one I²C
+transaction, incomplete frames leave EEPROM untouched, a complete eight-byte
+EEPROM page can be written and read back, and an address-only probe
+distinguishes an attached device from a missing one. EEPROM block calls for
+the hosted languages are tracked in the CrispLib roadmap.
+
+Replay the checks with both repositories available.
+
+~~~shell
+CRISPLIB_SDK_DIR=/path/to/CrispLib CRISPLIB_CHECK_CALENDAR=1 CRISPLIB_CHECK_API_DOCS=1 \
+  node --test --test-name-pattern 'sets the hosted DS3231 calendar|commits bounded extended I2C frames|runs the ds3231 API quick start' scripts/verify-crisplib-circuit.mjs
+~~~
+
+[DS3231 function reference and five quick starts](https://github.com/CrispStrobe/CrispLib/blob/7a3f467fa0cbc796a60f3cc012b8134df5eac9ba/docs/circuit-api/ds3231.md)
+
 ## Named peripheral APIs
 
 The 20 editable peripheral suites use named calls in the five Circuit
