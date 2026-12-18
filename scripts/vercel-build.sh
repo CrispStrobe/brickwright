@@ -57,7 +57,14 @@ if [[ "${BW_RELEASE_CRISPBASIC:-0}" == 1 ]]; then
     node --input-type=module -e 'import {packageCrispBasic} from "./scripts/package-crispbasic.mjs"; await packageCrispBasic({destination: "packages/scratch-gui/build/static/crispbasic", check: true});'
     node scripts/package-crispbasic-compiler.mjs --check --destination packages/scratch-gui/build/static/crispbasic-compiler
 fi
-BW_EXPECT_REMOTE_CODE_POLICY=allow node scripts/verify-build-policy.mjs packages/scratch-gui/build
+expected_remote_code_policy="${BW_EXPECT_REMOTE_CODE_POLICY:-${BW_REMOTE_CODE_POLICY:-}}"
+if [[ -z "$expected_remote_code_policy" ]]; then
+    case "${BW_DISTRIBUTION_CHANNEL:-direct}" in
+        apple-app-store|google-play) expected_remote_code_policy=deny ;;
+        *) expected_remote_code_policy=allow ;;
+    esac
+fi
+BW_EXPECT_REMOTE_CODE_POLICY="$expected_remote_code_policy" node scripts/verify-build-policy.mjs packages/scratch-gui/build
 
 # A public receipt contains only the deployed commit, never audit evidence.
 node -e 'const fs=require("fs"),cp=require("child_process");fs.writeFileSync("packages/scratch-gui/build/brickwright-version.json", JSON.stringify({commit:cp.execFileSync("git",["rev-parse","HEAD"],{encoding:"utf8"}).trim()})+"\n");'
