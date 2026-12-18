@@ -1537,6 +1537,11 @@ selects a supported count, changes a wire color, and requests the game's
 cut recommendation. Six projects use the four-wire and serial-digit
 path. The seventh project exposes a three-wire solve action.
 
+The full Cycle112 audit increased Linux smoke coverage from 349 to 360 of
+1,199 archived projects and preserved every previously recorded frame
+hash. VPS qualification evidence is at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-number-prompt-qualification/`.
+
 ### Next Linux Arcade capabilities
 
 - **Per-iteration and suspending frame callback captures.** Extend the setup
