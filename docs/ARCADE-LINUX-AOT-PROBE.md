@@ -1344,6 +1344,17 @@ unannotated defaults of those two kinds. Pinned MakeCode rejects string literals
 and computed expressions when used as omitted defaults. Bare optional parameters
 and the other MakeCode default forms remain outside this probe slice.
 
+The Cycle112 audit now has **341 of 1,199 projects passing native smoke**.
+The two additions are `CherylLu/bouncing-game` and
+`ripkinz/under-the-under-the-undertale`. Both archives also compile with pinned
+offline MakeCode. All 339 previous native passes retained the same smoke frame
+hashes. The procedure and dialog fixtures matched 20 RGB frames. The original
+archives matched 18 sampled frames, including Undertale's first bone wave.
+The probe suite passed all 232 tests.
+
+Receipts and the blocker delta are stored on the VPS at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-text-procedure-qualification/`.
+
 ### Next Linux Arcade capabilities
 
 - **Legacy generated tilemap companions.** Use `Usershame/platformer`,
