@@ -5,6 +5,14 @@ moves here from [PLAN.md](PLAN.md) in the same commit that deletes it there; lan
 detail stays in `notes/`. Detailed commit, CI and ownership evidence remains in Git
 and `LANES.md`.
 
+## 2026-12-17
+
+- Brickwright adopted sb3-creator with [#308](https://github.com/CrispStrobe/sb3-creator/pull/308)
+  ([84d510e20](https://github.com/CrispStrobe/brickwright/commit/84d510e20e)): all 110 former
+  speaker-as-buzzer seats are regenerated as a speaker behind a series resistor, the census
+  entries are retired, and the bw-circuit-ui pin includes the device-aware seat fix
+  ([bw-circuit-ui #241](https://github.com/CrispStrobe/bw-circuit-ui/pull/241)).
+
 ## 2026-12-16
 
 - [#2781](https://github.com/CrispStrobe/brickwright/pull/2781)
@@ -33,6 +41,9 @@ and `LANES.md`.
 
 ## 2026-12-14
 
+- [#2759](https://github.com/CrispStrobe/brickwright/pull/2759) merged the native app contracts
+  and authored Arcade Linux builds, with the CrispLib breadboard fixtures, external-ROM and matrix
+  references and the Electron CPC census.
 - Experimental Linux package command delivers a relocatable x86-64 ELF archive for the admitted Arcade TypeScript subset, with source/runtime hashes and declared SDL2 dependencies, executed without the build tree.
 - Experimental NA-10 CLI provider (`brickwright app build`) builds admitted JavaScript/Arcade snapshots with shared receipts, statement maps, progress and cancellation; NA-00/01 snapshot/receipt contract implemented.
 - Saved Arcade Code documents (with editor preferences) and Arcade documents read directly from a current `.sb3` build to relocated ELFs; `brickwright app desktop` generates a Linux desktop entry.
@@ -49,6 +60,14 @@ and `LANES.md`.
 - Cowgol integration, CrispLib packed BCD, graphics recovery, guest media verification, PyBadge/micro:bit graphics lessons and machine media preflight merged; older CrispBASIC, compact Logo and compact STC candidates closed ([#2441](https://github.com/CrispStrobe/brickwright/pull/2441), CrispLib [#27](https://github.com/CrispStrobe/CrispLib/pull/27), [#2731](https://github.com/CrispStrobe/brickwright/pull/2731), [#2732](https://github.com/CrispStrobe/brickwright/pull/2732), [#2733](https://github.com/CrispStrobe/brickwright/pull/2733), [#2734](https://github.com/CrispStrobe/brickwright/pull/2734); closed [#2320](https://github.com/CrispStrobe/brickwright/pull/2320), [#2436](https://github.com/CrispStrobe/brickwright/pull/2436), [#2284](https://github.com/CrispStrobe/brickwright/pull/2284)).
 - Owner accepted LGPL licensing for pygame, resolving the game-export license-policy question
 - Code-tab actions now export the saved project as a "Playable web game" or "Python + pygame game" (consumer wiring only)
+
+## 2026-12-12
+
+- [#2641](https://github.com/CrispStrobe/brickwright/pull/2641) (Controller screen faces for CPC 6128,
+  C64 and Code-tab profiles) and [#2638](https://github.com/CrispStrobe/brickwright/pull/2638) (CPC and C64
+  BASIC profiles under their simulators) merged; the Python/Skulpt console completion and source navigation
+  of [#2636](https://github.com/CrispStrobe/brickwright/pull/2636) reached main through
+  [#2687](https://github.com/CrispStrobe/brickwright/pull/2687).
 
 ## 2026-12-11
 
