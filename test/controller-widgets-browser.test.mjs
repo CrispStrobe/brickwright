@@ -120,6 +120,7 @@ test('live Controller audio/status widgets update in a real browser and render G
         assert.equal(await de.locator('[data-testid="bw-ctl-mode-edit"]').getAttribute('aria-label'), 'Bearbeiten');
         assert.equal(await de.locator('[data-testid="bw-ctl-mode-play"]').getAttribute('aria-label'), 'Spielen');
         await de.locator('[data-testid="bw-ctl-mode-edit"]').click();
+        // gate-shapes-allow (EVENT-AS-STATE): the German edit-mode label appearing IS the localisation verdict; an English or missing label times out and throws.
         await de.getByRole('button', { name: '+ Widget hinzufügen' }).waitFor({ state: 'visible', timeout: 5000 });
         assert.deepEqual(deErrors, []);
         await de.close();

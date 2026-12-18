@@ -100,6 +100,7 @@ try {
             await writeFile(input, [...program, '900 PRINT "DIGITAL FAILED"', '910 END', ''].join('\n'));
             const builder = stm32 ? 'build-stm32f030-circuit.sh' : 'build-stc89-circuit.sh';
             const operands = stm32 ? [device, output, platform] : [output, device];
+            // gate-shapes-allow (AMBIENT-BINDING): POSIX sh only interprets the SDK's own build script from CRISPLIB_SDK_DIR; the verdict is the replayed firmware below, and a missing sh throws.
             execFileSync('sh', [resolve(sdk, 'tools', builder), ...operands],
                 {env: {...process.env, CRISPBASIC: compiler, CRISPBASIC_PROGRAM: input}, stdio: 'inherit'});
             const name = stm32 && stm32Fixture ? stm32Fixture : fixture;
