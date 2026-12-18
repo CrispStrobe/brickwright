@@ -4956,6 +4956,34 @@ void game_start_startup_script(void (*run)(struct arcade_fiber *), void *locals,
     run(&startup_script);
 }
 
+enum { MAX_INTERVAL_REGISTRATIONS = 64 };
+struct arcade_interval {
+    uint64_t due;
+    unsigned period, site;
+};
+static struct arcade_interval intervals[MAX_INTERVAL_REGISTRATIONS];
+static unsigned interval_count;
+
+void game_register_interval(unsigned period, unsigned site, const char *source, int line) {
+    if (current_dialog_depth() || interval_count == MAX_INTERVAL_REGISTRATIONS) {
+        fprintf(stderr, "%s:%d: Use up to %u periodic registrations in the root Arcade scene.\n",
+            source, line, MAX_INTERVAL_REGISTRATIONS);
+        exit(EXIT_FAILURE);
+    }
+    intervals[interval_count++] = (struct arcade_interval){.period = period, .site = site};
+}
+
+unsigned game_next_interval(unsigned *cursor, uint64_t millis) {
+    while (*cursor < interval_count) {
+        struct arcade_interval *interval = &intervals[(*cursor)++];
+        if (millis >= interval->due) {
+            interval->due = millis + interval->period;
+            return interval->site;
+        }
+    }
+    return 0;
+}
+
 void game_start_frame_script(void (*run)(struct arcade_fiber *), void *locals) {
     if (hud.game_over) return;
     frame_script = (struct arcade_fiber){.run = run, .locals = locals};
@@ -5174,8 +5202,9 @@ static void tick_fibers(uint64_t millis, bool after_frame) {
     const uint64_t ready_through = fiber_order;
     while (!hud.game_over) {
         struct arcade_fiber *next = NULL;
-        for (unsigned index = 0; index <= MAX_FIBERS; index++) {
-            struct arcade_fiber *fiber = index == MAX_FIBERS ? &startup_script : &fibers[index];
+        struct arcade_fiber *fixed_fibers[] = {&startup_script, &frame_script};
+        for (unsigned index = 0; index < MAX_FIBERS + sizeof fixed_fibers / sizeof *fixed_fibers; index++) {
+            struct arcade_fiber *fiber = index < MAX_FIBERS ? &fibers[index] : fixed_fibers[index - MAX_FIBERS];
             if (dialog.active && !fiber->timer && (after_frame || (!fiber->tile_chain && !fiber->overlap[0].generation))) {
                 continue;
             }
@@ -5195,6 +5224,7 @@ static void tick_fibers(uint64_t millis, bool after_frame) {
         }
         next->condition = NULL;
         if (next->tile_chain) resume_tile_handler(next);
+        else if (next == &frame_script) run_resumed_fiber(next);
         else run_independent_fiber(next);
     }
 }

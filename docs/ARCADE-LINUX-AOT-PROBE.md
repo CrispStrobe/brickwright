@@ -1250,13 +1250,6 @@ on the VPS.
   Cover storage captured by a callback and report invalid lengths at the
   authored location. Re-audit the original source and record whether
   `LightSource` classes or a graphics API are the next blocker.
-- **Interval handlers registered by a procedure.** Use
-  `jakoblexis/2dshooter` and its `game.onUpdateInterval(1000, spawnEnemy)`
-  call inside the setup procedure. Resolve a named parameterless handler
-  and register it when the setup reaches the statement. Compare the
-  initial firing time, registration order, repeated setup calls and
-  independent periods against PXT. Check that the existing inline
-  callback form still works, then re-audit the original snapshot.
 - **Managed sprite replacement in collision scripts.** Use the two
   newly exposed blockers in `BOU-CIEL1/Stage-Decouverte-Ynov-Snake-Remastered`
   and `cioffstix/bloby-bloblob-lobby`. Trace PXT replacement and removal
@@ -1739,12 +1732,20 @@ node scripts/probes/arcade-linux-aot/verify-player-lives.mjs /tmp/arcade-linux-p
 
 The [timed fixture](../scripts/probes/arcade-linux-aot/timed-game.ts)
 uses two `game.onUpdateInterval` callbacks and one button callback.
-The probe accepts up to eight intervals, with integer literal periods from
-1 through 60,000 milliseconds. Callbacks take no parameters and run
-synchronously. When multiple intervals are due on the same frame they
-run in registration order. Each fires on the first update and then at
-most once per frame. A late frame schedules the next update from the
-current time and skips missed firings, as pinned PXT does.
+The probe accepts up to eight registration sites and 64 active registrations
+in the root scene. Periods are integer literals from 1 through 60,000
+milliseconds. Callbacks can use inline bodies or named parameterless
+procedures. Inline callbacks can retain globals and namespace state.
+A registration takes effect when its statement runs, including inside
+a setup procedure or another interval callback. Repeated calls create
+independent registrations.
+
+Each registration fires on its first eligible update, then at most once
+per frame. Due callbacks run in registration order before ordinary frame
+updates. A late frame schedules the next update from the current time
+and skips missed firings. The replay compares the first firing, repeated
+registration, registration from a callback, and resuming a blocked
+callback against pinned PXT.
 
 ```sh
 node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-timed timed

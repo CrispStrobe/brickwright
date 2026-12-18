@@ -259,7 +259,7 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
             glyph => '\\u' + glyph.charCodeAt(0).toString(16).padStart(4, '0'));
     };
     const handlers = new Map();
-    const intervals = [];
+    const intervals = new Map();
     const updates = [];
     const backgroundFibers = [];
     const timerCallbacks = new Map(), debounceKeys = new Map(), throttleKeys = new Map();
@@ -445,6 +445,8 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         activeProcedures.add(id);
         const effects = {moves: false, waits: false, finishes: false, callees: new Set()};
         function visit (child) {
+            // Registration does not run its handler in the registering procedure.
+            if (ts.isCallExpression(child) && name(child.expression) === 'game.onUpdateInterval') return;
             if (isExplicitMove(child)) effects.moves = true;
             if (waitsInTileHandler(child)) effects.waits = true;
             if (isFinishCall(child) || (ts.isCallExpression(child) && implicitFinishCalls.has(name(child.expression)))) {
@@ -626,6 +628,24 @@ game_continue_after_tile_move(${resume});`));
         procedure.resultType = type;
         procedure.unsupportedResult = unsupported;
     }
+    function collectIntervals (node) {
+        if (ts.isCallExpression(node) && name(node.expression) === 'game.onUpdateInterval') {
+            if (intervals.size === 8) refuse(node, 'This probe supports up to eight periodic callback sites.');
+            const [period, argument] = call(node, 2);
+            const callback = unwrapHandler(argument);
+            const inline = syncCallback(callback);
+            const procedure = inline ? null : functions.get(procedureReference(callback));
+            if (!inline && (!procedure || procedure.definition.parameters.length || procedure.resultType ||
+                procedure.unsupportedResult || ![undefined, ts.SyntaxKind.VoidKeyword].includes(procedure.definition.type?.kind) ||
+                procedure.privateScope && (!ts.isIdentifier(callback) || namespaceDeclaration(callback) !== procedure.privateScope))) {
+                refuse(callback, 'Expected a synchronous, parameterless periodic callback.');
+            }
+            const block = procedure ? procedure.definition.body : callback.body;
+            intervals.set(node, {site: intervals.size + 1, callback, procedure, block, period: integer(period, 1, 60000)});
+        }
+        ts.forEachChild(node, collectIntervals);
+    }
+    collectIntervals(file);
     const indexedRows = ({width, height, pixels}) => Array.from({length: height}, (_, y) =>
         Array.from(pixels.subarray(y * width, (y + 1) * width), pixel => pixel.toString(16)).join(''));
     const literalImage = (image, maxWidth, maxHeight) => {
@@ -1886,6 +1906,7 @@ game_continue_after_tile_move(${resume});`));
                 `${method}(${ordered.join(', ')}, __FILE__, __LINE__);`);
         }
         const api = name(form.expression);
+        if (api === 'game.onUpdateInterval') return registerInterval(form, scope);
         const timer = timerCall(form, scope, api);
         if (timer) return timer;
         if (api === 'sprites.onCreated' || api === 'sprites.onDestroyed') return lifecycleRegistration(form, scope);
@@ -2676,11 +2697,6 @@ game_continue_after_tile_move(${resume});`));
             if (updates.length === 8) refuse(form, 'This probe supports up to eight frame callbacks.');
             if (!syncCallback(callback)) refuse(callback, 'Expected a synchronous, parameterless frame callback.');
             updates.push({block: callback.body, ready: registerDispatch(statement)});
-        } else if (api === 'game.onUpdateInterval') {
-            const [period, callback] = call(form, 2);
-            if (intervals.length === 8) refuse(form, 'This probe supports up to eight periodic callbacks.');
-            if (!syncCallback(callback)) refuse(callback, 'Expected a synchronous, parameterless periodic callback.');
-            intervals.push({period: integer(period, 1, 60000), block: callback.body, ready: registerDispatch(statement)});
         } else {
             const button = api.endsWith('.onEvent') && buttonTarget(api.slice(0, -'.onEvent'.length));
             const player = /^controller\.player([1-4])\.(onEvent|onButtonEvent)$/.exec(api);
@@ -2739,6 +2755,21 @@ game_continue_after_tile_move(${resume});`));
     function unwrapHandler (node) {
         while (ts.isParenthesizedExpression(node)) node = node.expression;
         return node;
+    }
+
+    function registerInterval (form, scope) {
+        const {site, callback, procedure, period} = intervals.get(form);
+        if (procedure) {
+            const receiver = ts.isPropertyAccessExpression(callback) ? callback.expression : callback;
+            if (ts.isIdentifier(receiver) && scope.has(receiver.text)) {
+                refuse(callback, 'Register an Arcade periodic callback without shadowing its name.');
+            }
+        } else if (containsOperation(callback.body, child => {
+            if (!ts.isIdentifier(child) || ts.isPropertyAccessExpression(child.parent) && child.parent.name === child) return false;
+            return (scope.has(child.text) && scope.get(child.text) !== globals.get(child.text)) ||
+                callbackSprites.has(child.text) || contact?.name === child.text;
+        })) refuse(callback, 'An Arcade periodic callback can retain globals and namespace state only.');
+        return `game_register_interval(${period}, ${site}, __FILE__, __LINE__);`;
     }
 
     function handlerBinding (node, scope) {
@@ -3408,19 +3439,27 @@ arcade_resume_${step}:;`);
         }));
     }
 
-    const frameCanSuspend = [...intervals, ...updates].some(({block}) =>
+    const frameBlocks = [...intervals.values(), ...updates].map(({block}) => block);
+    const frameCanSuspend = frameBlocks.some(block =>
         containsOperation(block, node => isDialog(node) || blocksOnMusic(node) ||
             nestedProcedureWait(node) || (tileWaits && maySuspendOnMotion(node))));
     const frameFiber = frameCanSuspend ? {fields: [], steps: 0, frame: true,
-        musicUnderDialog: canResumeMusicUnderDialog([...intervals, ...updates].map(({block}) => block))} : null;
+        musicUnderDialog: canResumeMusicUnderDialog(frameBlocks)} : null;
     const frameEffects = block => statements(block, new Map(globals), true, false, false, frameFiber);
-    const ticks = intervals.flatMap(({period, block, ready}, index) => {
-        const deadline = 'next_interval_' + index;
-        return [`static uint64_t ${deadline};`, `if (${ready ? ready + ' && ' : ''}millis >= ${deadline}) ${body([
-            `${deadline} = millis + ${period};`,
-            ...frameEffects(block)
-        ])}`];
-    });
+    const ticks = [];
+    if (intervals.size) {
+        const cursor = {symbol: 'interval_cursor'};
+        if (frameFiber) persistFiberValue(frameFiber, cursor, 'unsigned');
+        ticks.push(`${frameFiber ? '' : 'unsigned '}${cursor.symbol} = 0;`);
+        const branches = [...intervals.values()].map(({site, block, procedure}) => {
+            const lines = procedure ?
+                [inlineProcedure(procedure, [], [], frameFiber)] : frameEffects(block);
+            return `case ${site}: ${body([...lines, 'break;'])}`;
+        });
+        ticks.push(`for (;;) ${body([`switch (game_next_interval(&${cursor.symbol}, millis)) ${body([
+            ...branches, 'default: goto arcade_intervals_done;'
+        ])}`])}`, 'arcade_intervals_done:;');
+    }
     const updateCalls = updates.map(({block, ready}) =>
         (ready ? `if (${ready}) ` : '') + body(frameEffects(block)));
     const frame = [...(ticks.length ? ticks : ['(void)millis;']), ...updateCalls];
@@ -3757,7 +3796,7 @@ arcade_resume_${step}:;`);
     startup.push(functionCode('arcade_start', dispatch([
         ...trackSpriteBindings, ...trackImageBindings, ...registerGlyphs, ...finishDefaults, ...start.slice(0, startupWaits[0]?.next)
     ])));
-    const hasEntryPoint = Boolean(start.length > inertNamespaceStores || handlers.size || intervals.length || updates.length ||
+    const hasEntryPoint = Boolean(start.length > inertNamespaceStores || handlers.size || updates.length ||
         overlaps.length || wallHits.length || tileOverlaps.length || statusEvents.length || infoEvents.length);
     // A handler may replace its slot. Dispatching another handler could re-enter a
     // procedure while its generated argument temporaries are still live.

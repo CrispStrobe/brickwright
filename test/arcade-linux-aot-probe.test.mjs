@@ -592,8 +592,9 @@ const timedSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/t
 test('Arcade periodic callbacks lower in source order with independent deadlines', () => {
     const emitted = lowerArcadeProbe(timedSource, 'timed-game.ts');
     assert.match(emitted, /arcade_tick\(uint64_t millis\)/);
-    assert.match(emitted, /if \(millis >= next_interval_0\) \{\s+next_interval_0 = millis \+ 200;[\s\S]*?arcade_procedure_0\(\);[\s\S]*?if \(millis >= next_interval_1\) \{\s+next_interval_1 = millis \+ 400;/);
-    assert.match(lowerArcadeProbe(timedSource.replace('200, function', '275, function')), /next_interval_0 = millis \+ 275;/);
+    assert.match(emitted, /game_register_interval\(200, 1, __FILE__, __LINE__\);[\s\S]+game_register_interval\(400, 2,/);
+    assert.match(emitted, /switch \(game_next_interval\(&interval_cursor, millis\)\)[\s\S]+case 1:[\s\S]+arcade_procedure_0\(\);[\s\S]+case 2:/);
+    assert.match(lowerArcadeProbe(timedSource.replace('200, function', '275, function')), /game_register_interval\(275, 1,/);
 });
 
 for (const [label, before, after, diagnostic] of [
@@ -615,7 +616,7 @@ for (const [label, before, after, diagnostic] of [
 test('the Arcade probe bounds the number of registered periodic callbacks', () => {
     const more = 'game.onUpdateInterval(2, function () {})\n';
     assert.doesNotThrow(() => lowerArcadeProbe(timedSource + more.repeat(6)));
-    assert.throws(() => lowerArcadeProbe(timedSource + more.repeat(7)), /up to eight periodic callbacks/);
+    assert.throws(() => lowerArcadeProbe(timedSource + more.repeat(7)), /up to eight periodic callback sites/);
 });
 
 const lifetimeSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/lifetime-game.ts', import.meta.url), 'utf8');
@@ -877,7 +878,7 @@ test('Arcade intervals precede frame callbacks and frame callbacks keep registra
     const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/frame-update-game.ts', import.meta.url), 'utf8');
     const result = lowerArcadeProbe(source, 'frame-update-game.ts');
     const tick = result.split('void arcade_tick(uint64_t millis)')[1].split('void arcade_left')[0];
-    assert.match(tick, /next_interval_0[\s\S]*?game_move\(0,[^;]*, 0\);[\s\S]*?game_move\(0, 0, 1\);/);
+    assert.match(tick, /game_next_interval[\s\S]*?game_move\(0,[^;]*, 0\);[\s\S]*?game_move\(0, 0, 1\);/);
     assert.match(tick, /arcade_checked_number\(game_runtime_ms\(\), __FILE__, __LINE__\)/);
     assert.match(result.split('void arcade_tick')[0], /game_runtime_ms\(\)/);
     const tooMany = 'game.onUpdate(function () {})\n'.repeat(9);
@@ -2630,4 +2631,34 @@ test('legacy rests clamp short waits and propagate suspension through helpers', 
 test('both ending APIs admit dissolve as an ending image effect', () => {
     assert.match(lowerArcadeProbe('game.over(false, effects.dissolve)'), /game_finish_legacy\(false, ARCADE_EFFECT_DISSOLVE\)/);
     assert.match(lowerArcadeProbe('game.setGameOverEffect(true, effects.dissolve)'), /game_set_finish_effect\(true, ARCADE_EFFECT_DISSOLVE\)/);
+});
+
+test('named intervals register where a procedure runs, with separate runtime entries', () => {
+    const source = [
+        'let count = 0',
+        'function raise() { count += 1 }',
+        'function install() { game.onUpdateInterval(180, raise) }',
+        'controller.A.onEvent(ControllerButtonEvent.Pressed, () => { install(); install() })',
+        'game.onUpdateInterval(100, () => { count += 2 })'
+    ].join('\n');
+    const c = lowerArcadeProbe(source, 'interval-register.ts');
+    assert.match(c, /void arcade_procedure_1\(void\) \{[\s\S]+game_register_interval\(180, 1,/);
+    assert.match(c, /game_register_interval\(100, 2,/);
+    assert.match(c, /void arcade_a\(void\) \{[\s\S]+arcade_procedure_1\(\);[\s\S]+arcade_procedure_1\(\);/);
+    assert.throws(() => lowerArcadeProbe(source.replace('function raise()', 'function raise(x: number)'), 'interval.ts'),
+        /interval\.ts:3:\d+ Expected a synchronous, parameterless periodic callback/);
+    assert.throws(() => lowerArcadeProbe(source.replace('180, raise', '180, () => { count += color }')
+        .replace('function install()', 'function install(color: number)'), 'interval.ts'),
+    /interval\.ts:3:\d+ An Arcade periodic callback can retain globals and namespace state only/);
+});
+
+test('named periodic scripts preserve the registry cursor across frame suspension', () => {
+    const c = lowerArcadeProbe([
+        'function ring() { music.playTone(300, 60); scene.setBackgroundColor(8) }',
+        'game.onUpdateInterval(200, ring)',
+        'game.onUpdateInterval(400, () => { scene.setBackgroundColor(2) })'
+    ].join('\n'), 'periodic-fiber.ts');
+    assert.match(c, /unsigned interval_cursor;/);
+    assert.match(c, /game_next_interval\(&locals->interval_cursor, millis\)/);
+    assert.match(c, /case 1:[\s\S]+game_fiber_play_tone\(fiber, 300, 60, 1,[\s\S]+arcade_resume_1:;[\s\S]+case 2:/);
 });
