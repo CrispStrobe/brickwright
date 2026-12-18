@@ -421,3 +421,22 @@ and pattern on W65C02 TMS9918, Z80 TMS9918 and TileVGA cards, changing
 one name-table entry changes only that cell, and TileVGA palette recolour
 updates pixels through the programmable palette
 (`test/vid03-tile-table.test.mjs`).
+
+
+BASE-05 complete: `bw-circuit-ui` `07d76354` adds
+`src/model/signal-instruments.js` (`ScopeAudioSignalBinding`,
+`VideoSignalBinding`) and binds the live editor instruments to ENG-04's
+`SignalCapture`. ScopePanel records scope audio as analogue wire-level
+capture (`source: scope:<net>[-<ref>]`, timestamped chunks, no backwards
+timestamps, visible `bw-scope-audio-capture` metadata) and disconnects
+when the active input net/source is removed; VdpScreen records each new
+frame as a register-rendered video capture with source/timestamp,
+records an invalid frame on `signal:false`/no signal (clearing the live
+frame), disconnects on unmount/source change, and refuses wire-level
+measurement through `SignalCapture.measure(..., {requireWire:true})`.
+`test/signal-instruments.test.js` covers real Circuit scope-audio
+capture, disconnect/source change, register refusal vs wire/decoded
+capture and UI wiring; `test/vdp-keyboard.html`/`.test.js` adds Chromium
+coverage for live frame capture, sync-loss invalidation and unmount
+disconnect. `bw-circuit-ui` also pins `bw-board@cc347484` for
+`signal-capture.js`.
