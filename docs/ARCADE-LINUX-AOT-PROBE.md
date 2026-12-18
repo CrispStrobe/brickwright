@@ -1395,10 +1395,9 @@ accelerated and following sprites after single and chained splashes.
 The unchanged `Usershame/platformer` archive now matches the previous
 sprite divergence at frame 49 and the subsequent sampled movement
 through contact with the slash tile. Twenty-five sampled frames match
-exactly. The remaining sample advances the slash effect one image
-step early at native frame 194. The transition receipt records the 163
-different pixels and the previous native frames that match pinned
-MakeCode at that time.
+exactly. That audit recorded a slash image step advancing early at
+native frame 194. The tile-contact ending qualification below follows up
+on that transition.
 
 All 233 probe tests passed. The Cycle112 audit preserved all 342 native
 smoke passes and their frame hashes across 1,199 archived projects.
@@ -1406,16 +1405,40 @@ smoke passes and their frame hashes across 1,199 archived projects.
 Evidence on the VPS is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-startup-dialog-phase-qualification/`.
 
+### Tile-contact game-over image effects
+
+A game-over request from a tile callback retains the captured playfield
+for the callback frame. The replacement scene presents the first image
+effect step on its next frame. The image worker then uses the elapsed
+time since the transition. Ending panels and particle effects keep their
+own timing.
+
+The reduced ordinary and shifted slash runs matched 137 and 115
+consecutive frames from game-over onward. The unchanged
+`Usershame/platformer` archive matched all 110 ending frames, including
+the previously divergent frame 194. The archived replay also isolates
+a separate splash-to-splash handoff difference at native frame 7.
+
+The tile-effect fixtures matched 544 RGB samples across slash, melt,
+splatter, and dissolve, including every sample in each ending and a
+slash triggered after two splashes. All 233 probe tests passed. The Cycle112 audit preserved all 342 native
+smoke passes and their frame hashes across 1,199 archived projects.
+
+The pre-fix and corrected frame traces and the replay script are at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-tile-ending-phase-qualification/`
+on the VPS.
+
 ### Next Linux Arcade capabilities
 
-- **Slash effect presentation after a shifted scene.** Reproduce
-  `Usershame/platformer` frame 194 with the archived input schedule.
-  Trace the tile callback, replacement scene's first draw, and the
-  125 ms image-effect worker in pinned MakeCode. Reduce the case to a
-  chained splash followed by a tile-triggered slash. Compare every
-  effect boundary and adjacent frame in the reduced replay and the
-  archive. Preserve prior slash, melt, splatter, and dissolve
-  qualification, as well as native smoke-frame hashes.
+- **Present a new splash at the condition-poll boundary.** Use the
+  `shifted` and `archive` modes of the ending-phase evidence script.
+  The first mismatching sample is native frame 7, corresponding to
+  MakeCode at 150 ms. Trace the first dialog's continuation, the
+  restored root frame, and the first draw of the next dialog. Reproduce
+  the transition with two splashes and a single-splash control. Verify
+  both the framebuffer and post-dialog sprite positions throughout
+  the reduced schedule and reproduce the archived handoff. Preserve
+  the ending transition comparisons and prior smoke-frame hashes.
 
 - **Frame callbacks registered from setup procedures.** Start with
   `screenShake` in `NeverStopTheCoder/Crazy-effect-extension/Uu.ts`.
