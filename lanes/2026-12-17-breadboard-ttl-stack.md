@@ -384,3 +384,115 @@ ordered 62-write AY/VDP/VIA trace; editing each source's first AY R0 setup
 value `71 -> 70` changes exactly that one write. `c-llvm-mos` and
 `crispbasic` are listed unavailable with actionable reasons pointing at the
 available cc65/assembly routes.
+
+
+VID-01 complete: `bw-board` `79f87e95` adds
+`test/vid01-discrete-matrix.test.mjs`. The test wires a real 555 R/C
+astable (R1=R2=10 kΩ, C=100 nF, ~2.079 ms period, not the free-running
+params shortcut) to a 74LS161 counter, 74HC138 active-low column decoder,
+28C256 row-data ROM and an 8×8 matrix with a scan-matched 16.632 ms POV
+window. It observes all eight columns selected alone, ~481 Hz counter
+steps visiting all eight scan positions, a complete 64-pixel glyph at
+~0.125 brightness (1/8 duty), A8/A9 ROM bank switching across three
+shifted-dot frames and an all-on frame, and a Q0/Q1 address swap into the
+74HC138 that permutes the lit columns exactly. The matrix model now maps
+any real duty above the display floor to at least dim level 1 (round()
+had quantized 1/8 duty to off), with a level test added.
+
+VID-02 complete: `bw-board` `152a5ffe` adds
+`test/vid02-glyph-shift-terminal.test.mjs`: a 28C256 glyph ROM loads
+rows into a 74HC165 whose QH serializes D7..D0 MSB-first; changing one
+ROM glyph row changes only that row's stream. `MC6845` gains observable
+`displayAddress(col,row)` and `scanCell(col,row,scanLine)` (MA/RA,
+glyph byte, cursor inversion and pixel bits) used by `rgba()`;
+`z80-debug` `peripheralState('crtc')` now also exposes `firstCellAddr`,
+`lastCellAddr` and the first visible `scanRow`. Tests prove a changed
+glyph row alters both referencing cells, display start wrap and cursor
+addressing at first/last cells, and a Z80 terminal ROM programming
+start=`0x020`/cursor=`0x407` with 'A' rendered at both visible ends.
+
+VID-03 complete: `bw-board` `cc347484` adds `src/tile-table.js`, a
+card-agnostic color tile editor/tile-table API binding one admitted card
+at a time (`tileTableFor` refuses multiple cards unless `{cardName}` is
+given). TMS9918A gains name-table and Graphics-II pattern/color address
+helpers; TileVGA gains structured tilemap/palette/4bpp-charset
+accessors. The same original 8×8 tile grids render the expected palette
+and pattern on W65C02 TMS9918, Z80 TMS9918 and TileVGA cards, changing
+one name-table entry changes only that cell, and TileVGA palette recolour
+updates pixels through the programmable palette
+(`test/vid03-tile-table.test.mjs`).
+
+
+BASE-05 complete: `bw-circuit-ui` `07d76354` adds
+`src/model/signal-instruments.js` (`ScopeAudioSignalBinding`,
+`VideoSignalBinding`) and binds the live editor instruments to ENG-04's
+`SignalCapture`. ScopePanel records scope audio as analogue wire-level
+capture (`source: scope:<net>[-<ref>]`, timestamped chunks, no backwards
+timestamps, visible `bw-scope-audio-capture` metadata) and disconnects
+when the active input net/source is removed; VdpScreen records each new
+frame as a register-rendered video capture with source/timestamp,
+records an invalid frame on `signal:false`/no signal (clearing the live
+frame), disconnects on unmount/source change, and refuses wire-level
+measurement through `SignalCapture.measure(..., {requireWire:true})`.
+`test/signal-instruments.test.js` covers real Circuit scope-audio
+capture, disconnect/source change, register refusal vs wire/decoded
+capture and UI wiring; `test/vdp-keyboard.html`/`.test.js` adds Chromium
+coverage for live frame capture, sync-loss invalidation and unmount
+disconnect. `bw-circuit-ui` also pins `bw-board@cc347484` for
+`signal-capture.js`.
+
+
+BASE-06 P1 pilot complete: `bw-board` `31c99ca9` adds
+`scripts/lib/breadboard-execution-parity.mjs`,
+`scripts/execution-parity-report.mjs`,
+`test/execution-parity.test.mjs` and the published receipt
+`docs/BREADBOARD-EXECUTION-PARITY.md`. Three workloads compare
+accelerated execution with explicit reference stepping: a W65C02+VIA T1
+nested stack program (5 WAI wakes, stack-page writes, 4759 reference vs
+92 accelerated steps), a W65C02+TMS9918A text raster changing a VDP cell
+per VBLANK (5 wakes, exact frame digest, 83134 vs 94 steps), and the
+Harris 80C286 interrupt workload (3348 clocks, 49 retired, 135 ordered
+bus completions, reference vs compiled/scheduled/staged-write-journal/
+packed-bus/drive-layout backend). Ordered writes/wakes/completions,
+final state and fault codes match exactly; missing READY throws
+`FLOATING` and conflicting drives throw `CONTENTION` on both paths. An
+advancing chip without `nextWake` vetoes WAI fast-forward and scheduling
+requires the compiled backend, so only verified subsets are offered.
+ENG-05 P1 pilot is marked complete in bw-board; P4 expansion remains
+open.
+
+
+LAB-01 / LAB-02 complete: `bw-board` `54819e15` adds
+`test/lab01-eeprom-programmer.test.mjs` (28C256 byte write/readback
+including high reset-vector offsets, `/WE`-high and `readOnly` write
+protection, stuck-address-bit aliasing pairs locating B1, and a
+verified W65C02 image transferred to a fresh circuit that boots to `STP`
+and writes its signature) and `test/lab02-wavetable-synth.test.mjs`
+(74LS161 -> 28C256 -> 8-bit 10k/20k R-2R ladder -> 10k/10nF RC filter;
+both ROM banks' 16-sample sequences, 16-sample period and filtered
+amplitude checked against an independent RC recurrence, plus Q0/Q1 ROM
+address swap predicting the permuted sequence and measured distortion).
+Rows updated in BREADBOARD-LABS.md.
+
+
+Z80-04 completed: `bw-board` `e6655bf4` extends
+`test/z80-vdp-extract.test.mjs` with the wired TMS9918 VBLANK interrupt
+path: a Z80 ROM enables VDP R1 IE/screen, IM 1, EI and HALT; the IM 1
+handler at `$0038` increments a RAM counter and reads the VDP status
+port; VBLANKs service ~2-4 interrupts per 3 frames then stop when R1 IE
+is cleared while frames keep advancing. Combined with the existing
+`$80-$FF` conflict, A4 `/CS2` relocation, full `$98-$9F`/`$80-$8F`
+masks, alias writes and serial checks, Z80-04 is marked complete; UI-06
+remains its own modular-backplane task.
+
+
+PART-07 / PART-08 supplier contracts complete: `bw-parts` `447b68c` adds
+`contracts/video-interfaces.json`, `contracts/storage-interfaces.json`,
+`docs/VIDEO-STORAGE-INTERFACES.md` and `test/video-storage-interfaces.js`.
+The gate verifies distinct positions/polarity and shift order for
+74LS161/74HC138/28C256/matrix8x8/74HC165/74HC595, defines the signal
+monitor RGB + active-low HSYNC/VSYNC + return contract and rejects
+simplevga_card's vcc/gnd/bus/bank connector as a substitute, documents
+the full 28C256 programmer socket with `/WE` pin 27 and A14 pin 1 checked
+independently against the 62256 pinout, and records keyed pin tables,
+supplies and modes for cassette, SD, CompactFlash and floppy.

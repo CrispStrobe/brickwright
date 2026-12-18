@@ -196,6 +196,7 @@ export default {
     "controller_vgaDrawPixel": {"NAME":"+WIDGETS"},
     "devices_setdirection": {"DIR":"dirMenu"},
     "devices_setrelay": {"STATE":"onoffMenu"},
+    "devices_rflisten": {"STATE":"onoffMenu"},
     "ev3_buttonPressed": {"PORT":"+sensorPorts"},
     "ev3_getMotorPosition": {"PORT":"+motorPorts"},
     "ev3_motorSetPower": {"PORT":"+motorPorts"},
