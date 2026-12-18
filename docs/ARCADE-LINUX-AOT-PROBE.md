@@ -1268,7 +1268,50 @@ The audit and playback receipts are at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-interval-captures-qualification/`
 on the VPS.
 
+### Cycle 112 after sprite image reads and drawing
+
+The native audit stayed at **332 smoke passes out of 1,199**.
+All 332 previous passes retained their six sampled RGB hashes.
+`NeverStopTheCoder/Crazy-effect-extension` advanced to the
+`game.onUpdate` registration inside `screenShake`.
+
+All 228 probe tests passed. Five new replays matched 67 RGB samples
+against pinned PXT. They cover shared images, independent literals and
+gallery lookups, retained images after replacement and destruction,
+clipped drawing, and self-blits. The waiting-script replay compares
+stable frames on both sides of the resume boundary. Its earlier
+transition sample is retained in the receipts. Three existing
+mutable-image replays also matched 70 frames, and the native heap
+and expired-binding checks passed.
+
+The audit and playback receipts are at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-sprite-images-qualification/`
+on the VPS.
+
 ### Next Linux Arcade capabilities
+
+- **In-place bitmap flips and outlines.** The sprite-image audit exposes
+  `Image.flipX()` in `StewH123/happy-flower-stewart-huddleston`,
+  `chudave1/my-donkey-kong-`, `Galigomez30/take-me-home`,
+  `Usershame/platformer`, and `Bethellu/platformer`. It also exposes
+  `Image.drawRect()` in `ripkinz/under-the-under-the-undertale`.
+  Trace the pinned image mutators and use the existing writable-image
+  and sprite-bound refresh helpers. Replay odd and even widths, two
+  flips restoring the bitmap, aliased sprites, clipped outline edges,
+  and collision changes after flipping an asymmetric bitmap. Compare
+  RGB and sprite state, then re-audit all six unchanged projects.
+  Account for the next diagnosis for each snapshot and preserve the
+  continuing corpus frame hashes.
+
+- **Frame callbacks registered from setup procedures.** Start with
+  `screenShake` in `NeverStopTheCoder/Crazy-effect-extension/Uu.ts`.
+  It registers `game.onUpdate` inside a procedure and reads two
+  captured locals. Trace how PXT places live registrations in the
+  frame callback list. Reuse interval closure storage while keeping
+  ordinary updates after periodic updates. Compare top-level and
+  procedure registrations, repeated setup, additions during a frame,
+  and a waiting callback before re-auditing the unchanged project.
+  Record its next blocker and preserve all previous smoke-frame hashes.
 
 - **Per-iteration and suspending interval captures.** Extend the setup
   closure to bindings declared inside loops and to setup procedures
