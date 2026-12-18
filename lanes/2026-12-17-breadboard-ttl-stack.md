@@ -186,3 +186,11 @@ or blocks↔C/pseudocode round-trip yet. Added BB-EXAMPLES tasks EX-01..EX-04
 to cover executable DEVICE programs/blocks extensions, live controller
 widgets and matching faces, source profiles and regenerated artifacts for
 `z80-text-terminal` and `w65c02-music-workstation`.
+
+
+BASE-02 is complete: the decoded-map panel separates memory and I/O maps
+(including aliases, unmapped ranges, conflicts and refusals), clicking a row
+highlights the part/select pin/wire net, clicking a conflict reveals its
+address/active parts/select nets, editing invalidates the old map and tears
+down the wired runner, and shared read/write port 0 maps both devices without
+a false conflict. Covered by `bw-circuit-ui/test/decoded-map.test.js`.
