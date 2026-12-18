@@ -8,6 +8,7 @@ import {setEngine} from 'bw-circuit-ui/engine.js';
 import {Circuit} from 'bw-circuit-ui/model/circuit.js';
 import {compileCircuitProgram} from '../../overlay/scratch-gui/src/lib/bw-lang/compile-circuit-program.js';
 import {runAckCircuit} from '../../overlay/scratch-gui/src/lib/bw-lang/ack-circuit.js';
+import {createCrispBasicBoardHost} from '../../overlay/scratch-gui/src/lib/crispbasic-board-host.js';
 import {createCrispBasicRunner} from '../../overlay/scratch-gui/src/lib/crispbasic-runner.js';
 import {circuitBudgetSource, emCircuitBenchSource, crispBasicBenchSource, peripheralFixtures}
     from '../../overlay/scratch-gui/src/lib/code-example-crisplib-bench.js';
@@ -44,6 +45,7 @@ export async function runBench(language, bench, verify = true, source, target = 
     const matrixFills = [];
     const backlightLevels = [];
     let lastLatch, keypadReleased, stimulusChanged = false;
+    const i2cEdges = [];
     const isI2cBatch = ['ds3231', 'mcp4725', 'at24c02', 'as5600', 'bmp280'].includes(bench);
     let device, firstOledByte;
     const dacReadings = [], adcCodes = [], rtcTimes = [];
@@ -115,6 +117,8 @@ export async function runBench(language, bench, verify = true, source, target = 
         }
         if (isI2cBatch) {
             const scl = board.readPin(`uno.${terminal(19)}`), sda = board.readPin(`uno.${terminal(18)}`);
+            if (bench === 'ds3231' && (i2cEdges.at(-1)?.scl !== scl || i2cEdges.at(-1)?.sda !== sda))
+                i2cEdges.push({scl, sda, time: Number(time) / 1000});
             if (scl && previousSda !== sda) {
                 if (!sda) {
                     repeatedStarts += Number(busActive);
@@ -226,10 +230,64 @@ export async function runBench(language, bench, verify = true, source, target = 
         clearInterval(presentationTimer);
     }
     return {status, text, led, visibleLed, edges, contact, maxVelocity, minVelocity, expander, display, expelledLed, safeDirection, braked,
-        repeatedStarts, rtcTimes, dacReadings, eeprom, matrix, matrixPair, matrixRows, displayTest, adcCodes, adcVoltages, device, firstOledByte,
+        repeatedStarts, rtcTimes, i2cEdges, dacReadings, eeprom, matrix, matrixPair, matrixRows, displayTest, adcCodes, adcVoltages, device, firstOledByte,
         outputPatterns, keypadReleased, matrixFills, backlightLevels,
         elapsedMs: Number(board.getTime()) / 1e6, powered: board.powered,
         released: board.getPinStates().every(pin => pin.mode === 'input')};
+}
+
+export async function exerciseI2cFrames() {
+    const {board} = await fixture('at24c02');
+    const start = () => createCrispBasicBoardHost({board, signal: new AbortController().signal,
+        SimulationError: class extends Error {
+            constructor(code, message) { super(message); this.code = code; }
+        }});
+    const pins = 19 * 128 + 18;
+    const frame = (host, command, payload = 0, pair = pins) =>
+        host.serialTransfer('i2c', pair, command * 65536 + payload);
+    const begin = (host, address, writes, reads = 0) => frame(host, 256, address * 256 + writes * 16 + reads);
+    const result = {};
+    let host = start();
+    try {
+        try {
+            await begin(host, 0x50, 2);
+            await frame(host, 258, 8);
+            await frame(host, 259);
+        } catch (error) { result.shortFrame = error.code; }
+        try {
+            await begin(host, 0x50, 1);
+            await frame(host, 257, 2048);
+        } catch (error) { result.excess = error.code; }
+        try {
+            await begin(host, 0x50, 1);
+            await frame(host, 258, 8, 18 * 128 + 19);
+        } catch (error) { result.wrongBus = error.code; }
+        result.uncommitted = board.getDeviceState('eeprom').mem[8];
+        await begin(host, 0x50, 1);
+        await frame(host, 258, 8);
+    } finally { host.dispose(); }
+    host = start();
+    try {
+        try { await frame(host, 259); } catch (error) { result.abandoned = error.code; }
+        await begin(host, 0x50, 9);
+        await frame(host, 258, 8);
+        const payload = [0, 17, 34, 51, 68, 85, 102, 255];
+        for (let i = 0; i < payload.length; i += 2)
+            await frame(host, 257, payload[i] * 256 + payload[i + 1]);
+        result.write = await frame(host, 259);
+        const probe = async address => {
+            await begin(host, address, 0);
+            return frame(host, 259);
+        };
+        await host.delay(5);
+        result.ready = await probe(0x50);
+        result.missing = await probe(0x52);
+        await begin(host, 0x50, 1, 8);
+        await frame(host, 258, 8);
+        result.read = await frame(host, 259);
+        result.bytes = payload.map((_, index) => host.serialResult(index));
+    } finally { host.dispose(); }
+    return result;
 }
 
 export async function stopBench(language, bench, target = 'arduino-uno') {

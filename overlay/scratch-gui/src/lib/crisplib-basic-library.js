@@ -14,6 +14,7 @@ const aliases = {sh1106: 'ssd1306',l293d: 'motor', 'led-pwm': 'pwm', tcs34725: '
     '74hc595': 'gpio-peripherals', '74hc165': 'gpio-peripherals',
     'seven-segment': 'gpio-peripherals', 'keypad-4x4': 'gpio-peripherals', tmp36: 'mcp3008'};
 const initialize = {
+    ds3231: 'clRtcReady%=0:clRtcAllocated%=0:clRtcBusReady%=0',
     bmp280: 'clBmpReady%=0', sensors: 'clSensorReady%=0:clSensorAllocated%=0:clSensorKind%=0',
     hd44780: 'clLcdReady%=0', ssd1306: 'clOledReady%=0:clOledAllocated%=0', bh1750: 'clCircuitLuxReady%=0',
     max7219: 'clCircuitSpiReady%=0', mcp3008: 'clCircuitSpiReady%=0'

@@ -65,6 +65,7 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
     const ownedPins = new Set(mapping.pinMap.map(({terminal}) => terminal.toLowerCase()));
     const trace = [];
     let serialInput = [];
+    let i2cFrame = null;
     let lease, disposed = false, pending = false, internal = false, invalidated = false;
     let interfered = false, externalPowerChange = false;
     let lastTime = origin, solverSteps = 0, elapsedMs = 0, terminalFailure = null;
@@ -311,6 +312,39 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
         return runSerial('opendrain', [scl, sda], io => transferI2c(io, scl, sda, address, output, inputLength));
     };
 
+    const transferI2cFrame = async (pins, address, output, readCount) => {
+        const data = await i2c(pins >> 7, pins & 127, address, output, readCount);
+        record('i2c-transfer', {pins, address, output: Object.freeze(output), readCount,
+            result: Array.isArray(data) ? Object.freeze(data) : data});
+        return data;
+    };
+    // Headers in the reserved address range stage octets without driving
+    // either line. Commit consumes the run-local frame before doing any I/O.
+    const extendedI2c = async (pins, header, payload, third) => {
+        const frame = i2cFrame;
+        i2cFrame = null;
+        if (pins > 16383 || third) fail('invalid-level', 'Invalid extended I2C frame');
+        if (header === 256) {
+            const address = payload >> 8, writeCount = (payload >> 4) & 15, readCount = payload & 15;
+            if (!validAddress(address) || writeCount > 9 || (pins >> 7) === (pins & 127))
+                fail('invalid-level', 'Invalid extended I2C address, pins or byte count');
+            pin(pins >> 7);
+            pin(pins & 127);
+            i2cFrame = {pins, address, writeCount, readCount, output: []};
+            return [];
+        }
+        if (!frame || frame.pins !== pins) fail('invalid-level', 'No matching I2C frame');
+        if (header === 259 && payload === 0 && frame.output.length === frame.writeCount)
+            return transferI2cFrame(pins, frame.address, frame.output, frame.readCount);
+        const octets = header === 257 ? [payload >> 8, payload & 255] :
+            header === 258 && payload <= 255 ? [payload] : [];
+        if (!octets.length || frame.output.length + octets.length > frame.writeCount)
+            fail('invalid-level', 'Unexpected I2C frame octets or incomplete commit');
+        frame.output.push(...octets);
+        i2cFrame = frame;
+        return [];
+    };
+
     return Object.freeze({
         get state() { return disposed ? 'disposed' : 'ready'; },
         // `state` changes immediately inside a solver callback. Model edits
@@ -397,6 +431,7 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
                 fail('invalid-level', 'Expected a 7-bit I2C address and optional octet');
             }
             serialInput = [];
+            i2cFrame = null;
             const reading = octet === undefined;
             const data = await i2c(sclId, sdaId, address, reading ? [] : [octet], Number(reading));
             const result = Array.isArray(data) ? (reading ? data[0] : 0) : data;
@@ -408,21 +443,24 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
             if (pending) fail('unavailable', 'A circuit operation is pending');
             serialInput = [];
             if (!Number.isSafeInteger(pins) || pins < 0 || !Number.isSafeInteger(command) || command < 0) {
+                i2cFrame = null;
                 fail('invalid-level', 'Expected packed serial pins and frame');
             }
             const header = Math.floor(command / 65536), first = (command >>> 8) & 255, second = command & 255;
             let data;
-            if (kind === 'i2c') {
+            if (kind === 'i2c' && header >= 256 && header <= 259) {
+                data = await extendedI2c(pins, header, first * 256 + second, third);
+            } else if (kind === 'i2c') {
+                i2cFrame = null;
                 const address = Math.floor(header / 64), writeCount = (header >> 4) & 3, readCount = header & 15;
                 if (pins > 16383 || !validAddress(address) || !isOctet(third) || (writeCount < 3 && third) ||
                     (!writeCount && !readCount) || (writeCount < 2 && second) || (!writeCount && first)) {
                     fail('invalid-level', 'Expected up to three I2C write bytes and fifteen read bytes');
                 }
                 const output = [first, second, third].slice(0, writeCount);
-                data = await i2c(pins >> 7, pins & 127, address, output, readCount);
-                record('i2c-transfer', {pins, address, output: Object.freeze(output), readCount,
-                    result: Array.isArray(data) ? Object.freeze(data) : data});
+                data = await transferI2cFrame(pins, address, output, readCount);
             } else if (kind === 'spi') {
+                i2cFrame = null;
                 // MISO equal to SCK is reserved for a write-only paired matrix frame.
                 const clock = pins >>> 21, receive = pins & 127;
                 const pairWrite = receive === clock && header >= 1 && header <= 15;
