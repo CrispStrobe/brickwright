@@ -2,7 +2,7 @@
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
-import {arcadeValues, IMAGE_LIST, IMAGE_REFERENCE, LIST_ELEMENTS, NUMBER_PAIR_HANDLER, SPRITE_LIST, SPRITE_REFERENCE, TILE_LOCATION} from './lower-values.mjs';
+import {arcadeValues, BACKGROUND_WORKER, IMAGE_LIST, IMAGE_REFERENCE, LIST_ELEMENTS, NUMBER_PAIR_HANDLER, SPRITE_LIST, SPRITE_REFERENCE, TILE_LOCATION} from './lower-values.mjs';
 import {arcadeMusic} from './lower-music.mjs';
 import {decodePackedArcadeImage} from '../../../overlay/scratch-gui/src/lib/bw-makecode/arcade-assets.js';
 import {MOTION_MATH, motionValueDeclarations} from './lower-motion-values.mjs';
@@ -448,6 +448,7 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         activeProcedures.add(id);
         const effects = {moves: false, waits: false, finishes: false, callees: new Set()};
         function visit (child) {
+            if (ts.isFunctionLike(child)) return;
             if (ts.isCallExpression(child)) {
                 const api = name(child.expression);
                 // Callback bodies run in their own script. The interval argument runs here.
@@ -672,11 +673,14 @@ game_continue_after_tile_move(${resume});`));
             const block = procedure ? procedure.definition.body : callback.body;
             frameRegistrations.set(node, {site: frameRegistrations.size + 1, callback, procedure, block, period});
             if (inline) collectCaptureCandidates(node, block);
-        } else if (isBackgroundRegistration(api)) {
-            const [argument] = call(node, 1);
-            const callback = unwrapHandler(argument);
-            if (!syncCallback(callback)) refuse(callback, 'Use a parameterless Arcade background callback.');
-            collectCaptureCandidates(node, callback.body);
+        } else if (ts.isCallExpression(node)) {
+            const parameters = functions.get(procedureId(node))?.definition.parameters;
+            for (const [index, argument] of node.arguments.entries()) {
+                if (isBackgroundRegistration(api) || values.isWorkerType(parameters?.[index]?.type)) {
+                    const callback = unwrapHandler(argument);
+                    if (syncCallback(callback, 0, true)) collectCaptureCandidates(node, callback.body);
+                }
+            }
         }
         ts.forEachChild(node, collectFrameRegistrations);
     }
@@ -2972,10 +2976,10 @@ game_continue_after_tile_move(${resume});`));
         }
         const args = nodes.map((node, index) => {
             const type = types[index];
-            const code = type === SPRITE_REFERENCE ? spriteArgument(node, scope) :
-                type === NUMBER_PAIR_HANDLER ? handlerValue(node, scope) :
-                    values.requireType(node, values.expression(node, scope, type), type);
-            return {type, code};
+            if (type === SPRITE_REFERENCE) return {type, code: spriteArgument(node, scope)};
+            if (type === NUMBER_PAIR_HANDLER) return {type, code: handlerValue(node, scope)};
+            if (type === BACKGROUND_WORKER) return {type, code: workerValue(node, scope)};
+            return {type, code: values.requireType(node, values.expression(node, scope, type), type)};
         });
         return {nodes, args};
     }
@@ -2991,7 +2995,7 @@ game_continue_after_tile_move(${resume});`));
 
     function intervalBinding (value, declaration) {
         if (!intervalActivation?.candidates.has(value.name) ||
-            !(['number', 'real', 'boolean', SPRITE_REFERENCE, IMAGE_REFERENCE].includes(value.type) || LIST_ELEMENTS.has(value.type))) return false;
+            !(['number', 'real', 'boolean', SPRITE_REFERENCE, IMAGE_REFERENCE, BACKGROUND_WORKER].includes(value.type) || LIST_ELEMENTS.has(value.type))) return false;
         // A loop's let bindings belong to individual iterations.
         for (let node = declaration.parent; node && node !== intervalActivation.procedure; node = node.parent) {
             if (isLoop(node)) return false;
@@ -3023,18 +3027,58 @@ game_continue_after_tile_move(${resume});`));
         return {type: intervalActivation.type, bindings};
     }
 
+    function declareBackground (key, block, capture, procedure = null, asValue = false) {
+        let entry = backgroundFibers.get(key);
+        if (!entry) {
+            if (backgroundFibers.size === 16) refuse(key, 'Use up to 16 Arcade background callbacks.');
+            entry = {block, capture, procedure, asValue, symbol: 'arcade_background_' + backgroundFibers.size};
+            backgroundFibers.set(key, entry);
+        }
+        return entry.symbol;
+    }
+
+    function workerBlock (callback) {
+        if (ts.isBlock(callback.body)) return callback.body;
+        // A concise arrow's call is executed for its effects by a void worker.
+        const expression = unwrapHandler(callback.body);
+        const statement = ts.setTextRange(ts.factory.createExpressionStatement(expression), expression);
+        return ts.setTextRange(ts.factory.createBlock([statement]), callback.body);
+    }
+
+    function workerValue (node, scope) {
+        node = unwrapHandler(node);
+        const bound = namespaceBinding(node, scope) ?? (ts.isIdentifier(node) && scope.get(node.text));
+        if (bound?.type === BACKGROUND_WORKER) return bound.symbol;
+        if (syncCallback(node, 0, true)) {
+            const capture = captureCallback(node, scope);
+            const symbol = declareBackground(node, workerBlock(node), capture, null, true);
+            const context = capture ?
+                `(interval_context == &interval_storage ? (interval_context = game_promote_callback_locals(
+                    interval_context, sizeof(*interval_context), &${capture.type}_roots)) : interval_context)` :
+                'NULL';
+            return `${symbol}_worker(${context})`;
+        }
+        const procedure = functions.get(procedureReference(node));
+        const qualifier = ts.isPropertyAccessExpression(node) ? node.expression : node;
+        if (!procedure || ts.isIdentifier(qualifier) && scope.has(qualifier.text) ||
+            procedure.privateScope && (!ts.isIdentifier(node) || namespaceDeclaration(node) !== procedure.privateScope) ||
+            procedure.resultType || procedure.unsupportedResult || procedure.definition.parameters.length ||
+            ![undefined, ts.SyntaxKind.VoidKeyword].includes(procedure.definition.type?.kind)) {
+            refuse(node, 'Use a parameterless Arcade background callback with a void result.');
+        }
+        const symbol = declareBackground(procedure.definition, procedure.definition.body, null, procedure, true);
+        return `${symbol}_worker(NULL)`;
+    }
+
     function registerBackground (form, scope) {
         const [argument] = call(form, 1);
         const callback = unwrapHandler(argument);
-        const capture = captureCallback(callback, scope);
-        let entry = backgroundFibers.get(form);
-        if (!entry) {
-            if (backgroundFibers.size === 16) refuse(form, 'Use up to 16 Arcade background callbacks.');
-            entry = {callback, capture, symbol: 'arcade_background_' + backgroundFibers.size};
-            backgroundFibers.set(form, entry);
-        }
-        const {symbol} = entry;
         const repeat = FOREVER_CALLS.has(name(form.expression));
+        if (!syncCallback(callback, 0, true)) {
+            return `game_start_worker(${workerValue(callback, scope)}, ${repeat}, __FILE__, __LINE__);`;
+        }
+        const capture = captureCallback(callback, scope);
+        const symbol = declareBackground(form, workerBlock(callback), capture);
         if (!capture) return `${symbol}_start(${repeat}, false);`;
         return `if (interval_context == &interval_storage) interval_context = game_promote_callback_locals(
             interval_context, sizeof(*interval_context), &${capture.type}_roots);
@@ -3448,10 +3492,11 @@ ${symbol}_start(${repeat}, interval_context);`;
         return setup ? `{ ${setup} ${callDialog} }` : callDialog;
     }
 
-    function syncCallback (node, parameterCount = 0) {
+    function syncCallback (node, parameterCount = 0, allowCall = false) {
         return (ts.isFunctionExpression(node) || ts.isArrowFunction(node)) &&
             node.parameters.length === parameterCount && !node.modifiers && !node.asteriskToken &&
-            !node.typeParameters && !node.type && ts.isBlock(node.body) &&
+            !node.typeParameters && !node.type && (ts.isBlock(node.body) ||
+                allowCall && ts.isArrowFunction(node) && ts.isCallExpression(unwrapHandler(node.body))) &&
             (!node.name || !containsOperation(node.body, child => ts.isIdentifier(child) && child.text === node.name.text));
     }
 
@@ -3555,6 +3600,7 @@ ${located(statement.expression, `while (${test});`)}`);
         if (type === 'struct arcade_sprite_ref') (fiber.spriteFields ||= []).push(value.symbol);
         if (value.type === IMAGE_REFERENCE) (fiber.imageFields ||= []).push(value.symbol);
         if (LIST_ELEMENTS.has(value.type)) (fiber.listFields ||= []).push(value.symbol);
+        if (value.type === BACKGROUND_WORKER) (fiber.workerFields ||= []).push(value.symbol);
         value.symbol = 'locals->' + value.symbol;
     }
 
@@ -3608,7 +3654,7 @@ if (game_has_ended()) goto arcade_script_end;`;
                 const roots = [];
                 for (const [kind, matches] of [
                     ['sprite', type => type === SPRITE_REFERENCE], ['image', type => type === IMAGE_REFERENCE],
-                    ['list', type => LIST_ELEMENTS.has(type)]
+                    ['list', type => LIST_ELEMENTS.has(type)], ['worker', type => type === BACKGROUND_WORKER]
                 ]) {
                     const members = fields.filter(field => matches(field.type));
                     if (!members.length) continue;
@@ -3960,6 +4006,10 @@ arcade_resume_${step}:;`);
                     `static const size_t list_offsets[] = {${fiber.listFields.map(field => `offsetof(struct ${locals}, ${field})`).join(', ')}};`,
                     `game_track_fiber_lists(fiber, list_offsets, ${fiber.listFields.length});`
                 ] : []),
+                ...(fiber.workerFields ? [
+                    `static const size_t worker_offsets[] = {${fiber.workerFields.map(field => `offsetof(struct ${locals}, ${field})`).join(', ')}};`,
+                    `game_track_fiber_workers(fiber, worker_offsets, ${fiber.workerFields.length});`
+                ] : []),
                 'if (arcade_script_depth++ == 0) arcade_loop_budget = ARCADE_LOOP_LIMIT;',
                 ...(steps.length ? [`switch (game_fiber_step(fiber)) ${body([...steps, 'default: break;'])}`] : []),
                 ...effects,
@@ -3996,8 +4046,7 @@ arcade_resume_${step}:;`);
         ];
     };
     const generatedBackground = [], backgroundDeclarations = [];
-    function lowerBackground ({callback, symbol, capture}) {
-        const block = callback.body;
+    function lowerBackground ({block, symbol, capture, procedure, asValue}) {
         const fiber = {fields: [], steps: 0, musicUnderDialog: canResumeMusicUnderDialog([block])};
         const scope = new Map(globals), setup = [];
         if (capture) {
@@ -4008,11 +4057,21 @@ arcade_resume_${step}:;`);
         procedureReturn = {type: null, exit: 'goto arcade_script_end;'};
         let effects;
         try {
-            effects = statements(block, scope, true, false, false, fiber);
+            effects = procedure ?
+                [procedure.waits || procedure.moves ? inlineProcedure(procedure, [], [], fiber) : `${procedure.symbol}();`] :
+                statements(block, scope, true, false, false, fiber);
         } finally {
             procedureReturn = previous;
         }
         const size = fiber.fields.length ? `sizeof(struct ${symbol}_locals)` : '0';
+        if (asValue) {
+            backgroundDeclarations.push(`static struct arcade_worker ${symbol}_worker(void *capture);`);
+            generatedBackground.push(...fiberStep(fiber, symbol, effects, setup),
+                `static struct arcade_worker ${symbol}_worker(void *capture) {
+    return (struct arcade_worker){.run = ${symbol}_step, .local_size = ${size}, .capture = capture};
+}`);
+            return;
+        }
         const params = capture ? 'bool repeat, void *capture' : 'bool repeat, bool immediate';
         const start = capture ? `game_start_captured_fiber(${symbol}_step, ${size}, repeat, capture);` :
             `game_start_fiber(${symbol}_step, ${size}, repeat, immediate);`;

@@ -370,9 +370,14 @@ void game_play_score_fiber(const struct arcade_score *score, bool shared, int vo
 void game_start_startup_script(void (*run)(struct arcade_fiber *), void *locals, void (*resume)(void),
     bool continue_under_dialog);
 void game_start_frame_script(void (*run)(struct arcade_fiber *), void *locals);
+struct arcade_worker {
+    void (*run)(struct arcade_fiber *);
+    size_t local_size;
+    void *capture;
+};
 struct arcade_callback_roots {
-    const size_t *sprite_offsets, *image_offsets, *list_offsets;
-    size_t sprite_count, image_count, list_count;
+    const size_t *sprite_offsets, *image_offsets, *list_offsets, *worker_offsets;
+    size_t sprite_count, image_count, list_count, worker_count;
 };
 void game_register_interval(double period, unsigned site, const char *source, int line);
 void *game_register_interval_context(double period, unsigned site, void *locals, bool promote, size_t size,
@@ -389,6 +394,8 @@ void game_start_fiber(void (*run)(struct arcade_fiber *), size_t local_size, boo
 void *game_promote_callback_locals(void *locals, size_t size, const struct arcade_callback_roots *roots);
 void game_start_captured_fiber(void (*run)(struct arcade_fiber *), size_t local_size, bool repeat, void *capture);
 void *game_fiber_callback_locals(const struct arcade_fiber *fiber);
+void game_start_worker(struct arcade_worker worker, bool repeat, const char *source, int line);
+void game_track_fiber_workers(struct arcade_fiber *fiber, const size_t *offsets, size_t count);
 void game_schedule_timer(void (*run)(struct arcade_fiber *), size_t size, int32_t delay,
     struct arcade_fiber **pending);
 void game_throttle_timer(void (*run)(struct arcade_fiber *), size_t size, int32_t delay, uint64_t *until);

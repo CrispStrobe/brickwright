@@ -2900,6 +2900,31 @@ test('Arcade setup shares one retained activation with background and frame call
     assert.match(code, /game_fiber_callback_locals\(fiber\)/);
 });
 
+test('Arcade forwards background workers through waiting procedures and concise closures', () => {
+    const source = [
+        'namespace tasks { export function work(): void { pause(45); scene.setBackgroundColor(8) } }',
+        'function later(callback: () => void) { pause(65); control.runInParallel(callback) }',
+        'function enqueue(callback: () => void) { control.runInParallel(() => later(callback)) }',
+        'enqueue(tasks.work)',
+        'control.runInParallel(tasks.work)'
+    ].join('\n');
+    const code = lowerArcadeProbe(source, 'forwarded-workers.ts');
+    assert.match(code, /game_track_fiber_workers\(fiber, worker_offsets, 1\)/);
+    assert.match(code, /offsetof\(struct [^,]+, value_\d+\)/);
+    assert.match(code, /game_start_worker\(locals->value_\d+_call_\d+, false,/);
+    assert.equal((code.match(/arcade_background_\d+_worker\(NULL\)/g) || []).length, 2);
+    assert.equal(new Set(code.match(/arcade_background_\d+_worker\(NULL\)/g)).size, 1);
+});
+
+test('Arcade rejects an incompatible named background callback at the registration', () => {
+    const source = [
+        'function draw(color: number) { scene.setBackgroundColor(color) }',
+        'control.runInParallel(draw)'
+    ].join('\n');
+    assert.throws(() => lowerArcadeProbe(source, 'worker-signature.ts'),
+        /worker-signature\.ts:2:23 Use a parameterless Arcade background callback with a void result/);
+});
+
 test('Arcade lowers Math.PI as real and an empty image literal as null', () => {
     const source = [
         'let actor = sprites.create(img`7`, SpriteKind.Player)',

@@ -1571,6 +1571,31 @@ preserved all 360 Linux smoke passes and their frame hashes across
 1,199 archived snapshots. VPS evidence is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-background-capture-qualification/`.
 
+### Named and forwarded background callbacks
+
+Linux Arcade accepts a named zero-argument void procedure in
+`control.runInParallel` and `forever`, including an exported namespace
+procedure. Each registration starts an independent continuation with its
+own locals. Synchronous procedures can forward a callback through
+explicit `() => void` parameters. A concise arrow can call a supported
+procedure, and captures from a synchronous setup procedure remain live
+through nested workers and forwarding procedures that pause. The
+callback context is released when its last owner finishes. Callback
+values currently flow through typed parameters and background
+registration. Calling them directly or storing them in lists remains
+outside this scope.
+
+The focused audit recorded these first remaining blockers in the
+unchanged Cycle112 snapshots.
+
+| Archived project | First remaining blocker |
+| --- | --- |
+| `UnsignedArduino/ArcadeMIDI` | Namespace declarations outside the supported procedure, enum and image forms |
+| `sargedev/control` | Procedure result outside supported void, number, boolean and read-only image forms |
+| `Chemthunder/coil` | Procedure result outside those same forms |
+| `Quarequin/idx-font` | Unsupported integer or Boolean expression |
+| `felixtsu/pxt-spritelife` | Unsupported integer or Boolean expression |
+
 ### Next Linux Arcade capabilities
 
 - **Per-iteration and suspending frame callback captures.** Extend the setup
@@ -1580,18 +1605,6 @@ preserved all 360 Linux smoke passes and their frame hashes across
   shared outer counter, and a setup that waits both before and after
   registering. Check that each closure keeps the correct sprite
   generation across scene updates and an internal restart.
-
-- **Named and forwarded background callbacks.** Start with
-  `control.runInParallel(play_all)` in `UnsignedArduino/ArcadeMIDI`,
-  `control.runInParallel(handler)` in `sargedev/control`, and
-  `forever(a)` in `Chemthunder/coil`. Trace callable argument identity,
-  closure lifetime, and the behavior of named procedures that suspend.
-  Qualify expression-bodied forwarding with
-  `felixtsu/pxt-spritelife`. Compare two independent registrations of
-  the same procedure, forwarding a setup-local capture, and rejecting
-  incompatible callback signatures at their authored location.
-  Re-audit all four archives plus `Quarequin/idx-font` and record their
-  next diagnostic or verified smoke result.
 
 - **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
   with its own lifetime, position and draw order. Trace the pinned legacy

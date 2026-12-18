@@ -4878,8 +4878,8 @@ struct arcade_fiber {
     struct arcade_sprite_ref overlap[2];
     size_t local_size;
     double number_answer;
-    const size_t *sprite_offsets, *image_offsets, *list_offsets;
-    size_t sprite_offset_count, image_offset_count, list_offset_count;
+    const size_t *sprite_offsets, *image_offsets, *list_offsets, *worker_offsets;
+    size_t sprite_offset_count, image_offset_count, list_offset_count, worker_offset_count;
     uint64_t due, order, timeout;
     unsigned step;
     struct arcade_button_queue queue;
@@ -5073,12 +5073,12 @@ static struct arcade_frame_callback frame_callbacks[MAX_CALLBACKS_PER_PRIORITY *
 static unsigned frame_callback_count, periodic_count;
 
 struct arcade_callback_context {
-    struct arcade_callback_context *next;
+    struct arcade_callback_context *next, *mark_next;
     const struct arcade_callback_roots *roots;
     bool marked;
     _Alignas(max_align_t) unsigned char locals[];
 };
-static struct arcade_callback_context *callback_contexts;
+static struct arcade_callback_context *callback_contexts, *pending_callback_marks;
 static uint64_t callback_context_allocations;
 static unsigned callback_context_count;
 
@@ -5097,13 +5097,36 @@ static void mark_callback_locals(void *locals) {
     if (!locals) return;
     struct arcade_callback_context *context = (void *)((unsigned char *)locals -
         offsetof(struct arcade_callback_context, locals));
+    if (context->marked) return;
     context->marked = true;
+    context->mark_next = pending_callback_marks;
+    pending_callback_marks = context;
+}
+
+static void mark_worker_bindings(const void *storage, const size_t *offsets, size_t count) {
+    const unsigned char *locals = storage;
+    for (size_t field = 0; field < count; field++) {
+        const struct arcade_worker *worker = (const void *)(locals + offsets[field]);
+        mark_callback_locals(worker->capture);
+    }
+}
+
+static void mark_fiber_workers(const struct arcade_fiber *fiber) {
+    mark_callback_locals(fiber->callback_locals);
+    mark_worker_bindings(fiber->locals, fiber->worker_offsets, fiber->worker_offset_count);
 }
 
 static void collect_callback_contexts(void) {
     if (!callback_contexts) return;
     for (unsigned index = 0; index < frame_callback_count; index++) mark_callback_locals(frame_callbacks[index].locals);
-    for (unsigned index = 0; index < MAX_FIBERS; index++) mark_callback_locals(fibers[index].callback_locals);
+    for (unsigned index = 0; index < MAX_FIBERS; index++) mark_fiber_workers(&fibers[index]);
+    mark_fiber_workers(&startup_script);
+    mark_fiber_workers(&frame_script);
+    while (pending_callback_marks) {
+        struct arcade_callback_context *context = pending_callback_marks;
+        pending_callback_marks = context->mark_next;
+        mark_worker_bindings(context->locals, context->roots->worker_offsets, context->roots->worker_count);
+    }
     for (struct arcade_callback_context **link = &callback_contexts; *link;) {
         struct arcade_callback_context *context = *link;
         if (context->marked) {
@@ -5253,6 +5276,19 @@ void game_start_captured_fiber(void (*run)(struct arcade_fiber *), size_t local_
 
 void *game_fiber_callback_locals(const struct arcade_fiber *fiber) {
     return fiber->callback_locals;
+}
+
+void game_start_worker(struct arcade_worker worker, bool repeat, const char *source, int line) {
+    if (!worker.run) {
+        SDL_SetError("%s:%d: Expected an Arcade background callback", source, line);
+        fail("Start Arcade background callback");
+    }
+    start_fiber(worker.run, worker.local_size, repeat, false, worker.capture);
+}
+
+void game_track_fiber_workers(struct arcade_fiber *fiber, const size_t *offsets, size_t count) {
+    fiber->worker_offsets = offsets;
+    fiber->worker_offset_count = count;
 }
 
 static struct arcade_fiber *new_timer(void (*run)(struct arcade_fiber *), size_t size) {

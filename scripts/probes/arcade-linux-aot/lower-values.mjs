@@ -11,10 +11,11 @@ export const LIST_ELEMENTS = new Map([
     [IMAGE_LIST, {type: IMAGE_REFERENCE, field: 'image', annotation: 'Image'}],
     [NUMBER_LIST, {type: 'number', field: 'number', annotation: 'number'}]
 ]);
+export const BACKGROUND_WORKER = 'background callback';
 export const NUMBER_PAIR_HANDLER = 'number pair handler';
 const TYPES = {number: 'int32_t', wide: 'int64_t', real: 'double', boolean: 'bool', text: 'struct arcade_text_value',
     [IMAGE_REFERENCE]: 'const struct arcade_image *', [TILE_LOCATION]: 'struct arcade_tile_location',
-    [SPRITE_REFERENCE]: 'struct arcade_sprite_ref', [NUMBER_PAIR_HANDLER]: 'arcade_number_pair_handler'};
+    [SPRITE_REFERENCE]: 'struct arcade_sprite_ref', [BACKGROUND_WORKER]: 'struct arcade_worker', [NUMBER_PAIR_HANDLER]: 'arcade_number_pair_handler'};
 
 export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequence, temporary, numericEnums, namespaceBinding, hasImageValue, isMotionBinding, coordinateValue) {
     const kinds = ts.SyntaxKind;
@@ -432,7 +433,13 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         return {...value, initializer, inertInitializer};
     }
 
+    function isWorkerType (node) {
+        return node && ts.isFunctionTypeNode(node) && !node.typeParameters &&
+            !node.parameters.length && node.type.kind === kinds.VoidKeyword;
+    }
+
     function handlerType (node) {
+        if (isWorkerType(node)) return BACKGROUND_WORKER;
         if (node.typeParameters || node.type.kind !== kinds.VoidKeyword || node.parameters.length !== 2 ||
             !node.parameters.every(param => ts.isIdentifier(param.name) && param.type?.kind === kinds.NumberKeyword &&
                 !param.dotDotDotToken && !param.questionToken && !param.initializer && !param.modifiers)) {
@@ -519,6 +526,6 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         return ts.isBinaryExpression(node) && namespaceBinding(node.left, scope) ? assignment(node, scope) : null;
     }
 
-    return {expression, condition, emptyImage, inferResult, requireType, declaration, declare, stateDeclaration, parameter, parameterType, handlerType,
+    return {expression, condition, emptyImage, inferResult, requireType, declaration, declare, stateDeclaration, parameter, parameterType, handlerType, isWorkerType,
         assignment, assignNamespace, update, isUpdate, iteratorBinding, mutableValue, writeBinding, cType: type => LIST_ELEMENTS.has(type) ? 'struct arcade_list *' : TYPES[type]};
 }
