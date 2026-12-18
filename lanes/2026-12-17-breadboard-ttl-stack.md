@@ -230,3 +230,18 @@ snapshot (port A key lines and DDR, port B marker and DDR), and the
 the AY Audio widget (`sb3-creator` `924fa9c2`). Lessons and EXPECTED describe
 the live key/port readout. The remaining EX-03 item is browser-level
 coverage of the live faces (local Playwright Chromium is still unavailable).
+
+
+EX-02 executable blocks progress: `sb3-creator` gained `write ay register <r>
+value <v>`, `write vdp register <r> value <v>`, `write vdp vram <addr>
+value <v>`, `write via port|ddr a|b value <v>` and the `read via port a`
+reporter. The C emitter writes bounded helper calls (`bw_ay_write`,
+`bw_vdp_reg`, `bw_vdp_vram`, `bw_via_*`, `bw_via_read_ira`) and
+`cToPseudocode` reads them back; `ctarget` tests the declarations, C shapes
+and the blocks↔C fixed point. `w65c02-music-workstation/program.bw` is now an
+executable EATER6502 blocks program (VIA $FF ddra / $55 marker, AY register
+setup, 13-pixel glyph writes, PA key scan and retune loop), its index entry
+is `kind: full`, and `machine-roms-boot` tests its parse, C emission and
+round-trip. The shipped ROM is still produced by the hand-assembled generator
+in `scripts/build-machine-roms.mjs`; rebuilding it from the block/C path
+remains open.
