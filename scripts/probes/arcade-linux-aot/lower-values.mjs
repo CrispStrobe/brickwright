@@ -3,6 +3,14 @@
 export const IMAGE_REFERENCE = 'Image';
 export const TILE_LOCATION = 'tile location';
 export const SPRITE_REFERENCE = 'sprite reference';
+export const SPRITE_LIST = 'Sprite[]';
+export const IMAGE_LIST = 'Image[]';
+export const NUMBER_LIST = 'number[]';
+export const LIST_ELEMENTS = new Map([
+    [SPRITE_LIST, {type: SPRITE_REFERENCE, field: 'sprite', annotation: 'Sprite'}],
+    [IMAGE_LIST, {type: IMAGE_REFERENCE, field: 'image', annotation: 'Image'}],
+    [NUMBER_LIST, {type: 'number', field: 'number', annotation: 'number'}]
+]);
 export const NUMBER_PAIR_HANDLER = 'number pair handler';
 const TYPES = {number: 'int32_t', wide: 'int64_t', real: 'double', boolean: 'bool', text: 'struct arcade_text_value',
     [IMAGE_REFERENCE]: 'const struct arcade_image *', [TILE_LOCATION]: 'struct arcade_tile_location',
@@ -35,6 +43,10 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         if (node?.kind === kinds.BooleanKeyword) return 'boolean';
         if (node?.getText(file) === 'tiles.Location') return TILE_LOCATION;
         if (node?.getText(file) === 'Image') return IMAGE_REFERENCE;
+        if (node && ts.isArrayTypeNode(node)) {
+            const element = node.elementType.getText(file);
+            for (const [type, {annotation}] of LIST_ELEMENTS) if (annotation === element) return type;
+        }
         refuse(node || required, 'Use an explicit number, boolean or tiles.Location type.');
     }
 
@@ -134,6 +146,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         }
         if (ts.isCallExpression(node) || ts.isPropertyAccessExpression(node) || ts.isIdentifier(node) ||
             ts.isBinaryExpression(node) || ts.isTaggedTemplateExpression(node) ||
+            ts.isElementAccessExpression(node) || (LIST_ELEMENTS.has(expectedType) && ts.isArrayLiteralExpression(node)) ||
             (expectedType === 'text' && (ts.isStringLiteralLike(node) || ts.isTemplateExpression(node)))) {
             const result = arcadeExpression(node, scope, expectedType);
             if (result) return result;
@@ -364,13 +377,13 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         return value;
     }
 
-    function tileIteratorBinding (list, scope) {
+    function iteratorBinding (list, scope, type, description) {
         const [node] = list.declarations;
         if (!(list.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const)) || list.declarations.length !== 1 ||
-            !ts.isIdentifier(node.name) || node.initializer || node.type && declaredType(node.type) !== TILE_LOCATION) {
-            refuse(list, 'Use one let or const tile location as the loop binding.');
+            !ts.isIdentifier(node.name) || node.initializer || node.type && node.type.getText(file) !== description) {
+            refuse(list, `Use one let or const ${description} as the loop binding.`);
         }
-        const value = {...binding(node.name, scope), type: TILE_LOCATION, mutable: !(list.flags & ts.NodeFlags.Const)};
+        const value = {...binding(node.name, scope), type, mutable: !(list.flags & ts.NodeFlags.Const)};
         scope.set(value.name, value);
         return value;
     }
@@ -500,5 +513,5 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
     }
 
     return {expression, condition, emptyImage, inferResult, requireType, declaration, declare, stateDeclaration, parameter, parameterType, handlerType,
-        assignment, assignNamespace, update, isUpdate, tileIteratorBinding, cType: type => TYPES[type]};
+        assignment, assignNamespace, update, isUpdate, iteratorBinding, cType: type => LIST_ELEMENTS.has(type) ? 'struct arcade_list *' : TYPES[type]};
 }

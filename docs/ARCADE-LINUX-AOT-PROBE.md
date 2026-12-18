@@ -1476,6 +1476,32 @@ frame hashes across 1,199 archived projects.
 VPS evidence is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-frame-callback-qualification/`.
 
+### Typed lists, sprite snapshots and live animation frames
+
+The Linux Arcade compiler supports `Sprite[]`, `Image[]` and signed
+integer `number[]` bindings, including empty and populated literals,
+aliasing and reassignment. It supports `length`, in-range indexed reads
+and writes, ordered `for...of`, `push` and `shift`. Each list keeps its
+own identity. `sprites.allOfKind` gives a fresh list in scene membership
+order. A sprite saved in a list keeps its identity and image after
+destruction until the list releases it.
+
+Lists can be held by globals, setup callback captures and suspended
+scripts. The host collects unreachable lists at frame boundaries.
+`animation.runImageAnimation` accepts a live `Image[]` and retains it
+while the animation is active. The animation observes subsequent writes,
+appends and removals, including frames added after an empty start.
+There is a limit of 4,096 live lists and 4,096 entries per list. Out-of-range
+indexed access reports an error at the authored location.
+
+The six MakeCode replays matched 129 RGB samples. The native stress run
+created 6,400 transient snapshots while retaining three live sprites. The
+unchanged `League-Microbit/bunny-hop` reached Linux smoke execution.
+All seven wire projects now reach `game.askForNumber`.
+`Crazy-effect-extension` now reaches the `endTime` callback capture
+within `corruptSprite`; the two-activation echo replay covers the
+`Sprite[]` operations from `temporalEcho`.
+
 ### Next Linux Arcade capabilities
 
 - **Per-iteration and suspending frame callback captures.** Extend the setup
@@ -1509,19 +1535,25 @@ VPS evidence is at
   and ordering of sprite references returned from a procedure, and check
   callbacks that capture those references before supporting timed pickup.
   Re-audit Inventory and record any remaining arithmetic or timer gaps.
-- **Image and sprite lists.** Use `League-Microbit/bunny-hop` to qualify
-  an empty `Image[]`, assignment of a literal list, `length`, and
-  indexed selection in a projectile call. Use the seven archived wire
-  projects to qualify an initially empty `Sprite[]`, assignment from
-  `sprites.allOfKind`, and ordered `for...of` iteration. Then qualify the
-  setup-local `echoes` list in `NeverStopTheCoder/Crazy-effect-extension`:
-  append in a periodic callback, recolor each sprite image by index, and
-  destroy then shift the oldest entry when the list exceeds its limit.
-  Compare list aliasing, length, order and sprite identity across
-  destruction and pool reuse. Exercise two
-  independent setup calls and retain matching RGB frames across PXT and
-  SDL. Re-audit each original snapshot and record the next diagnostic for
-  any remaining failures.
+- **Numeric prompts for the wire projects.** Start at `startPhase` in
+  the seven Cycle112 `rst-wires-*` snapshots. Lower
+  `game.askForNumber(message, answerLength, useOnScreenKeyboard)` as a
+  result-producing suspension. Route keyboard and controller input
+  through the active SDL modal, and deliver the result to the original
+  lvalue before evaluating its loop condition again. Compare the pinned
+  PXT prompt layout, digit entry, maximum length, deletion, confirmation,
+  cancellation, and retry after an out-of-range answer. Replay choosing a
+  valid wire count and making the first cut. Re-audit all seven unchanged
+  projects and record any subsequent blocker.
+- **Background callbacks registered from setup procedures.** Start at
+  `corruptSprite` in `NeverStopTheCoder/Crazy-effect-extension/Uu.ts`.
+  Treat a `control.runInParallel` callback as a separate script when
+  analyzing setup suspension. Share the owning activation between that
+  worker and the periodic callback so both keep `corrupted`, `endTime`
+  and the sprite after setup returns. Replay a worker wait while the
+  interval continues, two independent setup calls, and image retention
+  across collection. Re-audit the original source and record its next
+  diagnostic.
 - **Duckie lighting buffers.** Start at `lighting.bandPalettes` in
   `BioShrimpCoding/duckie`. Qualify typed `Buffer[]` storage, bounded
   allocation with `control.createBuffer`, and indexed byte reads and writes.

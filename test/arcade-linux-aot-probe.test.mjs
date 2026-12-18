@@ -2802,3 +2802,32 @@ test('both ending APIs admit slash as an ending image effect', () => {
     assert.match(lowerArcadeProbe('game.over(false, effects.slash)'), /game_finish_legacy\(false, ARCADE_EFFECT_SLASH\)/);
     assert.match(lowerArcadeProbe('game.setGameOverEffect(true, effects.slash)'), /game_set_finish_effect\(true, ARCADE_EFFECT_SLASH\)/);
 });
+
+test('Arcade lowers typed list writes, captured state, and image-list animation', () => {
+    const source = [
+        'let marker = sprites.create(img`7`, SpriteKind.Player)',
+        'let frames: Image[] = []',
+        'frames.push(img`2`)',
+        'animation.runImageAnimation(marker, frames, 100, true)',
+        'function install() {',
+        '    let counters: number[] = [1, 2]',
+        '    game.onUpdate(() => {',
+        '        counters[0] = counters[1] + 1',
+        '        marker.x += counters[0]',
+        '    })',
+        '}',
+        'install()'
+    ].join('\n');
+    const code = lowerArcadeProbe(source, 'typed-lists.ts');
+    assert.match(code, /game_start_list_image_animation\(/);
+    assert.match(code, /game_track_lists\(lists, 1\)/);
+    assert.match(code, /\.list_count = 1/);
+    assert.match(code, /game_list_set\(/);
+    assert.match(code, /game_list_get\([^;]+\.number/);
+});
+
+test('Arcade refuses incompatible typed list elements and compound writes', () => {
+    assert.throws(() => lowerArcadeProbe('let images: Image[] = [1]', 'typed-lists.ts'), /Expected an Arcade Image value/);
+    assert.throws(() => lowerArcadeProbe('let counts: number[] = [1]\ncounts[0] += 2', 'typed-lists.ts'),
+        /Assign an Arcade list element with =/);
+});

@@ -191,6 +191,9 @@ const struct arcade_image *game_action_animation_frame(unsigned id, const char *
 
 void game_start_ref_image_animation(struct arcade_sprite_ref ref, const struct arcade_image *const *frames,
     unsigned count, unsigned interval, bool loop, const char *source, int line);
+struct arcade_list;
+void game_start_list_image_animation(struct arcade_sprite_ref ref, struct arcade_list *frames, int32_t interval,
+    bool loop, const char *source, int line);
 void game_stop_ref_image_animation(struct arcade_sprite_ref ref, const char *source, int line);
 void game_start_image_animation(unsigned slot, const struct arcade_image *const *frames,
     unsigned count, unsigned interval, bool loop);
@@ -368,8 +371,8 @@ void game_start_startup_script(void (*run)(struct arcade_fiber *), void *locals,
     bool continue_under_dialog);
 void game_start_frame_script(void (*run)(struct arcade_fiber *), void *locals);
 struct arcade_callback_roots {
-    const size_t *sprite_offsets, *image_offsets;
-    size_t sprite_count, image_count;
+    const size_t *sprite_offsets, *image_offsets, *list_offsets;
+    size_t sprite_count, image_count, list_count;
 };
 void game_register_interval(double period, unsigned site, const char *source, int line);
 void *game_register_interval_context(double period, unsigned site, void *locals, bool promote, size_t size,
@@ -389,6 +392,22 @@ void game_throttle_timer(void (*run)(struct arcade_fiber *), size_t size, int32_
 void *game_fiber_locals(const struct arcade_fiber *fiber);
 void game_track_fiber_images(struct arcade_fiber *fiber, const size_t *offsets, size_t count);
 void game_track_fiber_sprites(struct arcade_fiber *fiber, const size_t *offsets, size_t count);
+struct arcade_list_item {
+    struct arcade_sprite_ref sprite;
+    const struct arcade_image *image;
+    int32_t number;
+};
+struct arcade_list *game_create_list(size_t count, const struct arcade_list_item *items,
+    const char *source, int line);
+struct arcade_list *game_sprites_of_kind(int32_t kind, const char *source, int line);
+int32_t game_list_length(const struct arcade_list *list);
+struct arcade_list_item game_list_get(const struct arcade_list *list, int32_t index, const char *source, int line);
+void game_list_set(struct arcade_list *list, int32_t index, struct arcade_list_item value,
+    const char *source, int line);
+void game_list_push(struct arcade_list *list, struct arcade_list_item value, const char *source, int line);
+struct arcade_list_item game_list_shift(struct arcade_list *list, bool allow_empty, const char *source, int line);
+void game_track_lists(struct arcade_list *const *const *bindings, size_t count);
+void game_track_fiber_lists(struct arcade_fiber *fiber, const size_t *offsets, size_t count);
 unsigned game_fiber_step(const struct arcade_fiber *fiber);
 bool game_fiber_wait_for_dialog(struct arcade_fiber *fiber, unsigned step);
 bool game_fiber_wait_for_tile(struct arcade_fiber *fiber, unsigned step);
