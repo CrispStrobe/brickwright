@@ -460,3 +460,16 @@ advancing chip without `nextWake` vetoes WAI fast-forward and scheduling
 requires the compiled backend, so only verified subsets are offered.
 ENG-05 P1 pilot is marked complete in bw-board; P4 expansion remains
 open.
+
+
+LAB-01 / LAB-02 complete: `bw-board` `54819e15` adds
+`test/lab01-eeprom-programmer.test.mjs` (28C256 byte write/readback
+including high reset-vector offsets, `/WE`-high and `readOnly` write
+protection, stuck-address-bit aliasing pairs locating B1, and a
+verified W65C02 image transferred to a fresh circuit that boots to `STP`
+and writes its signature) and `test/lab02-wavetable-synth.test.mjs`
+(74LS161 -> 28C256 -> 8-bit 10k/20k R-2R ladder -> 10k/10nF RC filter;
+both ROM banks' 16-sample sequences, 16-sample period and filtered
+amplitude checked against an independent RC recurrence, plus Q0/Q1 ROM
+address swap predicting the permuted sequence and measured distortion).
+Rows updated in BREADBOARD-LABS.md.
