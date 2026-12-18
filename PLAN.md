@@ -301,3 +301,28 @@ Rules for this file (read before editing):
 
 - Owner decides whether restoring the collapsed stage strip uses the `FIT` width instead of the `m` share.
   *Done when:* recorded in the notes, and if FIT, `npm run probe:layout -- --report` shows it.
+
+## Next wave: Instruments, HIL, ESP32/Wi-Fi/BT, Web Serial, MCP & `cw-*` rename
+
+- **HIL-RCONTROL — Live simulator JSON-RPC bridge & `sim load` CLI:** Expose a local WebSocket/IPC control API (load firmware, pause/step/reset, read/write pins & part controls, query scope/meter, dump memory) and a CLI command for external IDE upload and automated lab grading.
+  *Done when:* an automated Playwright/Node harness drives a live session end-to-end via the RPC API (upload HEX/ELF → toggle input → assert LED/UART/scope reading).
+- **HIL-PTY-GDB — Host PTY UART bridge & local GDB RSP server (desktop/Tauri):** Allow simulated MCU UARTs to bind to a host PTY/TCP port and expose a GDB Remote Serial Protocol stub over the existing debug adapters.
+  *Done when:* a host serial test client exchanges bytes with simulated firmware over PTY and GDB attaches, sets a breakpoint, and inspects registers on STM32/RV32/AVR.
+- **MCP-READONLY — Read-only local/CLI MCP server:** Expose a zero-key, read-only MCP subcommand letting external coding assistants query part pinouts/footprints, `LANGUAGE-DEVICE-MATRIX.md`, circuit SPICE/DRC diagnostics, and CLI measurements.
+  *Done when:* MCP tool calls return structured part metadata, netlist diagnostics, and measurement JSON with zero external network calls.
+- **CIRCUIT-PREFLIGHT — Plain-language pre-flight Circuit Check & stress indicators:** Elevate operating-point checks into instant plain-language warnings (missing LED current-limiting resistor, rail short, 3.3V/5V logic-level mismatch) plus optional visual overcurrent stress and battery-life estimation.
+  *Done when:* faulted breadboard fixtures surface exact human-readable warnings with pin/component names before and during simulation.
+- **WEBSERIAL-UNIFIED — Zero-install Web Serial flasher across MCUs:** Extend the DOM-free flasher ESM package to support one-click browser Web Serial flashing for `esptool` SLIP (ESP32/S3/C3) and `stk500v1` (AVR) alongside STC 8051 and Pico UF2.
+  *Done when:* protocol unit tests verify SLIP/STK500 framing and checksums against mock serial streams.
+- **ESP32-WIFI-BT-UI — Surface `CrispStrobe/esp32sim` Wi-Fi AP, Live Network/pcap & Virtual BT/BLE in UI:** Wire `CrispStrobe/esp32sim`'s `BwBoard`, virtual 802.11 AP/Network inspector, and `Esp32BtAirAdapter` (`ble:adv` / `ble:gatt` / `btc:rfcomm`) into the Circuit & Debugger panes (keeping external host networking gated by `BW_REMOTE_CODE_POLICY`).
+  *Done when:* an unmodified ESP32 bridge firmware boots in Wasm, advertises over `air.js`, and exchanges packets with a virtual hub offline.
+- **PART-WIZARD — Custom simulatable component wizard:** Guided part creator (SVG footprint + pin roles + SPICE subcircuit or sandboxed behavioral model), exportable inside `.sb3`.
+  *Done when:* a user-authored part round-trips through `.sb3` save/load and simulates cleanly on a breadboard.
+- **CAD-ENCLOSURE-STL — Board-aware 3D enclosure / mount STL export:** Generate a parametric 3D-printable tray/case with port and screen cutouts from active Circuit board/display/button coordinates.
+  *Done when:* exported STL passes manifold/watertight validation with cutouts matching board footprint dimensions.
+- **ROBOT-MATS — Robot Lab challenge mats & multi-run telemetry overlay:** Selectable challenge mats (line-follower, obstacle course, mission scoring) with A/B run comparison overlays in Time Plot.
+  *Done when:* two recorded runs overlay cleanly in Time Plot and deterministic mat scoring passes in CI.
+- **EDU-TRAINER — All-in-one university trainer preset & PID/protocol lab wave:** Locked trainer-board circuit preset (MCU + mux 7-seg + 4x4 keypad + 16x2 LCD + `thermal_plant` + buzzer) with 5 bilingual EN/DE guided labs.
+  *Done when:* all 5 lab circuits pass automated functional checks across English and German locales.
+- **RENAME-CW — Final repository & package prefix rename (`Brickwright` → `CrispWright`, `bw-*` → `cw-*`):** After active release and feature waves settle, rename GitHub repositories (`brickwright` → `crispwright`, `bw-board` → `cw-board`, `bw-circuit-ui` → `cw-circuit-ui`, `brickwright-bridges` → `crispwright-bridges`, etc.), update package prefixes/imports/pins/CI paths atomically in one coordinated sweep, and verify all tests and distribution channels stay green.
+
