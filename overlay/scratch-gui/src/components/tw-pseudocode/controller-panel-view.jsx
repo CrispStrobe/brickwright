@@ -47,7 +47,7 @@ const L10N = {
         exitFullScreen: 'Exit full screen',
         addWidget: '+ Add Widget',
         joystick: 'Joystick', button: 'Button', slider: 'Slider',
-        dpad: 'D-Pad', dial: 'Dial', audio: 'Audio',
+        dpad: 'D-Pad', dial: 'Dial', audio: 'Audio', status: 'Status',
         bindPart: 'Bind to part…', bindProgram: 'Program only',
         unbind: 'Unbind', remove: 'Remove',
         hideBindings: 'Hide binding targets', keyboardKey: 'Keyboard key', compact: 'Compact card',
@@ -81,7 +81,7 @@ const L10N = {
         exitFullScreen: 'Vollbild verlassen',
         addWidget: '+ Widget hinzufügen',
         joystick: 'Joystick', button: 'Taste', slider: 'Schieberegler',
-        dpad: 'Steuerkreuz', dial: 'Drehregler', audio: 'Audio',
+        dpad: 'Steuerkreuz', dial: 'Drehregler', audio: 'Audio', status: 'Status',
         bindPart: 'An Bauteil binden…', bindProgram: 'Nur Programm',
         unbind: 'Lösen', remove: 'Entfernen',
         hideBindings: 'Bindungsziele ausblenden', keyboardKey: 'Tastenkürzel', compact: 'Kompakte Karte',
@@ -177,6 +177,7 @@ const CONFIG_FIELDS = {
     ],
     rgb_light: [{ key: 'mode', kind: 'choice', label: 'mode', choices: ['rgb', 'legoColor'] }],
     audio: [],
+    status: [{ key: 'title', kind: 'text', label: 'title' }],
     text: [
         { key: 'text', kind: 'text', label: 'text' },
         { key: 'fontSize', kind: 'num', label: 'size', min: 1 },
@@ -204,7 +205,7 @@ const CONFIG_FIELDS = {
 //     in the generic inspector would disconnect the face from its owner.
 const NON_FIELD_CONFIG_KEYS = new Set([
     'value', 'pressed', 'text', 'x', 'y', 'up', 'down', 'left', 'right',
-    'lastKey', 'buffer', 'labels', 'src', 'face', 'voices', 'viaB', 'registers',
+    'lastKey', 'buffer', 'labels', 'src', 'face', 'voices', 'viaB', 'registers', 'lines',
 ]);
 
 /** Binding targets the panel model implements, in the order the UI offers them. */
@@ -1421,6 +1422,22 @@ function AudioWidget({ widget }) {
     );
 }
 
+function StatusWidget({ widget }) {
+    const lines = Array.isArray(widget.state.lines) ? widget.state.lines : [];
+    const title = widget.config.title || widget.state.title || '';
+    return (
+        <div data-testid={'bw-ctl-status-' + widget.name}
+            data-status-lines={(lines || []).join('\n')}
+            style={{width: '100%', background: '#0f172a', color: '#cbd5e1', borderRadius: 4,
+                padding: 6, fontFamily: 'monospace', fontSize: 10, lineHeight: 1.45,
+                whiteSpace: 'pre-wrap'}}>
+            {title && <div style={{color: '#93c5fd', fontWeight: 600}}>{title}</div>}
+            {lines.length === 0 && <div style={{color: '#64748b'}}>—</div>}
+            {lines.map((line, i) => <div key={i}>{String(line)}</div>)}
+        </div>
+    );
+}
+
 function WidgetCard({ widget, mode, panel, onRemove, onBindPart, hideBindings, buttonInputs, sendBasicLine, runtime, videoKind, locale }) {
     const serialRoute = useMonitorConsole(runtime, isConsoleMonitor(widget) ? widget.name : null);
     const displayLabel = {tms9918: 'TMS9918', mc6845: 'MC6845'}[videoKind] || 'VGA';
@@ -1429,7 +1446,7 @@ function WidgetCard({ widget, mode, panel, onRemove, onBindPart, hideBindings, b
         dpad: t('dpad'), dial: t('dial'), gauge: 'Gauge', matrix: 'Matrix', sevenseg: '7-Seg',
         keypad: 'Keypad', lcd: 'LCD', oled: 'OLED', terminal: 'Terminal',
         text: 'Text', image: 'Image',
-        keyboard: 'Keyboard', bargraph: 'Bar Graph', audio: 'Audio', simplevga: serialRoute ? 'Serial' : displayLabel,
+        keyboard: 'Keyboard', bargraph: 'Bar Graph', audio: 'Audio', status: 'Status', simplevga: serialRoute ? 'Serial' : displayLabel,
         mono_lcd: 'Mono LCD', rgb_light: 'RGB Light',
     };
     const bindingLabel = widget.binding
@@ -1627,6 +1644,10 @@ function WidgetCard({ widget, mode, panel, onRemove, onBindPart, hideBindings, b
 
             {widget.type === 'audio' && (
                 <AudioWidget widget={widget} />
+            )}
+
+            {widget.type === 'status' && (
+                <StatusWidget widget={widget} />
             )}
 
             {widget.type === 'mono_lcd' && (

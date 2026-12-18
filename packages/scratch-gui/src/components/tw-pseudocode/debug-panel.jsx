@@ -787,6 +787,29 @@ class DebugPanel extends React.Component {
                 ? runner.peripheralState(kind) : null);
             window.bwPlayMachineAudio({audioFn: () => runner.audio(), peripheralFn: audioPeripheral});
         }
+        if (typeof runner.peripheralState === 'function' &&
+            typeof window !== 'undefined' &&
+            typeof window.bwMirrorMachineStatus === 'function') {
+            const statusState = () => {
+                const lines = [];
+                const crtc = runner.peripheralState('crtc');
+                if (crtc) {
+                    lines.push(`CRTC ${crtc.cols}×${crtc.rows} · ${crtc.charH}px`
+                        + (crtc.fontMissing ? ' · FONT MISSING' : ''));
+                    lines.push(`frame ${crtc.frame} · cursor ${crtc.cursorAddr} · start ${crtc.startAddr}`);
+                    const cells = (crtc.cells || []).slice(0, 4).map(v => v >= 32 && v < 127
+                        ? String.fromCharCode(v) : `$${(Number(v) & 0xff).toString(16).toUpperCase().padStart(2, '0')}`).join(' ');
+                    lines.push(`cells: ${cells}`);
+                }
+                const ps2 = runner.peripheralState('ps2');
+                if (ps2) {
+                    lines.push(`PS/2 byte: $${(Number(ps2.byte) & 0xff).toString(16).toUpperCase().padStart(2, '0')}`
+                        + (ps2.parityOk ? '' : ' · parity error'));
+                }
+                return {title: 'Machine status', lines};
+            };
+            window.bwMirrorMachineStatus({linesFn: statusState});
+        }
         if (e.detail?.onGPascalReady && profile === 'gpascal') {
             if (!runner.gPascalSerial) throw new Error('The G-Pascal serial port is unavailable.');
             const ownsRunner = () => this._lastMediaDetail === e.detail && this._runnerPromise === owner;

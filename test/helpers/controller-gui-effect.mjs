@@ -53,5 +53,6 @@ export function controllerFixture (context, {
     const startVideo = () => window.bwMirrorMachineVideo({name: 'CRT', videoFn: () => null, focusController: false});
     const startKeyboard = () => window.bwSteerMachineKeyboard({name: 'Keys', keyInFn () {}});
     const startAudio = payload => window.bwPlayMachineAudio({audioFn: () => [], ...payload});
-    return {vm, props, window, state, settings, panel, stops, update, unmount, startVideo, startKeyboard, startAudio};
+    const startStatus = payload => window.bwMirrorMachineStatus({linesFn: () => ({lines: []}), ...payload});
+    return {vm, props, window, state, settings, panel, stops, update, unmount, startVideo, startKeyboard, startAudio, startStatus};
 }

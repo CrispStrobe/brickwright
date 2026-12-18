@@ -211,3 +211,14 @@ checks the example, renderer, GUI polling/teardown and debug boot path.
 AY face, decoded map and VDP missing-font reporting), and the
 census/provenance/notices/source profiles were refreshed with the
 sb3-creator sync at `f1b72544`; sb3-creator also now parses `CHIP <name> = AY38912 AT $xxxx` for EATER6502, emits `BW_AY_SELECT`/`BW_AY_DATA` defines and round-trips the declaration through C and pseudocode.
+
+
+EX-03 Z80 status face: `bw-board` adds a read-only `status` widget
+(`setStatusState` lines/title, deduplicated, display-only) and
+`peripheralState` snapshots on the Z80 debug target for CRTC geometry,
+registers, frame/cursor, active cells and the last PS/2 capture byte
+(`734108e8`). Brickwright's Controller renders the status lines, the GUI polls
+them through `bwMirrorMachineStatus`, and the debug boot path formats CRTC and
+PS/2 state from the passive snapshot. The `z80-text-terminal` faceplate now
+declares `Machine Status` (`sb3-creator` `69c53b15`), with EN/DE lessons and
+tests updated.
