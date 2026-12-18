@@ -1364,6 +1364,11 @@ Receipts and the blocker delta are stored on the VPS at
   through companion validation. Replay tile lookups and map decoding,
   and keep cases that change cells, artwork, or executable code rejected.
   Re-audit the unchanged project and verify its slash ending if it runs.
+  Initial comparison confirms the saved maps and tile references match
+  after accounting for the old `helpers.registerTilemapFactory` call,
+  omitted map-return semicolons, and the newer generated `"tile"` lookup
+  factory. The blocker stays in place until the comparator verifies those
+  differences and tests reject edits to the maps or executable code.
 
 - **Frame callbacks registered from setup procedures.** Start with
   `screenShake` in `NeverStopTheCoder/Crazy-effect-extension/Uu.ts`.
