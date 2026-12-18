@@ -262,3 +262,15 @@ byte-identical blocks↔C round-trip. The shipped ROM still comes from
 `scripts/build-machine-roms.mjs`; regenerating it from the block/C path and
 explicit refusal paths remain open. Synced the vendored compiler (overlay and
 packages mirror) at `sb3-creator@e82e6205`.
+
+
+EX-01/EX-02 block-C ROM verification: fixed the music-workstation block key
+conditions to active-low (`= 0`), and added a native-toolchain gate in
+`sb3-creator/test/machine-roms-boot.test.mjs` that compiles both executable
+`program.bw` files with the installed cc65 (`cl65`) and SDCC (`sdcc` +
+`makebin`) and boots the resulting ROMs on machines extracted from their own
+circuits. The music ROM observes VIA `$55`, 13 lit glyph pixels, silent AY at
+rest, key 0 -> `$10`/440 Hz, key 2 -> `$12`/568 Hz and release -> `$55`/silent;
+the Z80 ROM observes 320x200 CRTC, shared-RAM `A`, ACIA `K` and PS/2 byte
+`$32` landing at `$F001`/`$F000`. The committed ROM generator remains
+hand-assembled; the block/C route is qualified experimentally.
