@@ -6,7 +6,7 @@
  "features": [
   "custom-protocol"
  ],
- "cargoLockSha256": "785e98095d0adc5a22c176cbc87476691d67608701170c60d7e39b8a32f13cc8",
+ "cargoLockSha256": "1e15f5ebb4eae296cdf42c14305ce325a57989148274b0de140835f666a2f534",
  "counts": {
   "linked": 365,
   "buildTimeOnly": 92,
