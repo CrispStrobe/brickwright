@@ -1633,6 +1633,21 @@ and `Chemthunder/coil` advanced from a string result to a later
 unsupported result type. Evidence is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-procedure-result-qualification/`.
 
+### Named sprites and larger sprite images
+
+Global sprite names beyond the eight fixed slots use generation-checked
+references in the existing spawned pool. These bindings preserve
+authored creation order, work as projectile origins, and keep the
+current object reachable when a scene changes. Recreating a sprite
+after destruction gives the replacement a fresh generation.
+Global names initialized to null use no live sprite slot.
+
+Sprite images can be up to 200 × 200 pixels. The compiler and native
+host share the image limit. The framebuffer remains 160 × 120, with
+normal sprite clipping and image replacement. Both sprite regressions
+run with `verify-named-sprites.mjs` and compare pixels and positions to
+pinned MakeCode.
+
 ### Next Linux Arcade capabilities
 
 - **Per-iteration and suspending frame callback captures.** Extend the setup
@@ -2241,10 +2256,10 @@ node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-imag
 
 The [lifetime fixture](../scripts/probes/arcade-linux-aot/lifetime-game.ts)
 uses two named sprites and changes their order through destruction and
-recreation. The probe preserves eight fixed slots for authored named
-sprites. A separate pool has 56 reusable slots for runtime spawns. Artwork
-can be up to 160 × 160 pixels for inline sprites. Live sprites draw in creation order at each
-depth. Zero pixels show what is underneath, and odd image dimensions
+recreation. The host has eight fixed slots and 120 reusable slots shared
+by additional named sprites and runtime spawns. Inline sprite artwork
+can be up to 200 × 200 pixels. Live sprites draw in creation order at
+each depth. Zero pixels show what is underneath, and odd image dimensions
 retain Arcade's half-pixel center when the sprite starts at its default
 position.
 
@@ -2812,8 +2827,10 @@ The Linux compiler accepts a top-level `const` assigned a literal `img`,
 or an `export const` image inside a named namespace such as `myTiles`.
 Reference the image by name in sprite creation and image changes,
 backgrounds and parallax layers, tilesets, and tile writes and comparisons.
-Size checks use the consuming API's dimensions. Named literal image declarations fit within 160 × 120 pixels. Inline
-sprite images and project sprite assets fit within 160 × 160 pixels.
+Size checks use the consuming API's dimensions. Named literal images,
+inline sprite images and project sprite assets can be up to 200 × 200
+pixels when used by sprites. Backdrops can be up to 160 × 160 pixels
+and parallax layers can be up to 160 × 120 pixels.
 
 The [fixture](../scripts/probes/arcade-linux-aot/named-images-game.ts)
 uses a named background, sprite, and tileset and compares live tile editing

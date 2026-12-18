@@ -15,6 +15,7 @@ const ts = requireGui('typescript');
 const hostHeader = readFileSync(new URL('./host.h', import.meta.url), 'utf8');
 const maxTileOverlapHandlers = Number(hostHeader.match(/^#define ARCADE_MAX_TILE_OVERLAP_HANDLERS (\d+)$/m)[1]);
 const maxWorldMaps = Number(hostHeader.match(/^#define ARCADE_MAX_WORLD_MAPS (\d+)$/m)[1]);
+const fixedSpriteCapacity = Number(hostHeader.match(/\bARCADE_NAMED_SPRITES = (\d+)/)[1]);
 
 const dialogFontPath = '../../../overlay/scratch-vm/src/extensions/crispstrobe/arcade/speech-fonts.json';
 const dialogFontSHA = '37b0229f75cbbe613390f03a6213790a62a2fe3825e93d675af725b9974575cb';
@@ -150,7 +151,7 @@ const SPRITE_CREATORS = new Set([
     'sprites.create', 'sprites.createProjectile', 'sprites.createProjectileFromSide', 'sprites.createProjectileFromSprite', 'statusbars.create', 'textsprite.create'
 ]);
 const TEXT_SPRITE_METHODS = new Set(['setText', 'setMaxFontHeight', 'setIcon', 'setOutline', 'setBorder']);
-const MAX_SPRITE_IMAGE = 160;
+const MAX_SPRITE_IMAGE = Number(hostHeader.match(/\bARCADE_MAX_SPRITE_IMAGE = (\d+)/)[1]);
 const MAX_ANIMATION_FRAME = 64;
 const MAX_ACTION_ANIMATIONS = 32;
 
@@ -798,7 +799,9 @@ game_continue_after_tile_move(${resume});`));
         if (!namespace) reserved.add(key);
     };
     const imageCall = (image, runtime, slot, suffix = [], scope = globals) => {
-        const maxHeight = runtime === 'game_parallax' ? 120 : MAX_SPRITE_IMAGE;
+        const backdrop = runtime === 'game_backdrop' || runtime === 'game_parallax';
+        const maxWidth = backdrop ? 160 : MAX_SPRITE_IMAGE;
+        const maxHeight = runtime === 'game_parallax' ? 120 : maxWidth;
         const sourceArt = (usesSpriteImages || isEmptyImageTemplate(image)) && constantImage(image, scope);
         if (sourceArt || hasImageValue(image, scope) && !constantImage(image, scope)) {
             const receiver = runtime === 'game_image';
@@ -812,14 +815,13 @@ game_continue_after_tile_move(${resume});`));
                 const value = values.requireType(image, values.expression(image, scope, IMAGE_REFERENCE), IMAGE_REFERENCE);
                 const empty = receiver ? '}' : '} else game_backdrop(0, 0, NULL);';
                 return body([...setup, `const struct arcade_image *art = ${value};`, 'if (arcade_image_present(art)) {',
-                    `    arcade_checked_image(art, ${MAX_SPRITE_IMAGE}, ${maxHeight}, __FILE__, __LINE__);`,
+                    `    arcade_checked_image(art, ${maxWidth}, ${maxHeight}, __FILE__, __LINE__);`,
                     '    ' + operation + ';', empty]);
             }
-            return body([...setup, `const struct arcade_image *art = ${checkedImage(image, scope, MAX_SPRITE_IMAGE, maxHeight)};`,
+            return body([...setup, `const struct arcade_image *art = ${checkedImage(image, scope, maxWidth, maxHeight)};`,
                 operation + ';']);
         }
-        const backdrop = runtime === 'game_backdrop' || runtime === 'game_parallax';
-        const rows = literalImage(image, MAX_SPRITE_IMAGE, maxHeight);
+        const rows = literalImage(image, maxWidth, maxHeight);
         const width = rows[0].length;
         const pixelValues = row => Array.from(row, paletteIndex).join(', ');
         const pixels = backdrop ? '\n    ' + rows.map(pixelValues).join(',\n    ') + '\n' : pixelValues(rows.join(''));
@@ -1036,19 +1038,15 @@ game_continue_after_tile_move(${resume});`));
     let fixedSpriteSlots = 0;
     const spriteBindings = [];
     const spriteBindingRoots = [];
-    const makeSpriteBinding = (statement, key, mutable, managed) => {
-        if (!managed && fixedSpriteSlots === 8) refuse(statement, 'This probe supports up to eight named sprites with fixed slots.');
-        if (managed && spriteBindings.length === 24) refuse(statement, 'Use up to 24 mutable Arcade sprite bindings.');
+    const declareSprite = (statement, key, initializer, mutable, requiresReference) => {
+        // Extra names use the existing spawned pool and generation checks.
+        const managed = requiresReference || fixedSpriteSlots >= fixedSpriteCapacity;
         const slot = managed ? 'arcade_sprite_binding_' + spriteBindings.length : fixedSpriteSlots++;
         const actor = {slot, mutable, managed};
         if (managed) {
             spriteBindings.push(`static struct arcade_sprite_ref ${slot};`);
             spriteBindingRoots.push(`&${slot}`);
         }
-        return actor;
-    };
-    const declareSprite = (statement, key, initializer, mutable, managed) => {
-        const actor = makeSpriteBinding(statement, key, mutable, managed);
         // Initializer arguments still resolve the previous values and bindings.
         const create = isPlayerSpriteLookup(initializer) ? `${actor.slot} = ${playerSprite(initializer, globals)};` :
             initializer && createSprite(initializer, actor, globals);

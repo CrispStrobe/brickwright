@@ -686,11 +686,16 @@ for (const [label, before, after, diagnostic] of [
     });
 }
 
-test('the Arcade probe bounds the number of named sprite slots', () => {
+test('Arcade uses generation-checked references beyond the fixed sprite slots', () => {
     const extra = index => `\nlet more${index} = sprites.create(img\`7\`, SpriteKind.Player)`;
     const eight = lifetimeSource + Array.from({length: 6}, (_, i) => extra(i)).join('');
     assert.match(lowerArcadeProbe(eight), /game_sprite\(7, 1, 1, pixels, \d+\);/);
-    assert.throws(() => lowerArcadeProbe(eight + extra(6)), /up to eight named sprites/);
+    const overflow = lowerArcadeProbe(eight + extra(6) + '\nmore6.setPosition(55, 60)');
+    assert.match(overflow, /arcade_sprite_binding_0 = game_spawn_sprite\(1, 1, pixels,/);
+    assert.match(overflow, /game_position\(game_resolve_sprite\(arcade_sprite_binding_0, __FILE__, __LINE__\), 55, 60\)/);
+    assert.match(overflow, /game_track_sprite_bindings\(sprite_bindings, 1\)/);
+    const dormant = Array.from({length: 33}, (_, index) => 'let pending' + index + ': Sprite = null').join('\n');
+    assert.match(lowerArcadeProbe(dormant), /game_track_sprite_bindings\(sprite_bindings, 33\)/);
 });
 
 const collisionSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/collision-game.ts', import.meta.url), 'utf8');
@@ -711,7 +716,7 @@ for (const [label, before, after, diagnostic] of [
     ['Boolean overlap used as a number', 'const touching =', 'const touching: number =', /Expected an Arcade number value/],
     ['query used as an effect', 'const touching = player.overlapsWith(obstacle)', 'player.overlapsWith(obstacle)', /outside the value subset/],
     ['undeclared image in a fallback', 'obstacle.setImage(img`', 'obstacle.setImage(other || img`', /Arcade value “other” is outside this scope/],
-    ['image wider than 160 pixels', '9 9 9 9\n        9 9 9 9', '9'.repeat(161), /rectangular Arcade image up to 160 × 160/]
+    ['image wider than 200 pixels', '9 9 9 9\n        9 9 9 9', '9'.repeat(201), /rectangular Arcade image up to 200 × 200/]
 ]) {
     test(`the collision profile refuses ${label} at an authored position`, () => {
         assert.ok(collisionSource.includes(before));
@@ -968,8 +973,8 @@ test('named Arcade images resolve in tilemaps, edits, sprites and backdrops', as
     assert.throws(() => lowerArcadeProbe(source.replace('export const empty', 'const empty'), 'named-images-game.ts'),
         /named-images-game\.ts:\d+:5 Declare each namespace member as an exported const/);
     assert.throws(() => lowerArcadeProbe(source.replace('sprites.create(heroImage', 'sprites.create(myTiles.wide')
-        .replace('namespace myTiles {', `namespace myTiles {\n    export const wide = img\`${'2'.repeat(161)}\``),
-    'named-images-game.ts'), /named-images-game\.ts:\d+:\d+ Expected a rectangular Arcade image up to 160 × 160/);
+        .replace('namespace myTiles {', `namespace myTiles {\n    export const wide = img\`${'2'.repeat(201)}\``),
+    'named-images-game.ts'), /named-images-game\.ts:\d+:\d+ Expected a rectangular Arcade image up to 200 × 200/);
 });
 
 test('Arcade tile overlap binds the watched image and callback location to native tile edits', async () => {
@@ -1242,10 +1247,10 @@ test('Arcade resolves project image factory names in sprite, animation and backd
     assert.throws(() => lowerArcadeProbe(source, 'main.ts', tileOnly), /Unknown Arcade project image “Scout ship”/);
 
     const oversized = source.replace('sprites.create(scout', 'sprites.create(assets.image`wide`');
-    const wide = Buffer.alloc(8 + 161 * 4);
-    wide.set([0x87, 4, 161, 0, 1, 0, 0, 0]);
+    const wide = Buffer.alloc(8 + 201 * 4);
+    wide.set([0x87, 4, 201, 0, 1, 0, 0, 0]);
     const largerGallery = {'images.g.jres': JSON.stringify({...imageGallery, wide: wide.toString('base64')})};
-    assert.throws(() => lowerArcadeProbe(oversized, 'main.ts', largerGallery), /image up to 160 × 160 pixels/);
+    assert.throws(() => lowerArcadeProbe(oversized, 'main.ts', largerGallery), /image up to 200 × 200 pixels/);
 });
 
 test('Arcade project loader requires manifest-scoped local files', async t => {
@@ -2516,7 +2521,7 @@ test('packed Arcade images diagnose malformed literals at the authored line', ()
     assert.throws(() => packed('870202000300000071afeeee6063eeee'), /Invalid packed Arcade image/);
     assert.throws(() => packed('8704010001000000 1 a00000'), /complete hexadecimal byte pairs/);
     assert.throws(() => packed('8704010001000000${1}'), /hex template without substitutions|Expected a supported integer/);
-    assert.throws(() => packed('8704a10001000000' + '00000000'.repeat(161)), /up to 160 × 160 pixels/);
+    assert.throws(() => packed('8704c90001000000' + '00000000'.repeat(201)), /up to 200 × 200 pixels/);
 });
 
 test('a mutable procedure parameter can shadow a global but cannot duplicate another parameter', () => {

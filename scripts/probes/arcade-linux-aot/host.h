@@ -141,7 +141,7 @@ struct arcade_sprite_ref game_spawn_sprite(int width, int height, const unsigned
 struct arcade_sprite_ref game_spawn_projectile(int width, int height, const unsigned char *pixels,
     int32_t kind, double vx, double vy, int from, const char *source, int line);
 
-enum { ARCADE_MAX_SPRITE_IMAGE = 160 };
+enum { ARCADE_MAX_SPRITE_IMAGE = 200 };
 void game_sprite(unsigned slot, int width, int height, const unsigned char *pixels, int32_t kind);
 void game_projectile(unsigned slot, int width, int height, const unsigned char *pixels,
         int32_t kind, double vx, double vy, int from);
