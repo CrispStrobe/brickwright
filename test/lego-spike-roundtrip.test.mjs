@@ -419,7 +419,7 @@ test('vendored SPIKE compiler emits a canonical executable round-trip artifact',
     // -> 677a889e (2026-12-17): add the Z80 and W65C02 gallery examples; src/ is unchanged.
     // Keep the exact supplier identity gate and every SPIKE artifact assertion below.
     assert.equal(JSON.parse(readFileSync(new URL('../vendor-pins.json', import.meta.url)))['sb3-creator'],
-        '677a889ee734346f3723f9aa8bc2c0325fef999a');
+        'f1b725447c0899dde44692f5bf5a2bc998e11269');
 
     const creator = new SB3Creator();
     creator.parse(PROGRAM);

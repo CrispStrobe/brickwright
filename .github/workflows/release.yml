@@ -395,14 +395,14 @@ jobs:
           APPSTORE_APP_ID: ${{ vars.APPSTORE_APP_ID }}
         run: node scripts/push-tester-notes.mjs --platform MAC_OS
 
-      - name: Distribute the macOS build to TestFlight (internal + external)
+      - name: Distribute the macOS build to TestFlight (internal only)
         if: github.event_name == 'push' && matrix.os == 'xcode-27' && startsWith(github.ref, 'refs/tags/')
         env:
           APPSTORE_API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
           APPSTORE_API_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
           APPSTORE_API_KEY_P8: ${{ secrets.APPSTORE_API_KEY_P8 }}
           APPSTORE_APP_ID: ${{ vars.APPSTORE_APP_ID }}
-        run: node scripts/testflight-submit.mjs --platform MAC_OS
+        run: node scripts/testflight-submit.mjs --platform MAC_OS --internal-only
 
       # Also expose the bundles as workflow artifacts (useful for manual runs).
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

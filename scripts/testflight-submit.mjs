@@ -41,6 +41,7 @@ async function main() {
     const env = readEnv();
     const api = client(env);
     const dryRun = flag('dry-run');
+    const internalOnly = flag('internal-only');
     const required = arg('platform');
     const version = arg('version') || JSON.parse(await readFile(
         new URL('../apps/tauri/src-tauri/tauri.conf.json', import.meta.url), 'utf8')).version;
@@ -118,11 +119,12 @@ async function main() {
     const internal = groups.find(g => g.attributes.isInternalGroup);
     const external = groups.find(g => !g.attributes.isInternalGroup);
     if (!internal) throw new Error('no internal beta group on this app — create it once, by hand');
-    if (!external) throw new Error('no external beta group on this app — create it once, by hand');
-    say(`groups: internal "${internal.attributes.name}", external "${external.attributes.name}"` +
-        `${external.attributes.publicLink ? ` (${external.attributes.publicLink})` : ''}`);
+    if (!internalOnly && !external) throw new Error('no external beta group on this app — create it once, by hand');
+    const targetGroups = internalOnly ? [internal] : [internal, external];
+    say(`groups: internal "${internal.attributes.name}"` +
+        (internalOnly ? ' (internal-only mode)' : `, external "${external.attributes.name}"${external.attributes.publicLink ? ` (${external.attributes.publicLink})` : ''}`));
 
-    for (const group of [internal, external]) {
+    for (const group of targetGroups) {
         const already = new Set((await api(`/v1/betaGroups/${group.id}/builds?limit=200`))
             .data.map(b => b.id));
         for (const build of builds) {
@@ -150,6 +152,13 @@ async function main() {
     }
 
     // ---- 4. Beta App Review ------------------------------------------------
+    // What actually unlocks external installs. Skipped in `--internal-only`
+    // mode so builds go only to internal TestFlight testers.
+    if (internalOnly) {
+        say('skipping Beta App Review submission (--internal-only)');
+        say('done');
+        return;
+    }
     // What actually unlocks external installs. Needs the review contact and a
     // betaAppLocalizations entry in the app's PRIMARY locale, both of which are
     // per-app and already set; this only submits.

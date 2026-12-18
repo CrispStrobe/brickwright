@@ -120,7 +120,7 @@
     {
       "id": "crispllvm-wasm",
       "name": "CrispLLVM Clang/LLD WebAssembly pack",
-      "version": "0.7.0",
+      "version": "0.7.1",
       "adapterVersion": "0.8.0",
       "kind": "compiler-toolchain",
       "targets": [
@@ -143,17 +143,17 @@
         "status": "permissive-declared",
         "licenseUrl": "https://github.com/llvm/llvm-project/blob/6532c21545b74e8dbc62183785d397da73e2442e/llvm/LICENSE.TXT",
         "sourceUrl": "https://github.com/llvm/llvm-project/releases/tag/llvmorg-23.1.7",
-        "buildInfoUrl": "https://github.com/CrispStrobe/CrispLLVM/tree/75708d93306a8d4ea609b14f61cb7dca698fad30",
+        "buildInfoUrl": "https://github.com/CrispStrobe/CrispLLVM/tree/f2568cddc720dc07a9c93bf9215d8d857d452a28",
         "note": "Clang and LLD built unmodified from the pinned LLVM release; compiler-host runtime notices (Emscripten MIT/NCSA, musl MIT) ship in notices/. Per-file licenses are in the pinned manifest."
       },
       "runtimeLicense": {
         "status": "declared-per-file",
-        "evidenceUrl": "https://github.com/CrispStrobe/CrispLLVM/blob/75708d93306a8d4ea609b14f61cb7dca698fad30/lock/package-allowlist.json",
+        "evidenceUrl": "https://github.com/CrispStrobe/CrispLLVM/blob/f2568cddc720dc07a9c93bf9215d8d857d452a28/lock/package-allowlist.json",
         "note": "Every member carries its own license in the pinned manifest; target runtimes are inventoried separately from the compiler."
       },
       "delivery": "optional-user-download",
       "bundled": false,
-      "origin": "https://crispstrobe.github.io/CrispLLVM/packs/0.7.0/",
+      "origin": "https://crispstrobe.github.io/CrispLLVM/packs/0.7.1/",
       "cacheName": "bw-llvm-wasm-v1",
       "storage": "indexeddb",
       "files": [
@@ -489,11 +489,11 @@
       "integrity": {
         "status": "manifest-pinned",
         "algorithm": "SHA-256",
-        "sourceRevision": "75708d93306a8d4ea609b14f61cb7dca698fad30",
-        "release": "v0.7.0",
-        "releaseUrl": "https://github.com/CrispStrobe/CrispLLVM/releases/tag/v0.7.0",
+        "sourceRevision": "f2568cddc720dc07a9c93bf9215d8d857d452a28",
+        "release": "v0.7.1",
+        "releaseUrl": "https://github.com/CrispStrobe/CrispLLVM/releases/tag/v0.7.1",
         "manifest": {
-          "sha256": "b053515d8124500581e3f23cafc5c886e5eca5ce1179b108bf980e0ec3c84ea3",
+          "sha256": "24a986647aea1b23478042125acfe2c996b39ef12fb514dcf799f60f164a8f2c",
           "bytes": 126688
         },
         "note": "The pinned manifest lists every member with its length and SHA-256; the app verifies the manifest against this pin and each member against the manifest before use."
