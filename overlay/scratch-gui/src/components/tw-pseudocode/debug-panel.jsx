@@ -792,6 +792,12 @@ class DebugPanel extends React.Component {
             typeof window.bwMirrorMachineStatus === 'function') {
             const statusState = () => {
                 const lines = [];
+                const hex = (v) => '$' + (Number(v) & 0xff).toString(16).toUpperCase().padStart(2, '0');
+                const via = runner.peripheralState('via');
+                if (via) {
+                    lines.push(`VIA A keys = ${hex(via.portA)} · DDR A = ${hex(via.ddrA)}`);
+                    lines.push(`VIA B = ${hex(via.portB)} · DDR B = ${hex(via.ddrB)}`);
+                }
                 const crtc = runner.peripheralState('crtc');
                 if (crtc) {
                     lines.push(`CRTC ${crtc.cols}×${crtc.rows} · ${crtc.charH}px`

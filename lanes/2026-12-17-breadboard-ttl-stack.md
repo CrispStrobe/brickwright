@@ -222,3 +222,43 @@ them through `bwMirrorMachineStatus`, and the debug boot path formats CRTC and
 PS/2 state from the passive snapshot. The `z80-text-terminal` faceplate now
 declares `Machine Status` (`sb3-creator` `69c53b15`), with EN/DE lessons and
 tests updated.
+
+
+EX-03 VIA key status: the status feed now also formats the passive VIA
+snapshot (port A key lines and DDR, port B marker and DDR), and the
+`w65c02-music-workstation` faceplate declares a `VIA Status` widget beside
+the AY Audio widget (`sb3-creator` `924fa9c2`). Lessons and EXPECTED describe
+the live key/port readout. The remaining EX-03 item is browser-level
+coverage of the live faces (local Playwright Chromium is still unavailable).
+
+
+EX-02 executable blocks progress: `sb3-creator` gained `write ay register <r>
+value <v>`, `write vdp register <r> value <v>`, `write vdp vram <addr>
+value <v>`, `write via port|ddr a|b value <v>` and the `read via port a`
+reporter. The C emitter writes bounded helper calls (`bw_ay_write`,
+`bw_vdp_reg`, `bw_vdp_vram`, `bw_via_*`, `bw_via_read_ira`) and
+`cToPseudocode` reads them back; `ctarget` tests the declarations, C shapes
+and the blocks↔C fixed point. `w65c02-music-workstation/program.bw` is now an
+executable EATER6502 blocks program (VIA $FF ddra / $55 marker, AY register
+setup, 13-pixel glyph writes, PA key scan and retune loop), its index entry
+is `kind: full`, and `machine-roms-boot` tests its parse, C emission and
+round-trip. The shipped ROM is still produced by the hand-assembled generator
+in `scripts/build-machine-roms.mjs`; rebuilding it from the block/C path
+remains open.
+
+
+EX-01 executable blocks progress: `sb3-creator` now parses `DEVICE Z80`
+`MAP` and `CHIP <name> = MC6845|MC6850|74HC244 IN buffer AT PORT $xxxx`
+declarations and provides `write crtc register <r> value <v>`,
+`write acia data value <v>`, `write memory <addr> value <v>`, `read input
+buffer` and `read memory <addr>`. The Z80 C emitter declares the matching
+`__sfr __at` ports and bounded helpers (`bw_crtc_reg`, `bw_acia_tx`,
+`bw_mem_w8/r8`, `bw_input_buffer`); `cToPseudocode` recovers the declarations
+and syntax (including the port block). `z80-text-terminal/program.bw` is now
+an executable Z80 blocks program (40x25x8 CRTC setup, shared-RAM `A` at
+`$F000`, ACIA `K`, input-buffer poll writing `$F001`/`$F000`) with index
+`kind: full`; `machine-roms-boot` tests its parse, C shape, declarations and
+byte-identical blocks↔C round-trip. The shipped ROM still comes from
+`scripts/build-machine-roms.mjs`; regenerating it from the block/C path and
+explicit refusal paths remain open. Synced the vendored compiler (overlay and
+packages mirror) at `sb3-creator@e82e6205`.

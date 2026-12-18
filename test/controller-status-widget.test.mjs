@@ -15,18 +15,23 @@ const gui = '../overlay/scratch-gui/src/';
 const source = name => readFileSync(new URL(`${gui}${name}`, import.meta.url), 'utf8');
 const require = createRequire(new URL('../packages/scratch-gui/package.json', import.meta.url));
 
-test('the Z80 terminal example ships a status widget in play mode', () => {
-    const file = new URL('../overlay/scratch-gui/examples/z80-text-terminal/controller.json', import.meta.url);
-    const layout = JSON.parse(readFileSync(file, 'utf8'));
-    assert.equal(layout.mode, 'play');
-    const widget = layout.widgets.find(w => w.type === 'status');
-    assert.ok(widget, 'controller.json declares a status widget');
-    assert.equal(widget.name, 'Machine Status');
-    assert.ok(widget.layout.w > 0 && widget.layout.h > 0);
-    const panel = ControllerPanel.fromJSON(layout);
-    const live = panel.getWidget('Machine Status');
-    assert.equal(live.type, 'status');
-    assert.deepEqual(live.state.lines, []);
+test('the Z80 terminal and music-workstation examples ship live status widgets', () => {
+    for (const [example, name] of [
+        ['z80-text-terminal', 'Machine Status'],
+        ['w65c02-music-workstation', 'VIA Status']
+    ]) {
+        const file = new URL(`../overlay/scratch-gui/examples/${example}/controller.json`, import.meta.url);
+        const layout = JSON.parse(readFileSync(file, 'utf8'));
+        assert.equal(layout.mode, 'play');
+        const widget = layout.widgets.find(w => w.type === 'status');
+        assert.ok(widget, `${example}: controller.json declares a status widget`);
+        assert.equal(widget.name, name);
+        assert.ok(widget.layout.w > 0 && widget.layout.h > 0);
+        const panel = ControllerPanel.fromJSON(layout);
+        const live = panel.getWidget(name);
+        assert.equal(live.type, 'status');
+        assert.deepEqual(live.state.lines, []);
+    }
 });
 
 test('the status face renders title and live status lines', async t => {
@@ -101,6 +106,8 @@ test('the GUI polls status lines into the declared status widget and clears on s
 
 test('the debug boot path feeds status from passive Z80 peripheral snapshots', () => {
     const debug = source('components/tw-pseudocode/debug-panel.jsx');
+    assert.match(debug, /const via = runner\.peripheralState\('via'\);/);
+    assert.match(debug, /VIA A keys = \$\{hex\(via\.portA\)\}/);
     assert.match(debug, /const crtc = runner\.peripheralState\('crtc'\);/);
     assert.match(debug, /const ps2 = runner\.peripheralState\('ps2'\);/);
     assert.match(debug, /window\.bwMirrorMachineStatus\(\{linesFn: statusState\}\)/);
