@@ -237,7 +237,7 @@ fn bt_unavailable_reply(txt: &str, out: &Outbound, message: &str) {
             "id": id,
             "error": { "code": -32000, "message": message }
         });
-        let _ = out.send(reply.to_string());
+        let _ = out.send(Message::Text(reply.to_string()));
     }
 }
 

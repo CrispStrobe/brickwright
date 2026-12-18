@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
   <!-- Mac App Store child entitlements for Contents/Resources/renode/renode:
-       inherits the parent app's sandbox and container (signed with --options 0;
+       inherits the parent app's sandbox and container (signed with options=0;
        see docs/SPIKE-MACOS.md). Direct notarized builds use
-       entitlements-renode-direct.plist with --options runtime instead. -->
+       entitlements-renode-direct.plist with Hardened Runtime instead. -->
   <key>com.apple.security.app-sandbox</key>
   <true/>
   <key>com.apple.security.inherit</key>

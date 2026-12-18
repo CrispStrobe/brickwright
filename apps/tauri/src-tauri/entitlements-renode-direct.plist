@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
   <!-- Direct notarized macOS child entitlements for Contents/Resources/renode/renode.
-       Signed with Hardened Runtime (--options runtime) for Apple Notarization;
+       Signed with Hardened Runtime (options=runtime) for Apple Notarization;
        allow-unsigned-executable-memory permits tlib's mach_vm_remap RX alias
        and CoreCLR JIT without disabling Hardened Runtime. -->
   <key>com.apple.security.cs.allow-jit</key>
