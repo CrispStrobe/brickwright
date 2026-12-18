@@ -28,6 +28,7 @@ if (sdkPath) {
         'provider/i2c_peripherals.c': 'c/core/i2c_peripherals.c',
         'provider/i2c_sensors.c': 'c/core/i2c_sensors.c',
         'provider/spi_peripherals.c': 'c/core/spi_peripherals.c',
+        'provider/nrf24.inc': 'c/core/nrf24.c',
         'provider/ack_em_circuit.c': 'c/ports/ack_em_circuit.c',
         'provider/l293d_circuit.inc': 'c/core/l293d_circuit.c',
         'provider/circuit_api.inc': 'c/core/circuit_api.c',
@@ -37,7 +38,7 @@ if (sdkPath) {
         'provider/basic-string.h': 'bindings/ack/basic-string.h'
     };
     for (const header of ['circuit_devices', 'gpio', 'circuit_gadgets', 'pcf8574', 'hd44780', 'circuit', 'i2c_peripherals',
-        'i2c_sensors', 'spi_peripherals', 'circuit_measurements', 'circuit_digital', 'l293d_circuit', 'circuit_api', 'ssd1306_canvas']) {
+        'i2c_sensors', 'spi_peripherals', 'nrf24', 'circuit_measurements', 'circuit_digital', 'l293d_circuit', 'circuit_api', 'ssd1306_canvas']) {
         providerPaths[`provider/include/crisp/${header}.h`] = `include/crisp/${header}.h`;
     }
     const provider = Object.fromEntries(await Promise.all(Object.entries(providerPaths).sort()
@@ -47,13 +48,13 @@ if (sdkPath) {
     // Keep the eight trusted compilation units in the installed ACK package.
     // These prefixed definitions and their adapters share the existing provider unit.
     provider['provider/ack_em_circuit.c'] += '\n' +
-        ['l293d_circuit', 'ssd1306_canvas', 'circuit_api', 'circuit_basic', 'circuit_text', 'circuit_text_basic']
+        ['nrf24', 'l293d_circuit', 'ssd1306_canvas', 'circuit_api', 'circuit_basic', 'circuit_text', 'circuit_text_basic']
             .map(name => `#include "${name}.inc"\n`).join('');
     const basicModules = Object.fromEntries(await Promise.all(Object.entries({
         gpio: 'gpio-debounce', pwm: 'gpio-pwm', motor: 'gpio-motor', pcf8574: 'pcf8574', hd44780: 'hd44780',
         ds3231: 'ds3231', mcp4725: 'mcp4725', at24c02: 'at24c02', max7219: 'max7219', mcp3008: 'mcp3008',
         bh1750: 'bh1750', as5600: 'as5600', ssd1306: 'ssd1306', 'oled-canvas': 'oled-canvas', 'oled-data': 'oled-data', bmp280: 'bmp280', servo: 'servo',
-        sensors: 'i2c-sensors', 'digital-controls': 'digital-controls', 'gpio-peripherals': 'gpio-peripherals'
+        sensors: 'i2c-sensors', 'digital-controls': 'digital-controls', 'gpio-peripherals': 'gpio-peripherals', nrf24: 'nrf24'
     }).map(async ([key, file]) => [key, await read(`bindings/basic/${file}.bas`)])));
     for (const transport of ['i2c-transfer', 'spi-transfer']) {
         basicModules[transport] = await read(`bindings/basic/${transport}.bas`);
@@ -80,7 +81,7 @@ if (sdkPath) {
         'tools/prepare-circuit-logo.py',
         ...await sourcesIn('include/crisp'),
         ...['gpio.c', 'l293d_circuit.c', 'circuit_api.c', 'circuit_text.c', 'circuit_devices.c', 'i2c_gpio.c',
-            'hd44780.c', 'pcf8574.c', 'i2c_peripherals.c', 'i2c_sensors.c', 'spi_peripherals.c',
+            'hd44780.c', 'pcf8574.c', 'i2c_peripherals.c', 'i2c_sensors.c', 'spi_peripherals.c', 'nrf24.c',
             'ssd1306_canvas.c', 'ssd1306_circuit.c', 'ssd1306_font.h', 'lcd_circuit.c',
             'lcd-console.h', 'oled-init.h', 'oled-canvas-circuit.h', 'bmp280-circuit.h', 'i2c-peripheral-circuit.h',
             'i2c-snapshot-circuit.h', 'spi-sensor-circuit.h']
