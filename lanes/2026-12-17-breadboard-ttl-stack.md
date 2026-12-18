@@ -540,3 +540,18 @@ partially clipped sprites at both wire settings, collision state changes,
 transparency holes, priority-wire overlap swap, and reset persistence. bw-board
 ENG-18 remains open only for the 2D blitter; Brickwright VID-06 is marked
 complete.
+
+
+VID-07 / ENG-18 completed: `bw-board` `762efc0f` adds `src/vga-2d.js`
+and `test/vid07-vga-2d.test.mjs`, and extends `src/sram-vga.js` so the
+scanout/CPU bus arbiter also grants 2D-engine requests after CPU in
+blanking with deterministic ownership/wait traces. `Vga2DEngine` performs
+snapshot-semantics overlapping blits, clipped fills and eight-octant
+Bresenham lines with busy/done/completed signals, per-operation pixel,
+bus-cycle and wait results, and never writes beyond visible image addresses.
+The test compares fills, overlapping copies in both directions, clipped
+blits, eight octants and edge-crossing lines against independent pixel
+arrays, checks busy/done transitions and unchanged 512K SRAM guard bytes,
+and verifies scanout -> CPU -> engine arbitration order with zero conflicts.
+bw-board ENG-18 and Brickwright VID-07 are marked complete, closing the
+BB-VIDEO task series VID-01 through VID-07.
