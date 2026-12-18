@@ -1187,6 +1187,29 @@ The audit and playback receipts are at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-overlap-tone-qualification/`
 on the VPS.
 
+### Cycle 112 after music rests and dissolve endings
+
+All 226 probe tests passed. The full audit rose from 324 to **330 native
+smoke passes out of 1,199**. Every continuing pass retained all six
+sampled RGB hashes. Five new passes previously stopped at the dissolve
+ending, and `akvamor/creation-of-hatred` previously stopped at a music
+rest. An assembler launch failed during the first sweep. A retry of
+that same input recovered all six baseline frame hashes.
+
+The rest replay confirms the 20 ms minimum, a 62 ms beat-based wait
+and exact native PCM while a second script plays an audible note.
+It samples stable frames on each side of the pause boundaries.
+One earlier transition sample differed between the two frame clocks
+and is preserved in the receipts. The audio and ending replays matched
+284 visual samples. The native restart checks passed for both score
+modes and for a dissolve ending. The unchanged Creation of Hatred
+archive matched 80 native PCM blocks against the tempo, pitches and
+durations in the pinned note instructions, including its 150 ms rest.
+
+The audit and playback receipts are at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-rest-dissolve-qualification/`
+on the VPS.
+
 ### Next Linux Arcade capabilities
 
 - **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
@@ -1227,6 +1250,20 @@ on the VPS.
   Cover storage captured by a callback and report invalid lengths at the
   authored location. Re-audit the original source and record whether
   `LightSource` classes or a graphics API are the next blocker.
+- **Interval handlers registered by a procedure.** Use
+  `jakoblexis/2dshooter` and its `game.onUpdateInterval(1000, spawnEnemy)`
+  call inside the setup procedure. Resolve a named parameterless handler
+  and register it when the setup reaches the statement. Compare the
+  initial firing time, registration order, repeated setup calls and
+  independent periods against PXT. Check that the existing inline
+  callback form still works, then re-audit the original snapshot.
+- **Managed sprite replacement in collision scripts.** Use the two
+  newly exposed blockers in `BOU-CIEL1/Stage-Decouverte-Ynov-Snake-Remastered`
+  and `cioffstix/bloby-bloblob-lobby`. Trace PXT replacement and removal
+  order while a callback retains the old collision participants. Replay
+  replacement, deletion and a later overlap against the new sprite.
+  Check generation reuse and behaviors after a wait before re-auditing
+  both examples.
 - **Numeric fallback expressions.** Use the Mode 7 archive
   `Quarequin/snes-mode7`, which uses `cx || calcMode7(dx, to.width)`.
   Compare whether pinned PXT keeps or replaces positive, negative, zero
