@@ -440,3 +440,23 @@ capture and UI wiring; `test/vdp-keyboard.html`/`.test.js` adds Chromium
 coverage for live frame capture, sync-loss invalidation and unmount
 disconnect. `bw-circuit-ui` also pins `bw-board@cc347484` for
 `signal-capture.js`.
+
+
+BASE-06 P1 pilot complete: `bw-board` `31c99ca9` adds
+`scripts/lib/breadboard-execution-parity.mjs`,
+`scripts/execution-parity-report.mjs`,
+`test/execution-parity.test.mjs` and the published receipt
+`docs/BREADBOARD-EXECUTION-PARITY.md`. Three workloads compare
+accelerated execution with explicit reference stepping: a W65C02+VIA T1
+nested stack program (5 WAI wakes, stack-page writes, 4759 reference vs
+92 accelerated steps), a W65C02+TMS9918A text raster changing a VDP cell
+per VBLANK (5 wakes, exact frame digest, 83134 vs 94 steps), and the
+Harris 80C286 interrupt workload (3348 clocks, 49 retired, 135 ordered
+bus completions, reference vs compiled/scheduled/staged-write-journal/
+packed-bus/drive-layout backend). Ordered writes/wakes/completions,
+final state and fault codes match exactly; missing READY throws
+`FLOATING` and conflicting drives throw `CONTENTION` on both paths. An
+advancing chip without `nextWake` vetoes WAI fast-forward and scheduling
+requires the compiled backend, so only verified subsets are offered.
+ENG-05 P1 pilot is marked complete in bw-board; P4 expansion remains
+open.
