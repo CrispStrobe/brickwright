@@ -58,12 +58,16 @@ jobs:
     permissions:
       contents: read
 
-  # Build the web bundle once (it is identical across OSes) and share it, so the
-  # per-platform Tauri jobs don't each rebuild scratch-gui (and hit its OOM 3×).
+  # Build the web bundle once per distribution channel so Direct (GitHub Releases,
+  # full features) and Apple App Store (Guideline 2.5.2 deny) never mix artifacts.
   build-web:
     permissions:
       contents: read
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: [direct, apple-app-store]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -71,10 +75,12 @@ jobs:
           node-version: 22
       - name: Install Emscripten for the bundled BASIC interpreter
         run: bash scripts/setup-crispbasic-emsdk.sh "$RUNNER_TEMP/crispbasic-emsdk" >> "$GITHUB_ENV"
-      - name: Build web bundle (vendor + integrate + webpack)
+      - name: Build web bundle (${{ matrix.channel }})
         # The webpack step OOMs marginally at times — retry once before failing.
         env:
           GH_TOKEN: ${{ github.token }}
+          BW_DISTRIBUTION_CHANNEL: ${{ matrix.channel }}
+          BW_REMOTE_CODE_POLICY: ${{ matrix.channel == 'apple-app-store' && 'deny' || 'allow' }}
           BW_RELEASE_CRISPBASIC: 1
           BW_CRISPBASIC_AVR_BOARD_ENDPOINT: ${{ vars.BW_CRISPBASIC_AVR_BOARD_ENDPOINT }}
           BW_CRISPBASIC_CALLIOPE_ENDPOINT: ${{ vars.BW_CRISPBASIC_CALLIOPE_ENDPOINT }}
@@ -86,7 +92,7 @@ jobs:
         run: bash scripts/vercel-build.sh || (echo "retrying web build" && bash scripts/vercel-build.sh)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: web-build
+          name: web-build-${{ matrix.channel }}
           path: packages/scratch-gui/build
           retention-days: 3
 
@@ -122,11 +128,12 @@ jobs:
         with:
           node-version: 22
 
-      # Restore the prebuilt web bundle to the path tauri.conf.json's
-      # frontendDist points at (repo-root packages/scratch-gui/build).
+      # Restore the channel-matched web bundle to packages/scratch-gui/build:
+      # xcode-27 builds the Mac App Store .pkg (apple-app-store / deny);
+      # ubuntu-latest and windows-latest build Direct GitHub Releases (direct / allow).
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: web-build
+          name: web-build-${{ matrix.os == 'xcode-27' && 'apple-app-store' || 'direct' }}
           path: packages/scratch-gui/build
 
       - name: Install Linux system dependencies
@@ -233,6 +240,8 @@ jobs:
         id: tauri
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BW_DISTRIBUTION_CHANNEL: ${{ matrix.os == 'xcode-27' && 'apple-app-store' || 'direct' }}
+          BW_REMOTE_CODE_POLICY: ${{ matrix.os == 'xcode-27' && 'deny' || 'allow' }}
           # macOS code signing: NOT importing APPLE_CERTIFICATE here on purpose.
           # Tauri's own bundler would import it into a second temp keychain,
           # colliding (ambiguous identity, same name) with the persistent one
@@ -252,8 +261,9 @@ jobs:
           releaseName: ${{ startsWith(github.ref, 'refs/tags/') && format('Brickwright {0}', github.ref_name) || '' }}
           releaseDraft: true
           prerelease: false
-          # macOS: bundle the staged SPIKE runtime (empty elsewhere).
-          args: ${{ matrix.os == 'xcode-27' && format('--config {0}', env.SPIKE_TAURI_CONFIG) || '' }}
+          # macOS MAS: bundle the staged SPIKE runtime without devtools;
+          # Direct Linux/Windows: enable devtools feature alongside full capabilities.
+          args: ${{ matrix.os == 'xcode-27' && format('--config {0}', env.SPIKE_TAURI_CONFIG) || '--features devtools' }}
 
       # TestFlight (and App Store submission generally) requires the
       # provisioning profile physically embedded in the .app bundle as
@@ -398,6 +408,81 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: brickwright-${{ matrix.os }}
+          path: apps/tauri/src-tauri/target/release/bundle/**
+          if-no-files-found: warn
+          retention-days: 7
+
+  # Path (1) Direct macOS distribution (GitHub Releases / manual download):
+  # full capabilities (BW_DISTRIBUTION_CHANNEL=direct, BW_REMOTE_CODE_POLICY=allow),
+  # Hardened Runtime without MAS App Sandbox (entitlements-direct.plist) so direct
+  # /Volumes/RPI-RP2 BOOTSEL flashing, Classic BT RFCOMM, and optional compiler packs
+  # work out of the box.
+  macos-direct:
+    needs: [build-web, spike-runtime, spike-build]
+    if: ${{ !cancelled() && !failure() }}
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: web-build-direct
+          path: packages/scratch-gui/build
+      - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable branch head, 2026-08-24
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: apps/tauri/src-tauri
+      - name: Install app dependencies (tauri CLI)
+        working-directory: apps/tauri
+        run: npm ci
+      - name: Stage direct macOS SPIKE runtime
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: renode-spike-macos-osx-arm64
+          path: ${{ runner.temp }}/spike-renode
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: spike-nuttx-package
+          path: ${{ runner.temp }}/spike-nuttx
+      - name: Stage SPIKE resources and direct Tauri config
+        run: |
+          set -eu
+          tar -xzf "$RUNNER_TEMP/spike-renode/renode-spike-macos-osx-arm64.tar.gz" -C "$RUNNER_TEMP/spike-renode"
+          node scripts/stage-spike-macos-resources.mjs "$RUNNER_TEMP/spike-renode/renode" "$RUNNER_TEMP/spike-nuttx" "$GITHUB_WORKSPACE/.spike-macos-direct"
+          node -e '
+            const fs = require("fs");
+            const cfg = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            cfg.bundle = cfg.bundle || {};
+            cfg.bundle.targets = ["dmg", "app"];
+            cfg.bundle.macOS = Object.assign({}, cfg.bundle.macOS, {
+              entitlements: "entitlements-direct.plist",
+              signingIdentity: "-",
+              hardenedRuntime: true
+            });
+            fs.writeFileSync(process.argv[1], JSON.stringify(cfg, null, 2));
+          ' "$GITHUB_WORKSPACE/.spike-macos-direct/tauri-config.json"
+          node -e 'const p=require(process.argv[1]);for(const[k,v]of Object.entries(p))console.log(`${k}=${v}`)' "$GITHUB_WORKSPACE/.spike-macos-direct/compile-pins.json" >> "$GITHUB_ENV"
+          echo "SPIKE_DIRECT_CONFIG=$GITHUB_WORKSPACE/.spike-macos-direct/tauri-config.json" >> "$GITHUB_ENV"
+      - name: Build Direct macOS .dmg + .app (full features)
+        uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0.6.2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BW_DISTRIBUTION_CHANNEL: direct
+          BW_REMOTE_CODE_POLICY: allow
+        with:
+          projectPath: apps/tauri
+          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
+          releaseName: ${{ startsWith(github.ref, 'refs/tags/') && format('Brickwright {0}', github.ref_name) || '' }}
+          releaseDraft: true
+          prerelease: false
+          args: --features devtools --config ${{ env.SPIKE_DIRECT_CONFIG }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: brickwright-macos-direct
           path: apps/tauri/src-tauri/target/release/bundle/**
           if-no-files-found: warn
           retention-days: 7

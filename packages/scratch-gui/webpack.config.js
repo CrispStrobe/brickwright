@@ -42,7 +42,12 @@ const pascualTranslatorPath = existsSync(path.resolve(__dirname, 'static/pascual
     'static/pascual-translator/' : null;
 
 const reactProfiling = process.env.BW_REACT_PROFILE === '1';
-const remoteCodePolicy = process.env.BW_REMOTE_CODE_POLICY || 'allow';
+const distributionChannel = process.env.BW_DISTRIBUTION_CHANNEL || 'direct';
+if (!['direct', 'apple-app-store', 'microsoft-store', 'google-play'].includes(distributionChannel)) {
+    throw new Error(`BW_DISTRIBUTION_CHANNEL must be direct, apple-app-store, microsoft-store, or google-play, got ${JSON.stringify(distributionChannel)}`);
+}
+const defaultRemoteCodePolicy = ['apple-app-store', 'google-play'].includes(distributionChannel) ? 'deny' : 'allow';
+const remoteCodePolicy = process.env.BW_REMOTE_CODE_POLICY || defaultRemoteCodePolicy;
 const distributionPolicy = {
     remoteExtensions: process.env.BW_REMOTE_EXTENSIONS_POLICY || remoteCodePolicy,
     executableToolchains: process.env.BW_REMOTE_TOOLCHAINS_POLICY || remoteCodePolicy,
@@ -329,6 +334,7 @@ const baseConfig = new ScratchWebpackConfigBuilder(
         // and even Apple's educational-code exception is a submission decision rather than a
         // property of the runtime. Use `BW_REMOTE_CODE_POLICY=deny` only for a deliberately
         // self-contained artifact; the normal web and native profile is `allow`.
+        'process.env.BW_DISTRIBUTION_CHANNEL': JSON.stringify(distributionChannel),
         'process.env.BW_REMOTE_CODE_POLICY': JSON.stringify(remoteCodePolicy),
         'process.env.BW_REMOTE_EXTENSIONS_POLICY': JSON.stringify(distributionPolicy.remoteExtensions),
         'process.env.BW_REMOTE_TOOLCHAINS_POLICY': JSON.stringify(distributionPolicy.executableToolchains),

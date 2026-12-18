@@ -27,14 +27,10 @@
     <true/>
   </dict>
 
-  <!-- Bluetooth Classic (RFCOMM) on iOS goes through MFi ExternalAccessory, and
-       an accessory is invisible to EAAccessoryManager unless its protocol is
-       declared here. These cover the EV3 and NXT; BLE hubs do not need this. -->
-  <key>UISupportedExternalAccessoryProtocols</key>
-  <array>
-    <string>COM.LEGO.MINDSTORMS.EV3</string>
-    <string>com.lego.les</string>
-  </array>
+  <!-- BLE hubs (SPIKE, Boost, WeDo, Powered-Up) use CoreBluetooth and do not
+       need UISupportedExternalAccessoryProtocols. MFi ExternalAccessory
+       protocols (EV3/NXT Classic BT) are intentionally omitted from App Store
+       builds because Apple Guideline 2.5.1 requires a LEGO MFi PPID letter. -->
 
   <!-- The .sb3/.sb2 fileAssociations in tauri.conf.json emit CFBundleDocumentTypes,
        which tells iOS the app opens documents. Apple then requires one of

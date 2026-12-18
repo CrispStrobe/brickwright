@@ -60,6 +60,17 @@ exception. If App Review requires a strictly self-contained submission, produce
 and submit the deny profile rather than changing the explanation of an allow
 binary.
 
+## Distribution channels
+
+Brickwright builds target explicit distribution channels via `BW_DISTRIBUTION_CHANNEL` (compiled into both the webpack bundle and Rust binary):
+
+| Channel | Distribution path | Default remote-code policy | Notes |
+| --- | --- | --- | --- |
+| `direct` (default) | GitHub Releases / GitHub Pages / manual downloads (macOS `.dmg`, Windows, Linux, Android APK) | `allow` (`allow/allow/allow`) | Full capabilities: optional remote toolchains (`CrispLLVM`), gallery extensions, guest media, Classic BT RFCOMM, direct `/Volumes/RPI-RP2` BOOTSEL flashing, `devtools`, and Hardened Runtime `entitlements-direct.plist` on macOS. |
+| `apple-app-store` | iOS App Store & Mac App Store (`.ipa`, `.pkg`) | `deny` (`deny/deny/deny`) | Strictly self-contained (Guideline 2.5.2): no remote toolchains/extensions/machine downloads, no MFi `ExternalAccessory` on iOS, Classic BT RFCOMM disabled in MAS sandbox, Pico UF2 uses user-selected folder dialog, no `devtools` feature, no unused `allow-jit` on MAS Renode child plist. |
+| `microsoft-store` | Future Microsoft Store (Windows) | `allow` (overridable per policy) | Starts at full-feature parity with `direct`; individual policies can be switched to `deny` if Store review requires. |
+| `google-play` | Future Google Play (Android) | `deny` (overridable per policy) | Starts at conservative store-safe parity with `apple-app-store`; individual policies can be relaxed to `allow` if Play review permits. |
+
 ## Privacy and permissions
 
 The app has no account, ads or analytics SDK. Projects and lesson progress are

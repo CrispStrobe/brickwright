@@ -45,7 +45,7 @@ mod bt_linux;
 mod bt_windows;
 #[cfg(target_os = "android")]
 mod bt_android;
-#[cfg(target_os = "ios")]
+#[cfg(all(target_os = "ios", feature = "ios-mfi"))]
 mod bt_ios;
 
 use std::sync::{Arc, Mutex};
@@ -173,7 +173,7 @@ async fn handle_conn(stream: TcpStream) -> Result<(), tokio_tungstenite::tungste
     if transport == Transport::Bt {
         bt_android::cleanup();
     }
-    #[cfg(target_os = "ios")]
+    #[cfg(all(target_os = "ios", feature = "ios-mfi"))]
     if transport == Transport::Bt {
         bt_ios::cleanup();
     }
@@ -186,6 +186,14 @@ async fn handle_conn(stream: TcpStream) -> Result<(), tokio_tungstenite::tungste
 /// SPIKE). See the module header for per-platform behaviour and caveats.
 #[cfg(target_os = "macos")]
 async fn bt_dispatch(txt: &str, out: &Outbound) {
+    if option_env!("BW_DISTRIBUTION_CHANNEL") == Some("apple-app-store") {
+        bt_unavailable_reply(
+            txt,
+            out,
+            "Classic Bluetooth RFCOMM is unavailable in the Mac App Store sandbox; use BLE or the direct download build",
+        );
+        return;
+    }
     bt_macos::dispatch(txt, out).await;
 }
 
@@ -204,9 +212,33 @@ async fn bt_dispatch(txt: &str, out: &Outbound) {
     bt_android::dispatch(txt, out).await;
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(all(target_os = "ios", feature = "ios-mfi"))]
 async fn bt_dispatch(txt: &str, out: &Outbound) {
     bt_ios::dispatch(txt, out).await;
+}
+
+#[cfg(all(target_os = "ios", not(feature = "ios-mfi")))]
+async fn bt_dispatch(txt: &str, out: &Outbound) {
+    bt_unavailable_reply(
+        txt,
+        out,
+        "Classic Bluetooth (MFi ExternalAccessory) is disabled in iOS App Store builds; use BLE hubs",
+    );
+}
+
+#[allow(dead_code)]
+fn bt_unavailable_reply(txt: &str, out: &Outbound, message: &str) {
+    let Ok(req) = serde_json::from_str::<Value>(txt) else {
+        return;
+    };
+    if let Some(id) = req.get("id") {
+        let reply = json!({
+            "jsonrpc": "2.0",
+            "id": id,
+            "error": { "code": -32000, "message": message }
+        });
+        let _ = out.send(reply.to_string());
+    }
 }
 
 /// No-op BTC fallback for targets with no RFCOMM backend. Every platform we ship
