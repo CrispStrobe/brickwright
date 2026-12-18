@@ -1251,7 +1251,35 @@ The audit and playback receipts are at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-computed-intervals-qualification/`
 on the VPS.
 
+### Cycle 112 after interval closure captures
+
+The native audit stayed at **332 smoke passes out of 1,199**.
+All 332 previous passes retained their six sampled RGB hashes. The
+original `NeverStopTheCoder/Crazy-effect-extension` advanced past the
+capture diagnostic to `sprite.image.clone()` in `scanlineOverlay`.
+
+All 227 probe tests passed. The three capture replays matched 43 RGB
+samples against pinned PXT. They verify shared writes within one
+setup call, independent setup calls, a retained sprite after scene
+removal, and a suspended callback resuming with its original state.
+The native restart check matched its first four frames on both runs.
+
+The audit and playback receipts are at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-interval-captures-qualification/`
+on the VPS.
+
 ### Next Linux Arcade capabilities
+
+- **Sprite image values.** Use `scanlineOverlay` in
+  `NeverStopTheCoder/Crazy-effect-extension/Uu.ts`, where
+  `sprite.image.clone()` is the first remaining blocker. Trace the
+  pinned getter and setter, then lower `sprite.image` for ordinary,
+  managed and captured Sprite references. Reuse the mutable-image
+  runtime and keep each referenced image alive after a sprite changes
+  bitmap or leaves the scene. Compare framebuffer pixels for reads,
+  clones, in-place changes, aliasing between sprites, and replacement
+  after a wait. Re-audit the unchanged project and record its next
+  lowering or runtime blocker.
 
 - **Per-iteration and suspending interval captures.** Extend the setup
   closure to bindings declared inside loops and to setup procedures
