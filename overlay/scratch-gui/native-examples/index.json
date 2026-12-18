@@ -10492,5 +10492,175 @@
       "circuit": "53-servo-sweep/circuit.stc12c5a60s2.json",
       "intro": "rc-servo-position/intro.md"
     }
+  },
+  {
+    "id": "crisplib-stm32-ds3231-calendar-ack-basic",
+    "title": {
+      "en": "CrispLib STM32F030 DS3231 calendar · ACK EM BASIC",
+      "de": "CrispLib STM32F030 DS3231-Kalender · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-i2c-peripherals/circuit.json",
+      "rom": "crisplib-stm32-ds3231-calendar/ack-basic.bin",
+      "intro": "crisplib-stm32-ds3231-calendar/intro.md",
+      "introDE": "crisplib-stm32-ds3231-calendar/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-ds3231-calendar-crispbasic",
+    "title": {
+      "en": "CrispLib STM32F030 DS3231 calendar · CrispBASIC",
+      "de": "CrispLib STM32F030 DS3231-Kalender · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-i2c-peripherals/circuit.json",
+      "rom": "crisplib-stm32-ds3231-calendar/crispbasic.bin",
+      "intro": "crisplib-stm32-ds3231-calendar/intro.md",
+      "introDE": "crisplib-stm32-ds3231-calendar/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-ds3231-calendar-logo",
+    "title": {
+      "en": "CrispLib STM32F030 DS3231 calendar · CrispLogo",
+      "de": "CrispLib STM32F030 DS3231-Kalender · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-i2c-peripherals/circuit.json",
+      "rom": "crisplib-stm32-ds3231-calendar/logo.bin",
+      "intro": "crisplib-stm32-ds3231-calendar/intro.md",
+      "introDE": "crisplib-stm32-ds3231-calendar/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-ds3231-calendar-cowgol",
+    "title": {
+      "en": "CrispLib STM32F030 DS3231 calendar · Cowgol",
+      "de": "CrispLib STM32F030 DS3231-Kalender · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-i2c-peripherals/circuit.json",
+      "rom": "crisplib-stm32-ds3231-calendar/cowgol.bin",
+      "intro": "crisplib-stm32-ds3231-calendar/intro.md",
+      "introDE": "crisplib-stm32-ds3231-calendar/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-ds3231-calendar-pascal",
+    "title": {
+      "en": "CrispLib STM32F030 DS3231 calendar · ACK Pascal",
+      "de": "CrispLib STM32F030 DS3231-Kalender · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-i2c-peripherals/circuit.json",
+      "rom": "crisplib-stm32-ds3231-calendar/pascal.bin",
+      "intro": "crisplib-stm32-ds3231-calendar/intro.md",
+      "introDE": "crisplib-stm32-ds3231-calendar/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-ds3231-calendar-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 DS3231 calendar · ACK EM BASIC",
+      "de": "CrispLib STM32G030 DS3231-Kalender · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-i2c-peripherals/circuit.json",
+      "rom": "crisplib-stm32g030-ds3231-calendar/ack-basic.bin",
+      "intro": "crisplib-stm32-ds3231-calendar/intro.md",
+      "introDE": "crisplib-stm32-ds3231-calendar/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-ds3231-calendar-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 DS3231 calendar · CrispBASIC",
+      "de": "CrispLib STM32G030 DS3231-Kalender · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-i2c-peripherals/circuit.json",
+      "rom": "crisplib-stm32g030-ds3231-calendar/crispbasic.bin",
+      "intro": "crisplib-stm32-ds3231-calendar/intro.md",
+      "introDE": "crisplib-stm32-ds3231-calendar/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-ds3231-calendar-logo",
+    "title": {
+      "en": "CrispLib STM32G030 DS3231 calendar · CrispLogo",
+      "de": "CrispLib STM32G030 DS3231-Kalender · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-i2c-peripherals/circuit.json",
+      "rom": "crisplib-stm32g030-ds3231-calendar/logo.bin",
+      "intro": "crisplib-stm32-ds3231-calendar/intro.md",
+      "introDE": "crisplib-stm32-ds3231-calendar/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-ds3231-calendar-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 DS3231 calendar · Cowgol",
+      "de": "CrispLib STM32G030 DS3231-Kalender · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-i2c-peripherals/circuit.json",
+      "rom": "crisplib-stm32g030-ds3231-calendar/cowgol.bin",
+      "intro": "crisplib-stm32-ds3231-calendar/intro.md",
+      "introDE": "crisplib-stm32-ds3231-calendar/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-ds3231-calendar-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 DS3231 calendar · ACK Pascal",
+      "de": "CrispLib STM32G030 DS3231-Kalender · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-i2c-peripherals/circuit.json",
+      "rom": "crisplib-stm32g030-ds3231-calendar/pascal.bin",
+      "intro": "crisplib-stm32-ds3231-calendar/intro.md",
+      "introDE": "crisplib-stm32-ds3231-calendar/intro.de.md"
+    },
+    "kind": "circuit"
   }
 ]
