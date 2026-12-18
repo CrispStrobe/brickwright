@@ -1563,9 +1563,13 @@ independent setup calls, a retained sprite destroyed during a wait,
 repeating workers, and trigonometry with the null image literal. A
 native stress run released all 85 worker-only activations after their
 scripts finished. `NeverStopTheCoder/Crazy-effect-extension` now
-lowers as an extension with an empty entry point. A separate caller
-loaded the archive's unchanged `Uu.ts` and matched 72 MakeCode frames
-for the fade, collapse, and temporal echo effects.
+lowers as an extension with an empty entry point. Two caller replays
+loaded the archive's unchanged `Uu.ts` and matched 144 RGB frames
+across the fade, collapse, and temporal echo effects, including a run
+with random corruption enabled. The Cycle112 audit
+preserved all 360 Linux smoke passes and their frame hashes across
+1,199 archived snapshots. VPS evidence is at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-background-capture-qualification/`.
 
 ### Next Linux Arcade capabilities
 
@@ -1576,6 +1580,18 @@ for the fade, collapse, and temporal echo effects.
   shared outer counter, and a setup that waits both before and after
   registering. Check that each closure keeps the correct sprite
   generation across scene updates and an internal restart.
+
+- **Named and forwarded background callbacks.** Start with
+  `control.runInParallel(play_all)` in `UnsignedArduino/ArcadeMIDI`,
+  `control.runInParallel(handler)` in `sargedev/control`, and
+  `forever(a)` in `Chemthunder/coil`. Trace callable argument identity,
+  closure lifetime, and the behavior of named procedures that suspend.
+  Qualify expression-bodied forwarding with
+  `felixtsu/pxt-spritelife`. Compare two independent registrations of
+  the same procedure, forwarding a setup-local capture, and rejecting
+  incompatible callback signatures at their authored location.
+  Re-audit all four archives plus `Quarequin/idx-font` and record their
+  next diagnostic or verified smoke result.
 
 - **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
   with its own lifetime, position and draw order. Trace the pinned legacy
