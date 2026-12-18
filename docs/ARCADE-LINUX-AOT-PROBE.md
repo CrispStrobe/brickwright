@@ -1329,16 +1329,22 @@ The audit and playback receipts are at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-enum-slash-qualification/`
 on the VPS.
 
-### Next Linux Arcade capabilities
+### Text parameters and procedure defaults
 
-- **Text parameters and optional procedure defaults.** Use
-  `showUndertaleTextBubble` in `ripkinz/under-the-under-the-undertale`.
-  Its required text argument and omitted numeric default are the first
-  blockers after enum event kinds. Trace operand evaluation, lexical
-  binding, and when PXT evaluates a default. Reuse the text rendering
-  path, replay literal and computed text arguments, and cover a supplied
-  default override and an omitted argument. Re-audit the unchanged
-  project and record its next blocker.
+Procedures accept string arguments from literals, concatenations, templates,
+and other string parameters. Text can go through Arcade Text sprites, dialogs,
+and assignments to parameters. The generated C stores up to 128 BMP characters
+by value, including across a suspended procedure. Number and boolean
+interpolation reuses the dialog formatter. Explicit arguments are evaluated
+left to right before the callee runs.
+
+Calls may omit trailing parameters that have number or boolean literal defaults.
+An explicit argument overrides the default. The probe infers the type for
+unannotated defaults of those two kinds. Pinned MakeCode rejects string literals
+and computed expressions when used as omitted defaults. Bare optional parameters
+and the other MakeCode default forms remain outside this probe slice.
+
+### Next Linux Arcade capabilities
 
 - **Legacy generated tilemap companions.** Use `Usershame/platformer`,
   authored against Arcade 1.2.9. Compare the saved `tilemap.g.ts` to

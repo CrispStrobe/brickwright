@@ -4,7 +4,7 @@ export const IMAGE_REFERENCE = 'Image';
 export const TILE_LOCATION = 'tile location';
 export const SPRITE_REFERENCE = 'sprite reference';
 export const NUMBER_PAIR_HANDLER = 'number pair handler';
-const TYPES = {number: 'int32_t', wide: 'int64_t', real: 'double', boolean: 'bool',
+const TYPES = {number: 'int32_t', wide: 'int64_t', real: 'double', boolean: 'bool', text: 'struct arcade_text_value',
     [IMAGE_REFERENCE]: 'const struct arcade_image *', [TILE_LOCATION]: 'struct arcade_tile_location',
     [SPRITE_REFERENCE]: 'struct arcade_sprite_ref', [NUMBER_PAIR_HANDLER]: 'arcade_number_pair_handler'};
 
@@ -124,8 +124,9 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             }
         }
         if (ts.isCallExpression(node) || ts.isPropertyAccessExpression(node) || ts.isIdentifier(node) ||
-            ts.isBinaryExpression(node) || ts.isTaggedTemplateExpression(node)) {
-            const result = arcadeExpression(node, scope);
+            ts.isBinaryExpression(node) || ts.isTaggedTemplateExpression(node) ||
+            (expectedType === 'text' && (ts.isStringLiteralLike(node) || ts.isTemplateExpression(node)))) {
+            const result = arcadeExpression(node, scope, expectedType);
             if (result) return result;
         }
         if (ts.isIdentifier(node)) {
@@ -401,9 +402,14 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
     }
 
     function parameterType (node, enumName = null) {
-        if (!ts.isIdentifier(node.name) || node.dotDotDotToken || node.questionToken || node.initializer || node.modifiers) {
-            refuse(node, 'Use a required number, boolean, tiles.Location or Sprite parameter.');
+        if (!ts.isIdentifier(node.name) || node.dotDotDotToken || node.questionToken || node.modifiers) {
+            refuse(node, 'Use a named number, boolean, string, tiles.Location or Sprite parameter.');
         }
+        if (!node.type && node.initializer) {
+            if (ts.isNumericLiteral(node.initializer)) return 'number';
+            if ([kinds.TrueKeyword, kinds.FalseKeyword].includes(node.initializer.kind)) return 'boolean';
+        }
+        if (node.type?.kind === kinds.StringKeyword) return 'text';
         if (node.type && ts.isFunctionTypeNode(node.type)) return handlerType(node.type);
         return node.type?.getText(file) === 'Sprite' ? SPRITE_REFERENCE :
             enumName && numericEnums.has(enumName) ? 'number' : declaredType(node.type, node);

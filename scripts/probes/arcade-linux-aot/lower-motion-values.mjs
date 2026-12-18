@@ -62,7 +62,7 @@ export function motionValueDeclarations (ts, file, coordinates, arithmetic, proc
             writes.push([owner, node.expression, true]);
         } else if (ts.isCallExpression(node)) {
             const callee = calledDefinition(node);
-            if (callee && callee.parameters.length === node.arguments.length) {
+            if (callee && node.arguments.length <= callee.parameters.length) {
                 for (const [index, argument] of node.arguments.entries()) {
                     if (declarations.has(callee.parameters[index])) writes.push([callee.parameters[index], argument, true]);
                 }

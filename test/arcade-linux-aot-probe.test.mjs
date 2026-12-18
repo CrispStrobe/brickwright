@@ -137,7 +137,7 @@ caption.setOutline(2, 7)`;
     assert.match(c, /game_text_sprite_set_outline\(0, 2, 7\)/);
     assert.throws(() => lowerArcadeProbe(source), /Declare the pinned Arcade Text v1.3.0 dependency/);
     assert.throws(() => lowerArcadeProbe(source.replace('caption.setText(null)', 'caption.setText(count)'), 'main.ts', files),
-        /Use an Arcade text literal, concatenation or template/);
+        /Use an Arcade text literal, concatenation, template or string parameter/);
 });
 
 test('Arcade button repeats register wildcard, primary and player-specific callbacks independently', () => {
@@ -192,6 +192,24 @@ for (const [label, before, after, diagnostic] of [
     });
 }
 
+
+test('Arcade text parameters and trailing literal defaults retain their types and arity', () => {
+    const source = `function show(message: string, count: number = 3, enabled = true) {
+        if (enabled) message = message + count
+    }
+    show("hi")
+    show("hi", 2, false)`;
+    const c = lowerArcadeProbe(source);
+    assert.match(c, /arcade_procedure_0\(struct arcade_text_value value_\d+, int32_t value_\d+, bool value_\d+\)/);
+    assert.match(c, /arcade_procedure_0\(\(struct arcade_text_value\)\{u"hi"\}, 3, true\)/);
+    assert.match(c, /arcade_procedure_0\(\(struct arcade_text_value\)\{u"hi"\}, 2, false\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('show("hi")', 'show()')),
+        /Expected an Arcade call with 1 to 3 arguments/);
+    assert.throws(() => lowerArcadeProbe(source.replace('show("hi")', 'show(1)')),
+        /Expected an Arcade text value/);
+    assert.throws(() => lowerArcadeProbe(source.replace('= 3', '= 1 + 2')),
+        /Use a number or boolean literal for an Arcade parameter default/);
+});
 
 test('namespaced Arcade procedures use lexical helpers, typed Sprite references and exported enum members', () => {
     const source = `

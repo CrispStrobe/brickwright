@@ -312,6 +312,12 @@ void game_set_finish_scoring(enum arcade_scoring scoring);
 void game_set_default_finish_score(bool win, const struct arcade_score *score);
 void game_set_finish_score(bool win, const struct arcade_score *score, int volume, bool loop);
 void game_set_finish_message(bool win, const char16_t *message);
+struct arcade_text_value {
+    char16_t data[129];
+};
+struct arcade_text_value game_text_join(struct arcade_text_value left, struct arcade_text_value right,
+    const char *source, int line);
+struct arcade_text_value game_text_number(double value, const char *source, int line);
 struct arcade_dialog_buffer {
     char16_t *data;
     size_t length, capacity;

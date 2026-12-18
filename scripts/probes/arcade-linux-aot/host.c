@@ -3657,6 +3657,22 @@ void game_dialog_append_text(struct arcade_dialog_buffer *buffer, const char16_t
     buffer->data[buffer->length] = 0;
 }
 
+struct arcade_text_value game_text_join(struct arcade_text_value left, struct arcade_text_value right,
+    const char *source, int line) {
+    struct arcade_text_value result = {0};
+    struct arcade_dialog_buffer buffer = {result.data, 0, sizeof(result.data) / sizeof(result.data[0])};
+    game_dialog_append_text(&buffer, left.data, source, line);
+    game_dialog_append_text(&buffer, right.data, source, line);
+    return result;
+}
+
+struct arcade_text_value game_text_number(double value, const char *source, int line) {
+    struct arcade_text_value result = {0};
+    struct arcade_dialog_buffer buffer = {result.data, 0, sizeof(result.data) / sizeof(result.data[0])};
+    game_dialog_append_number(&buffer, value, source, line);
+    return result;
+}
+
 static int dialog_decimal_digits(double value, char digits[DBL_DECIMAL_DIG + 2], int *exponent) {
     char scientific[48];
     int count = 0;

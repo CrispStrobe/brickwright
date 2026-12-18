@@ -1310,7 +1310,11 @@ game_continue_after_tile_move(${resume});`));
             orderedCoordinates(nodes, scope, preciseCall) : orderedIntegers(nodes, scope, integerCall);
     }
 
-    function arcadeExpression (form, scope) {
+    function arcadeExpression (form, scope, expectedType) {
+        if ((expectedType === 'text' && (ts.isStringLiteralLike(form) || ts.isTemplateExpression(form))) ||
+            (isDialogConcatenation(form, scope) && (expectedType === 'text' || usesTextBinding(form, scope)))) {
+            return {type: 'text', code: textValue(form, scope)};
+        }
         if (constantImage(form, scope)) {
             return {type: IMAGE_REFERENCE, code: authoredImageValue(form)};
         }
@@ -2786,6 +2790,12 @@ game_continue_after_tile_move(${resume});`));
         return procedure.parameterTypes ??= procedure.definition.parameters.map(node => {
             const enumName = procedure.namespace && node.type && procedure.namespace + '.' + name(node.type);
             const type = values.parameterType(node, enumName);
+            if (node.initializer) {
+                const value = node.initializer;
+                const literal = (type === 'number' && ts.isNumericLiteral(value)) ||
+                    (type === 'boolean' && [ts.SyntaxKind.TrueKeyword, ts.SyntaxKind.FalseKeyword].includes(value.kind));
+                if (!literal) refuse(value, 'Use a number or boolean literal for an Arcade parameter default.');
+            }
             return type === 'number' && motionValues.has(node) ? 'real' : type;
         });
     }
@@ -2799,7 +2809,18 @@ game_continue_after_tile_move(${resume});`));
             refuse(form, 'Call an Arcade procedure without shadowing its name.');
         }
         const types = procedureParameterTypes(procedure);
-        const nodes = call(form, types.length);
+        const parameters = procedure.definition.parameters;
+        const required = parameters.findLastIndex(parameter => !parameter.initializer) + 1;
+        let nodes;
+        if (required === types.length) {
+            nodes = call(form, types.length);
+        } else {
+            if (form.questionDotToken || form.typeArguments || form.arguments.length < required ||
+                form.arguments.length > types.length) {
+                refuse(form, `Expected an Arcade call with ${required} to ${types.length} arguments.`);
+            }
+            nodes = parameters.map((parameter, index) => form.arguments[index] ?? parameter.initializer);
+        }
         const args = nodes.map((node, index) => {
             const type = types[index];
             const code = type === SPRITE_REFERENCE ? spriteArgument(node, scope) :
@@ -2906,6 +2927,7 @@ game_continue_after_tile_move(${resume});`));
             procedure.privateScope && (!ts.isIdentifier(node) || namespaceDeclaration(node) !== procedure.privateScope) ||
             procedure.resultType || procedure.unsupportedResult ||
             ![undefined, ts.SyntaxKind.VoidKeyword].includes(procedure.definition.type?.kind) ||
+            procedure.definition.parameters.some(parameter => parameter.initializer) ||
             procedureParameterTypes(procedure).join(',') !== 'number,number') {
             refuse(node, 'Use a synchronous Arcade handler with two required number arguments and a void result.');
         }
@@ -3055,14 +3077,46 @@ game_continue_after_tile_move(${resume});`));
         return ts.isCallExpression(node) && ['game.splash', 'game.showLongText'].includes(name(node.expression));
     }
 
-    function isDialogConcatenation (node) {
-        return ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken &&
-            (isDialogString(node.left) || isDialogString(node.right));
+    function usesTextBinding (node, scope) {
+        if (ts.isIdentifier(node)) return scope.get(node.text)?.type === 'text';
+        if (ts.isParenthesizedExpression(node)) return usesTextBinding(node.expression, scope);
+        return ts.isBinaryExpression(node) && (usesTextBinding(node.left, scope) || usesTextBinding(node.right, scope));
     }
 
-    function isDialogString (node) {
-        if (ts.isParenthesizedExpression(node)) return isDialogString(node.expression);
-        return ts.isStringLiteralLike(node) || ts.isTemplateExpression(node) || isDialogConcatenation(node);
+    function isDialogConcatenation (node, scope) {
+        return ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken &&
+            (isDialogString(node.left, scope) || isDialogString(node.right, scope));
+    }
+
+    function isDialogString (node, scope) {
+        if (ts.isParenthesizedExpression(node)) return isDialogString(node.expression, scope);
+        return ts.isStringLiteralLike(node) || ts.isTemplateExpression(node) ||
+            ts.isIdentifier(node) && scope.get(node.text)?.type === 'text' || isDialogConcatenation(node, scope);
+    }
+
+    function textValue (node, scope) {
+        const literal = (part, text) => `(struct arcade_text_value){${textSpriteLiteral(part, text, true, 128)}}`;
+        const join = (left, right) => `game_text_join(${left}, ${right}, __FILE__, __LINE__)`;
+        function operand (part) {
+            const value = values.expression(part, scope, 'text');
+            if (value.type === 'text') return value;
+            if (value.type === 'boolean') return {type: 'text', code:
+                `((${value.code}) ? (struct arcade_text_value){u"true"} : (struct arcade_text_value){u"false"})`};
+            if (['number', 'real'].includes(value.type)) return {type: 'text', code:
+                `game_text_number(${value.code}, __FILE__, __LINE__)`};
+            refuse(part, 'Use text, numbers or booleans inside an Arcade string.');
+        }
+        if (ts.isStringLiteralLike(node)) return literal(node, node.text);
+        if (ts.isBinaryExpression(node)) {
+            const parts = [node.left, node.right];
+            return sequence(parts, parts.map(operand), ([left, right]) => join(left, right));
+        }
+        let code = literal(node.head, node.head.text);
+        for (const {expression, literal: suffix} of node.templateSpans) {
+            code = sequence([node, expression], [{type: 'text', code}, operand(expression)],
+                ([left, right]) => join(join(left, right), literal(suffix, suffix.text)));
+        }
+        return code;
     }
 
     function dialogArgument (node, scope, label, multiline, limit, optional = false, encode = dialogLiteral) {
@@ -3084,13 +3138,18 @@ game_continue_after_tile_move(${resume});`));
                 }
                 return;
             }
-            if (isDialogConcatenation(part)) {
+            if (isDialogConcatenation(part, scope)) {
                 append(part.left);
                 append(part.right);
                 return;
             }
             const value = coordinateOperand(part, scope) ?
                 {type: 'real', code: coordinateExpression(part, scope)} : values.expression(part, scope);
+            if (value.type === 'text') {
+                appendText(`(${value.code}).data`);
+                if (testPresence) code = `(${data}[0] ? ${data} : NULL)`;
+                return;
+            }
             if (!['boolean', 'number', 'real'].includes(value.type)) {
                 refuse(part, 'Use text, numbers or booleans in an Arcade dialog.');
             }
@@ -3123,7 +3182,7 @@ game_continue_after_tile_move(${resume});`));
 
     function textSpriteArgument (node, scope, allowNull = false) {
         if (allowNull && node.kind === ts.SyntaxKind.NullKeyword) return {code: 'u""'};
-        if (!isDialogString(node)) refuse(node, 'Use an Arcade text literal, concatenation or template.');
+        if (!isDialogString(node, scope)) refuse(node, 'Use an Arcade text literal, concatenation, template or string parameter.');
         return dialogArgument(node, scope, 'sprite_text', true, 128, false, textSpriteLiteral);
     }
 
