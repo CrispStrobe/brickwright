@@ -8,6 +8,7 @@
 // installed copy so a reload works offline. Installation, inspection and removal
 // are delegated to the adapter, under the inventory's installation name, in
 // IndexedDB (CrispLLVM's default backend; sw.js purges only Cache Storage).
+import {remoteToolchainsAllowed} from '../distribution-policy.js';
 import inventory from '../runtime-package-inventory.mjs';
 
 export const LLVM_PACKAGE_ID = 'crispllvm-wasm';
@@ -94,6 +95,9 @@ const defaultImport = url => import(/* webpackIgnore: true */ url);
  */
 export async function loadLlvmAdapter ({record = llvmPackRecord(), from = 'auto', openStore = openInstallation,
     fetchImpl = globalThis.fetch, importModule = defaultImport} = {}) {
+    if (!remoteToolchainsAllowed()) {
+        throw new LlvmPackError('unavailable', 'Optional remote compiler packs are disabled in this store build.');
+    }
     if (!record) throw new LlvmPackError('unavailable', 'This build has no CrispLLVM pack.');
     const pin = record.integrity.manifest;
     const readers = [];
@@ -145,7 +149,7 @@ export async function loadLlvmAdapter ({record = llvmPackRecord(), from = 'auto'
 
 /** Offline installation state for the Toolchains dialog and route availability. */
 export async function inspectLlvmPack ({record = llvmPackRecord(), openStore = openInstallation, ...options} = {}) {
-    if (!record) return {available: false, installed: false, complete: false};
+    if (!remoteToolchainsAllowed() || !record) return {available: false, installed: false, complete: false};
     const installation = await openStore(record.cacheName);
     if (!installation) return {available: true, installed: false, complete: false};
     const installed = installation.record;

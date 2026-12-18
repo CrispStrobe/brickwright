@@ -16,11 +16,10 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 cc = "1"
 
-# `devtools` ships the web inspector in release builds too (brickwright-ios had a
-# web-inspector toggle); it's an educational tool, so the inspector staying
-# available is a feature, not a leak.
+# `devtools` is an opt-in Cargo feature (enabled on direct/dev builds, omitted
+# from Apple App Store builds to keep the release surface minimal).
 [dependencies]
-tauri = { version = "2", features = ["devtools"] }
+tauri = { version = "2", features = [] }
 # Exact permissive fork pin. Upstream 0.5.3 synchronously waits for BlueZ and panics from init()
 # when Bluetooth is absent; this adds the backwards-compatible nonblocking initializer used below.
 tauri-plugin-blec = { git = "https://github.com/CrispStrobe/tauri-plugin-blec", rev = "d22466eef77128ec08a47283d6bbc5f81f269367" }
@@ -108,7 +107,11 @@ tauri-plugin-share = { path = "vendor/tauri-plugin-share" }
 [features]
 # Used by the desktop entrypoint (main.rs) to avoid the extra console window.
 custom-protocol = ["tauri/custom-protocol"]
-# LAN peer sessions (task E11). NOT a default feature, and it must never become one without a
+# Opt-in WebView inspector for direct/developer builds (omitted from Apple App Store builds).
+devtools = ["tauri/devtools"]
+# Opt-in iOS MFi ExternalAccessory backend (requires LEGO MFi PPID; omitted from App Store builds).
+ios-mfi = []
+# LAN peer sessions (task E11, docs/PEERS-SECURITY-REVIEW.md). NOT a default feature, and it must never become one without a
 # new review: docs/PEERS-SECURITY-REVIEW.md. With it off there is no listener, no peer command
 # and no peer capability (test/peers-gate.test.mjs). Build with `--features peers`, and build
 # the web side with BW_ENABLE_PEERS=1, or the app carries one half without the other.

@@ -19,11 +19,20 @@ fn catalog() -> Result<BTreeMap<String, Artifact>, String> {
     serde_json::from_str(CATALOG).map_err(|error| error.to_string())
 }
 
+fn machine_images_denied() -> bool {
+    match option_env!("BW_REMOTE_MACHINE_IMAGES_POLICY").or(option_env!("BW_REMOTE_CODE_POLICY")) {
+        Some("deny") => true,
+        Some("allow") => false,
+        _ => matches!(
+            option_env!("BW_DISTRIBUTION_CHANNEL"),
+            Some("apple-app-store") | Some("google-play")
+        ),
+    }
+}
+
 #[tauri::command]
 pub async fn download_machine_media(artifact_id: String) -> Result<tauri::ipc::Response, String> {
-    if option_env!("BW_REMOTE_MACHINE_IMAGES_POLICY").or(option_env!("BW_REMOTE_CODE_POLICY"))
-        == Some("deny")
-    {
+    if machine_images_denied() {
         return Err("This build uses local machine media only".into());
     }
     let catalog = catalog()?;

@@ -262,3 +262,27 @@ byte-identical blocks↔C round-trip. The shipped ROM still comes from
 `scripts/build-machine-roms.mjs`; regenerating it from the block/C path and
 explicit refusal paths remain open. Synced the vendored compiler (overlay and
 packages mirror) at `sb3-creator@e82e6205`.
+
+
+EX-01/EX-02 block-C ROM verification: fixed the music-workstation block key
+conditions to active-low (`= 0`), and added a native-toolchain gate in
+`sb3-creator/test/machine-roms-boot.test.mjs` that compiles both executable
+`program.bw` files with the installed cc65 (`cl65`) and SDCC (`sdcc` +
+`makebin`) and boots the resulting ROMs on machines extracted from their own
+circuits. The music ROM observes VIA `$55`, 13 lit glyph pixels, silent AY at
+rest, key 0 -> `$10`/440 Hz, key 2 -> `$12`/568 Hz and release -> `$55`/silent;
+the Z80 ROM observes 320x200 CRTC, shared-RAM `A`, ACIA `K` and PS/2 byte
+`$32` landing at `$F001`/`$F000`. The committed ROM generator remains
+hand-assembled; the block/C route is qualified experimentally.
+
+
+EX-01/EX-02 shipped-ROM pipeline complete: `sb3-creator` now builds
+`z80-text-terminal/rom.bin` with `scripts/build-block-roms.mjs` from
+`program.bw -> generateC() -> SDCC + makebin`, and
+`w65c02-music-workstation/rom.bin` from `program.bw -> generateC()` plus the
+linker config -> `cl65` with a tiny reset-vector assembly file. The hand
+assemblies for those two images were removed from `build-machine-roms.mjs`
+(which still generates the other pure-JS images). `machine-roms-boot` asserts
+the fresh toolchain build equals the committed binary and boots to the
+expected behaviour. Brickwright refreshed its fixtures' ROM SHA-256 values and
+pins at `sb3-creator@404e053d`.
