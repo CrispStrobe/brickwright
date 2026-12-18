@@ -1308,7 +1308,45 @@ The audit and playback receipts are at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-flips-outlines-qualification/`
 on the VPS.
 
+### Cycle 112 after numeric event kinds and slash endings
+
+The native audit rose from 336 to **339 smoke passes out of 1,199**.
+All 336 previous passes retained their six sampled RGB hashes.
+Pinned offline PXT also compiled `HelloKittyLover22/HaterDodge`, `emoltz/30-minute-game`, `ahilrahaman12-cloud/the-rise-of-the-hungry-kitty`.
+`ripkinz/under-the-under-the-undertale` advanced to a text procedure
+parameter. `Usershame/platformer` advanced to validation of its generated
+tilemap companion.
+
+All 231 probe tests passed. Four new replays matched 60 frames against
+pinned PXT, covering same-value enum aliases, both ending APIs, and a
+numeric kind that triggers the slash effect on tile contact. The
+tile-contact replay compares stable frames between effect steps.
+Its earlier transition sample is recorded with the matching previous
+native frame. A native restart reproduced the initial slash artwork.
+The existing melt, splatter, and dissolve replays matched 48 frames.
+
+The audit and playback receipts are at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-enum-slash-qualification/`
+on the VPS.
+
 ### Next Linux Arcade capabilities
+
+- **Text parameters and optional procedure defaults.** Use
+  `showUndertaleTextBubble` in `ripkinz/under-the-under-the-undertale`.
+  Its required text argument and omitted numeric default are the first
+  blockers after enum event kinds. Trace operand evaluation, lexical
+  binding, and when PXT evaluates a default. Reuse the text rendering
+  path, replay literal and computed text arguments, and cover a supplied
+  default override and an omitted argument. Re-audit the unchanged
+  project and record its next blocker.
+
+- **Legacy generated tilemap companions.** Use `Usershame/platformer`,
+  authored against Arcade 1.2.9. Compare the saved `tilemap.g.ts` to
+  regeneration from the declared JRES in the pinned workspace. Identify
+  the precise generation differences and admit only proven equivalents
+  through companion validation. Replay tile lookups and map decoding,
+  and keep cases that change cells, artwork, or executable code rejected.
+  Re-audit the unchanged project and verify its slash ending if it runs.
 
 - **Frame callbacks registered from setup procedures.** Start with
   `screenShake` in `NeverStopTheCoder/Crazy-effect-extension/Uu.ts`.
