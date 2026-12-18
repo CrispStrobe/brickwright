@@ -555,3 +555,158 @@ arrays, checks busy/done transitions and unchanged 512K SRAM guard bytes,
 and verifies scanout -> CPU -> engine arbitration order with zero conflicts.
 bw-board ENG-18 and Brickwright VID-07 are marked complete, closing the
 BB-VIDEO task series VID-01 through VID-07.
+
+
+LAB-18 completed: `bw-board` `47dbabcc` adds removable-card support to
+`src/sdcard-spi.js` and `test/lab18-sdcard-spi.test.mjs`. The test drives
+the existing W65C02 VIA bit-banged SPI master to read, CMD24-write, save
+and reopen one 512-byte block while neighboring blocks stay identical,
+including reopening the captured card image in a fresh machine; an
+out-of-range CMD24 is refused with `$20` without touching saved data.
+`eject()` leaves MISO idle-high and ignores clocks, so commands time out at
+`$FF`, mid-read transfers return a visibly incomplete tail, and a mid-write
+partial frame is discarded without committing; `insert()` requires re-init
+and preserves the last saved image, after which a complete write succeeds.
+bw-board ENG-33 SPI-SD first stage and Brickwright LAB-18 are marked
+complete.
+
+
+LAB-21 completed: `bw-board` `7bcf9563` adds
+`test/lab21-bcd-calculator.test.mjs`, wiring a two-digit BCD calculator on
+BoardImpl from four 74HC283 adders plus 74HC32/74HC08 correction and
+invalid-input logic. It proves decimal correction 09+01→10 with the ones
++6 correction asserted, 99+01→00 with the hundreds carry and both digit
+corrections, a vector sweep against independent decimal arithmetic, and an
+invalid-input flag for out-of-range BCD digits on either input/digit while
+valid 99+99 stays unflagged. bw-board ENG-37 BCD stage and Brickwright
+LAB-21 are marked complete.
+
+
+LAB-15 completed: `bw-board` `d2af0603` adds
+`test/lab15-parallel-handshake.test.mjs`. The circuit wires a 74HC374
+output latch whose capture clock is REQ AND NOT ACK (74HC04 + 74HC08).
+The test transfers every byte 0x00..0xFF exactly once through the
+request/acknowledge handshake, verifies the latch holds data while ACK is
+active, then holds ACK asserted while presenting another byte and changing
+the bus to prove capture stalls with no duplicate; releasing ACK captures
+the waiting byte exactly once and a follow-up zero byte transfers normally.
+bw-board ENG-32 parallel-handshake stage and Brickwright LAB-15 are marked
+complete.
+
+
+LAB-12 completed: `bw-board` `e2ccaf9c` adds `src/serial-terminal.js` and
+`test/lab12-two-serial-terminals.test.mjs`. `SerialTerminal` wraps the
+shared 8N1 edge schedule/decoder with per-terminal baud, decoded received
+bytes, and framing-error counts/callback; `createUartRx` now exposes
+framing errors without changing its byte output. Tests exchange payloads
+including `0x00` both ways at 9600 and 115200 baud, report framing failures
+for 4800/19200 receivers against a 9600 sender while a matching receiver is
+clean, and verify `ByteLevelSerialBridge` labels itself non-bit-timed with
+no framing-error detection while still transporting bytes intact.
+bw-board ENG-32 serial stage and Brickwright LAB-15/LAB-12 are marked
+complete.
+
+
+LAB-13 completed: `bw-board` `464580fa` adds
+`test/lab13-optical-modem.test.mjs`. An active-low MCU/LED transmitter
+(idle high = LED dark, fail-safe) drives a 2 cm air `light_path` into a
+phototransistor receiver with a 10k load; the collector threshold is
+sampled at quarter-bit intervals into a 1000-baud UART edge decoder. The
+test recovers `0xA5` and a multi-byte `0x00/0x55/0xff` frame through the
+optical path with explicit dark-high/lit-low collector spans and zero
+framing errors. Blocking the beam makes path light zero and receiver dark
+high, so a frame sent during the outage decodes to nothing without framing
+garbage; restoring the beam lets the next `0x5A` frame decode and the
+collector modulate low again. bw-board ENG-32 optical stage and Brickwright
+LAB-13 are marked complete.
+
+
+LAB-14 completed: `bw-board` `9275001c` adds `src/fsk-modem.js` and
+`test/lab14-fsk-modem.test.mjs`. Continuous-phase FSK audio at 100 baud
+traces alternating 0/1 symbols at 1200 Hz mark and 2200 Hz space (<1%
+zero-crossing error) and recovers the pattern through a bandwidth-limited
+receiver with zero errors. Shifting receiver tuning +150 Hz remains inside
+the ±250 Hz tested passband and still decodes; shifting +400 Hz puts both
+symbols outside the passband and reports all symbols as measurable errors
+with ~400 Hz nearest-tone offsets rather than silent aliasing. bw-board
+ENG-32 FSK stage and Brickwright LAB-14 are marked complete.
+
+
+LAB-16 completed: `bw-board` `b9792b37` adds `src/packet-radio.js` and
+`test/lab16-packet-radio.test.mjs`. Addressed packet frames carry
+to/from/seq/len/payload with CRC-16/CCITT, acknowledgements, and a
+channel impairment hook for dropped or corrupted data/ACK traffic. Tests
+exchange addressed packets both ways while a third endpoint ignores them,
+retry a dropped packet once, bound an all-drop sender at exactly
+`maxRetries+1` attempts, suppress duplicate delivery on lost-ACK retry,
+and reject corrupted frames before delivery with counted CRC errors and
+zero bad payloads. bw-board ENG-32 packet stage (all five named link
+primitives now have executable engine stages) and Brickwright LAB-16 are
+marked complete.
+
+
+LAB-17 completed: `bw-board` `102bf94f` adds `src/cassette-program.js`
+and `test/lab17-cassette-loader.test.mjs`. Program bytes are framed with a
+CASS magic, length, load address and CRC-16, serialized LSB-first as
+LAB-14 FSK mark/space tones and saved as 16-bit mono PCM WAV. The test
+writes a small Z80 program to a WAV file, replays/decodes it, verifies the
+recovered bytes/CRC/load address, loads the bytes into an all-RAM Z80 and
+executes them to the expected `$3000=$5A`, `$3001=$5B` stores and HALT.
+Truncating the final CRC byte or cutting mid-symbol produces a well-formed
+WAV that raises `CassetteLoadError`; raw WAV truncation is rejected as WAV
+damage. bw-board ENG-33 cassette stage and Brickwright LAB-17 are marked
+complete.
+
+
+LAB-19 completed: `bw-board` `e4974730` adds `src/compactflash.js` and
+`test/lab19-compactflash.test.mjs`. `CompactFlash8` models the 8-bit
+task-file ports (DATA, ERROR, SECTOR COUNT, LBA0–2, DEVICE,
+STATUS/COMMAND) with READ/WRITE SECTORS staging, 24-bit LBA sector bounds,
+DRDY/DRQ/ERR status, IDNF/ABRT error codes and removable-card eject/insert.
+Tests save and reload a 512-byte sector through the data and status ports
+and reopen on a fresh card, reject out-of-range reads/writes and unsupported
+commands without changing the image, and verify missing-card/mid-write
+removal reads `$FF`, ignores writes and preserves the last saved sector
+after reinsertion. bw-board ENG-33 CompactFlash stage and Brickwright LAB-19
+are marked complete; floppy remains open.
+
+
+LAB-20 completed: `bw-board` `4c281e0d` adds
+`test/lab20-floppy-controller.test.mjs` exercising the existing uPD765 over
+its DMA hook. It seeks to cylinder 2/head 1, reads sector 5 byte-for-byte,
+writes a scratch sector without touching neighbours, remounts the saved
+image on a fresh controller and reloads the scratch copy. Write protection
+reports ST1.NW/ST3.WP and leaves the image untouched; missing/ejected media
+moves zero bytes and reports ST0.NR/ST1.MA; an invalid track parks the head
+at 39 with PCN 45, fails reads with ST1.ND/ST2.WC and recovers via
+RECALIBRATE to track 0. bw-board ENG-33 floppy stage (all four storage
+adapters now have executable stages) and Brickwright LAB-20 are marked
+complete.
+
+
+LAB-22 completed: `bw-board` `cf7c6007` adds `src/rpn-calculator.js`
+and `test/lab22-rpn-calculator.test.mjs`. `RpnCalculator` records
+before/after stack snapshots for every enter/add/subtract/multiply/divide/
+clear operation; `7 5 - 3 *` evaluates to 6 with all five transitions
+checked. Underflow on empty or single-operand stacks, division by zero,
+max-depth overflow and invalid values return refusal records with the stack
+byte-for-byte unchanged so later operations recover. bw-board ENG-37 RPN
+stage and Brickwright LAB-22 are marked complete.
+
+
+CI follow-up: `bw-board` picked up merged SPICE ComplexSparseLU (#903) and
+Brickwright isolated desktop packaging now also copies
+`overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json` (commit
+`35120409e4`), fixing the SPIKE package compile include_str lookup.
+
+
+LAB-23 completed: `bw-board` `90acb9b7` adds `src/floating-calculator.js`
+and `test/lab23-floating-calculator.test.mjs`. The published binary16
+teaching format (1 sign/5 exponent/10 fraction, bias 15, subnormals,
+round-to-nearest ties-to-even, overflow to Infinity) is verified against
+independently encoded constants: exponent alignment of 1 + 2^-10 → 0x3c01
+with aligned significand trace, tie-to-even both down (0x4000) and up
+(0x4002), exact and cross-exponent cancellation (2 - 1.0009765625 →
+0x3bfe), overflow of 65504 + 65504 → +Infinity and negative overflow →
+-Infinity, plus +0/Infinity/NaN handling. bw-board ENG-37 floating-point
+stage and Brickwright LAB-23 are marked complete.

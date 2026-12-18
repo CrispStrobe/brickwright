@@ -609,6 +609,69 @@
           "crispllvm-adapter.js"
         ]
       }
+    },
+    {
+      "id": "crispllvm-aarch64-i386-wasm",
+      "name": "CrispLLVM AArch64 + i386 WebAssembly pack",
+      "version": "0.1.0",
+      "kind": "compiler-toolchain",
+      "targets": [
+        "aarch64-console",
+        "i386-console"
+      ],
+      "compilerLicense": {
+        "declaredSpdx": "Apache-2.0 WITH LLVM-exception",
+        "status": "permissive-declared",
+        "licenseUrl": "https://github.com/llvm/llvm-project/blob/6532c21545b74e8dbc62183785d397da73e2442e/llvm/LICENSE.TXT",
+        "sourceUrl": "https://github.com/llvm/llvm-project/releases/tag/llvmorg-23.1.7",
+        "buildInfoUrl": "https://github.com/CrispStrobe/CrispLLVM/tree/a1a18229d4c4902265a3bb8993b9496bf3c7d8db/packs/aarch64-i386",
+        "note": "Clang and LLD built unmodified from llvmorg-23.1.7 with AArch64 and X86 backends for Raspberry Pi (AArch64) and 386 protected-mode targets."
+      },
+      "runtimeLicense": {
+        "status": "declared-per-file",
+        "evidenceUrl": "https://github.com/CrispStrobe/CrispLLVM/blob/a1a18229d4c4902265a3bb8993b9496bf3c7d8db/lock/package-allowlist.json",
+        "note": "Every member carries its own license in the pinned manifest; target runtimes are inventoried separately from the compiler."
+      },
+      "delivery": "optional-user-download",
+      "bundled": false,
+      "origin": "https://crispstrobe.github.io/CrispLLVM/packs/aarch64-i386/0.1.0/",
+      "cacheName": "bw-llvm-aarch64-i386-v1",
+      "storage": "indexeddb",
+      "files": [
+        "manifest.json",
+        "clang.mjs",
+        "clang.wasm",
+        "lld.mjs",
+        "lld.wasm",
+        "compiler.mjs",
+        "browser-worker.mjs",
+        "host.mjs"
+      ],
+      "integrity": {
+        "status": "manifest-pinned",
+        "algorithm": "SHA-256",
+        "sourceRevision": "a1a18229d4c4902265a3bb8993b9496bf3c7d8db",
+        "release": "aarch64-i386-v0.1.0",
+        "releaseUrl": "https://github.com/CrispStrobe/CrispLLVM/releases/tag/aarch64-i386-v0.1.0",
+        "manifest": {
+          "sha256": "c7fca8f37bf045c3fdb3cab3abd4f8217733d9c32dbfbf1fbfc569379aa6718c",
+          "bytes": 55126
+        },
+        "archive": {
+          "filename": "crispllvm-aarch64-i386-0.1.0.tar.gz",
+          "sha256": "2f186f7d594ec632d99b516265f4658fa9de65c9f28210362c859c1c1bea1877"
+        },
+        "note": "The pinned manifest lists all 321 members with their length and SHA-256; direct builds verify the manifest against this pin and apple-app-store builds refuse remote downloads."
+      },
+      "buildExclusions": {
+        "directories": [
+          "crispllvm-aarch64-i386"
+        ],
+        "filenames": [
+          "clang.wasm",
+          "lld.wasm"
+        ]
+      }
     }
   ]
 }
