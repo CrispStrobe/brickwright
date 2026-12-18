@@ -384,3 +384,40 @@ ordered 62-write AY/VDP/VIA trace; editing each source's first AY R0 setup
 value `71 -> 70` changes exactly that one write. `c-llvm-mos` and
 `crispbasic` are listed unavailable with actionable reasons pointing at the
 available cc65/assembly routes.
+
+
+VID-01 complete: `bw-board` `79f87e95` adds
+`test/vid01-discrete-matrix.test.mjs`. The test wires a real 555 R/C
+astable (R1=R2=10 kΩ, C=100 nF, ~2.079 ms period, not the free-running
+params shortcut) to a 74LS161 counter, 74HC138 active-low column decoder,
+28C256 row-data ROM and an 8×8 matrix with a scan-matched 16.632 ms POV
+window. It observes all eight columns selected alone, ~481 Hz counter
+steps visiting all eight scan positions, a complete 64-pixel glyph at
+~0.125 brightness (1/8 duty), A8/A9 ROM bank switching across three
+shifted-dot frames and an all-on frame, and a Q0/Q1 address swap into the
+74HC138 that permutes the lit columns exactly. The matrix model now maps
+any real duty above the display floor to at least dim level 1 (round()
+had quantized 1/8 duty to off), with a level test added.
+
+VID-02 complete: `bw-board` `152a5ffe` adds
+`test/vid02-glyph-shift-terminal.test.mjs`: a 28C256 glyph ROM loads
+rows into a 74HC165 whose QH serializes D7..D0 MSB-first; changing one
+ROM glyph row changes only that row's stream. `MC6845` gains observable
+`displayAddress(col,row)` and `scanCell(col,row,scanLine)` (MA/RA,
+glyph byte, cursor inversion and pixel bits) used by `rgba()`;
+`z80-debug` `peripheralState('crtc')` now also exposes `firstCellAddr`,
+`lastCellAddr` and the first visible `scanRow`. Tests prove a changed
+glyph row alters both referencing cells, display start wrap and cursor
+addressing at first/last cells, and a Z80 terminal ROM programming
+start=`0x020`/cursor=`0x407` with 'A' rendered at both visible ends.
+
+VID-03 complete: `bw-board` `cc347484` adds `src/tile-table.js`, a
+card-agnostic color tile editor/tile-table API binding one admitted card
+at a time (`tileTableFor` refuses multiple cards unless `{cardName}` is
+given). TMS9918A gains name-table and Graphics-II pattern/color address
+helpers; TileVGA gains structured tilemap/palette/4bpp-charset
+accessors. The same original 8×8 tile grids render the expected palette
+and pattern on W65C02 TMS9918, Z80 TMS9918 and TileVGA cards, changing
+one name-table entry changes only that cell, and TileVGA palette recolour
+updates pixels through the programmable palette
+(`test/vid03-tile-table.test.mjs`).

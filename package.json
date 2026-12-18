@@ -174,7 +174,7 @@
         "@babel/parser": "7.26.2",
         "@xterm/xterm": "6.0.0",
         "acorn": "8.14.0",
-        "bw-board": "github:CrispStrobe/bw-board#5febb619882e5cbf74a339589ac0b6e2919ab1a1",
+        "bw-board": "github:CrispStrobe/bw-board#cc3474849b031fce8da81696c6e43bbd0daddb7d",
         "bw-circuit-ui": "github:CrispStrobe/bw-circuit-ui#6a7c3b9a068fa493a2b6f0f42a0dab947533b37a",
         "digitaljs": "^0.14.2",
         "jszip": "3.10.1",
