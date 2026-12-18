@@ -1648,7 +1648,29 @@ normal sprite clipping and image replacement. Both sprite regressions
 run with `verify-named-sprites.mjs` and compare pixels and positions to
 pinned MakeCode.
 
+The full audit increased from 360 to 362 native smoke passes out of
+1,199. All 360 prior passes preserved their frame hashes. The newly
+passing `BLEXTO/corre-o-te-moris` and
+`pslib-cz/2020p2web-makecode-project-mireknovakP2` also compiled in
+pinned MakeCode. In longer playback, `BLEXTO/corre-o-te-moris` created
+its 16 × 199 wall at 1,000 ms and entered the loss screen. The first
+four samples matched. The loss screen differed at the 1,030 ms
+MakeCode sample. The evidence includes both frames and the native trace.
+The change adds 184,000 bytes of zero-initialized storage to the Linux
+host object for tile contacts. VPS evidence is at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-named-sprite-qualification/`.
+
 ### Next Linux Arcade capabilities
+
+- **Confirmation and text prompts in expressions.** Use the exact
+  `host.sayText(intro(game.ask(...), game.askForString(...)))` call in
+  `J-Han69/adventure-Nickle` to drive the work. Compare `ask.ts` and
+  `prompt.ts` in the pinned PXT game package against the numeric-prompt
+  continuation. Preserve left-to-right argument evaluation and the sprite
+  receiver across both waits. Replay accept, cancel, held buttons, text
+  editing and continuation after dismissal against PXT. Compare the chosen
+  Boolean and string, dialog frames and final speech. Re-audit the
+  unchanged archived project and record its next blocker or smoke pass.
 
 - **Per-iteration and suspending frame callback captures.** Extend the setup
   closure to bindings declared inside loops and to setup procedures
