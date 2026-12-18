@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: BSD-3-Clause
+import {clockFrames} from './lib/crisplib-i2c-trace.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
@@ -370,6 +371,41 @@ if (process.env.CRISPLIB_CHECK_DIGITAL_CONTROLS) {
     }
 }
 
+if (process.env.CRISPLIB_CHECK_CALENDAR) {
+    test('commits bounded extended I2C frames and probes the EEPROM address', {timeout: 60000}, async () => {
+        assert.deepEqual(await page.evaluate(() => window.bench.exerciseI2cFrames()), {
+            shortFrame: 'invalid-level', excess: 'invalid-level', wrongBus: 'invalid-level', abandoned: 'invalid-level',
+            uncommitted: 255, write: 0, ready: 0, missing: -3, read: 0,
+            bytes: [0, 17, 34, 51, 68, 85, 102, 255]
+        });
+    });
+    const card = crispLibCircuitExamples().find(entry => entry.id === 'crisplib-ds3231');
+    for (const language of languages) {
+        for (const board of crispLibCircuitAvailability('ds3231').targets) {
+            test(language + ' sets the hosted DS3231 calendar on ' + board, {timeout: 150000}, async () => {
+                const variant = card.variants.find(({codeExample}) =>
+                    codeExample.language === (language === 'crispbasic' ? 'basic' : language));
+                assert.ok(variant);
+                const source = board === 'arduino-uno' ? variant.codeExample.source : null;
+                const result = await page.evaluate(([lang, target, code]) =>
+                    window.bench.runBench(lang, 'ds3231', false, code, target, null, 120000),
+                [language, board, source]);
+                assert.equal(result.status, language === 'crispbasic' ? 'completed' : 0, result.text);
+                assert.match(result.text, /CIRCUIT[- ]OK/);
+                assert.equal(result.released, true);
+                const frames = clockFrames(result.i2cEdges);
+                assert.deepEqual(frames.map(frame => frame.values), [
+                    [0xd0, 0, 0x59, 0x59, 0x23, 4, 0x28, 2, 0x24],
+                    [0xd0, 0], [0xd1, 0, 0, 0, 5, 0x29, 2, 0x24],
+                    [0xd0, 0x0f], [0xd1, 0x80]
+                ]);
+                assert.equal(frames[2].repeated, true);
+                assert.equal(frames[4].repeated, true);
+            });
+        }
+    }
+}
+
 if (process.env.CRISPLIB_CHECK_DISPLAY_CONTROLS) {
     const cards = new Map(crispLibCircuitExamples().map(card => [card.id, card]));
     const displays = ['seven-segment', 'hd44780', 'lcd20', 'max7219', 'ssd1306', 'sh1106'];
@@ -438,7 +474,7 @@ if (process.env.CRISPLIB_CHECK_API_DOCS && process.env.CRISPLIB_SDK_DIR) {
     const pages = {pwm: 'led-pwm', motor: 'l293d'};
     // Each number is the quick start's last printed value on the authored Uno fixture.
     const expectedConsole = {
-        gpio: 1, pwm: 0, motor: 0, pcf8574: 0, hd44780: 0, ds3231: 0,
+        gpio: 1, pwm: 0, motor: 0, pcf8574: 0, hd44780: 0, ds3231: 29,
         mcp4725: 2048, at24c02: 91, max7219: 0, mcp3008: 2500, bh1750: 156,
         as5600: 2700, ssd1306: 0, sh1106: 0, bmp280: 9876, servo: 0, tcs34725: 195,
         ina219: 4800, mpu6050: 1000, veml7700: 2688, sgp30: 38,

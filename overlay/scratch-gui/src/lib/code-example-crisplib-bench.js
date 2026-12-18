@@ -137,7 +137,7 @@ const suites = [
         setup(11, 1, 2), setup(12, 79), setup(12, 75)
     ]},
     {id: 'ds3231', comment: 'DS3231 real-time clock',
-        observe: 'Watch the date roll from February 28 to 29 in the leap-year fixture.', checks: [
+        observe: 'Set February 28 at 23:59:59 and read the calendar after midnight. Weekdays start with Sunday = 1.', checks: [
         [17, [19, 18, 0], 1, 'sample'], [17, [19, 18, 1], 471, 'sample'],
         setup(17, 19, 18, 2), [17, [19, 18, 0], 0, 'sample'],
         [16, [19, 18, 5, 13], -1, 'check'],
@@ -327,6 +327,24 @@ const presentationChecks = (bench, checks, verify, repeat, device) => {
             namedStep('MatrixClear', []), setup(4, 200),
             namedStep('MatrixRowWithPixel', [0, 2, 1], 4, 'Updated row mask'),
             namedStep('MatrixRow', [1, previousReading]), setup(4, 200)];
+    }
+    if (bench === 'ds3231' && !repeat) {
+        const pins = remapCrispLibArguments(device, 14, [19, 18]);
+        return [
+            namedStep('RtcSelect', pins),
+            namedStep('RtcSetDateTime', [2023, 2, 29, 23, 59, 59], -1),
+            namedStep('RtcSetDateTime', [2024, 2, 28, 23, 59, 59]),
+            setup(4, 1000),
+            namedStep('RtcReadClock', pins),
+            namedStep('RtcOscillatorStopped', pins, 1),
+            namedStep('RtcYear', [], 24, 'Year since 2000'),
+            namedStep('RtcMonth', [], 2, 'Month'),
+            namedStep('RtcDay', [], 29, 'Day of month'),
+            namedStep('RtcWeekday', [], 5, 'Weekday'),
+            namedStep('RtcHour', [], 0),
+            namedStep('RtcMinute', [], 0),
+            namedStep('RtcSecond', [], 0)
+        ];
     }
     if (bench === 'mcp4725') {
         const [scl, sda] = remapCrispLibArguments(device, 18, [19, 18]);

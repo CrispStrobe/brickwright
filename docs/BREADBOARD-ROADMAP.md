@@ -130,6 +130,24 @@ Z80-04 joins those paths. Decode the CRTC and keyboard separately before
 combining them. The simple A7 split of the first text fixture occupies the
 whole low half of port space.
 
+## BB-EXAMPLES
+
+### Executable gallery examples, faces and controller widgets
+
+The seeded P0 gallery entries (`pc115-the-stack`, `w65c02-music-workstation`,
+`z80-text-terminal`) ship seated circuits, lessons, generated ROMs and tests.
+The two computer entries currently use ROM-generator pipelines and
+comment-only `program.bw` metadata; they still need executable block
+workspaces, source profiles, live controller widgets and block/code
+transpilation round-trips.
+
+| Task | Scope and prerequisite | Done when |
+|---|---|---|
+| EX-01 · P1 | Make `z80-text-terminal` executable from Code/Blocks with a `DEVICE Z80` program and block-extension primitives for the MC6850, MC6845, 74HC244 and PS/2 port window. | Editing the Blocks program regenerates ROM/register writes; blocks→C→pseudocode→blocks preserves the ACIA `K`, CRTC 40-column geometry and PS/2 poll; unsupported constructs give actionable reasons. |
+| EX-02 · P1 | Make `w65c02-music-workstation` executable from Code/Blocks with `DEVICE EATER6502` primitives for VIA, TMS9918 and AY-3-8912. | Edited Blocks/C source regenerates the reset sequence (VIA B `$55`, 13-pixel note, PA key scan, AY tone retune); round-trip blocks↔C↔pseudocode and unsupported constructs are tested. |
+| EX-03 · P1 | Add live controller widgets and matching circuit-editor faces for the music and Z80 terminals. | Controller widgets show live AY voices/registers, VIA B/keys and CRTC terminal/PS2 state instead of a static hint; they bind inputs/outputs, work in EN/DE and have browser tests; faces label machine audio separately from probe voltage and show missing-font state. |
+| EX-04 · P1 | Publish complete source profiles and regenerate artifacts for both computer examples. | Each example ships executable `program.bw`, source profile (assembly/C/CrispBASIC where supported), `controller.json` widgets, ROM hash checked against its generator, and all observations/limits in `EXPECTED.md`. |
+
 ## BB-VIDEO
 
 ### From a matrix to a graphics accelerator
