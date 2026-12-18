@@ -496,3 +496,18 @@ simplevga_card's vcc/gnd/bus/bank connector as a substitute, documents
 the full 28C256 programmer socket with `/WE` pin 27 and A14 pin 1 checked
 independently against the 62256 pinout, and records keyed pin tables,
 supplies and modes for cassette, SD, CompactFlash and floppy.
+
+
+VID-04 / ENG-17 completed: `bw-board` `c703d7e5` adds
+`src/discrete-vga.js` and `test/vid04-discrete-vga.test.mjs`. The documented
+`VGA_PROFILE` is 640x480@60 at 25.175 MHz (800x525 totals, negative sync,
+0.7 V RGB332 3-3-2 resistor DAC); `DiscreteVGA` runs counters, blanking and
+sync decode and looks up 8x8 picture blocks in a 32 KiB 28C256 image, while
+`VgaMonitor` consumes only RGB volts and sync logic levels. The test proves
+line/porch/pulse/frame counts over two frames, exact colour bars after a
+two-clean-frame lock, measured 31.78 us line / 16.683 ms frame periods,
+loss of lock and cleared frame on missing HSYNC or VSYNC followed by a
+two-frame relock, refusal after an invalid 816-pixel divider, a changed
+captured picture when the red DAC bit is removed, and that `SimpleVGA`
+stays independent. bw-board ENG-17 and Brickwright VID-04 are marked
+complete.
