@@ -274,3 +274,15 @@ rest, key 0 -> `$10`/440 Hz, key 2 -> `$12`/568 Hz and release -> `$55`/silent;
 the Z80 ROM observes 320x200 CRTC, shared-RAM `A`, ACIA `K` and PS/2 byte
 `$32` landing at `$F001`/`$F000`. The committed ROM generator remains
 hand-assembled; the block/C route is qualified experimentally.
+
+
+EX-01/EX-02 shipped-ROM pipeline complete: `sb3-creator` now builds
+`z80-text-terminal/rom.bin` with `scripts/build-block-roms.mjs` from
+`program.bw -> generateC() -> SDCC + makebin`, and
+`w65c02-music-workstation/rom.bin` from `program.bw -> generateC()` plus the
+linker config -> `cl65` with a tiny reset-vector assembly file. The hand
+assemblies for those two images were removed from `build-machine-roms.mjs`
+(which still generates the other pure-JS images). `machine-roms-boot` asserts
+the fresh toolchain build equals the committed binary and boots to the
+expected behaviour. Brickwright refreshed its fixtures' ROM SHA-256 values and
+pins at `sb3-creator@404e053d`.

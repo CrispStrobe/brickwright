@@ -4,7 +4,7 @@
   "revisions": {
     "bw-board": "734108e81a7bff4fda8802900a986cff18808ea6",
     "bw-circuit-ui": "f6f0704e155e0b99cc6d36b437ba3a3157a267fc",
-    "sb3-creator": "a6b8043709c2065a5947a3a2a7dfcc7b574e6333"
+    "sb3-creator": "404e053d6a4722fa11d4b214439a3685dd441d21"
   },
   "fixtures": [
     {
@@ -60,7 +60,7 @@
         "kind": "rom",
         "source": "scripts/build-machine-roms.mjs#MUSIC_WORKSTATION",
         "path": "overlay/scratch-gui/examples/w65c02-music-workstation/rom.bin",
-        "romSha256": "9d5f1a4eb24f83bfe8f1e40c5555696e41681bdf007bc0aa118a7286b2419305"
+        "romSha256": "bf9d75d2c64f7567ce5231543b724bc740f3c3eaaf676417c033004ef5fe1dff"
       },
       "model": {
         "machine": "W65C02 + 74HC00 decode + AY-3-8912 + TMS9918A + W65C22",
@@ -100,7 +100,7 @@
         "kind": "rom",
         "source": "scripts/build-machine-roms.mjs#Z80_TEXT_TERMINAL",
         "path": "overlay/scratch-gui/examples/z80-text-terminal/rom.bin",
-        "romSha256": "97de316c3565179d56e554fe022d8694fa9514c9af2ac49c6a0e89ea993a0a3e"
+        "romSha256": "23b547339e381cb94b116d8e4340e2f011bb7b14cb7697367ac43b911eb126d6"
       },
       "model": {
         "machine": "Z80 + 74HC00 decode + 28C256 + 62256 + MC6850 + MC6845 + 74HC244 + PS/2 module",
