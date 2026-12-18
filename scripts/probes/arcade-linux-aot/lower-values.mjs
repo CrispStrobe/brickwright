@@ -38,16 +38,22 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         return value.code;
     }
 
+    function listType (node) {
+        if (!node || !ts.isArrayTypeNode(node)) return null;
+        const element = node.elementType.getText(file);
+        for (const [type, {annotation}] of LIST_ELEMENTS) if (annotation === element) return type;
+        return null;
+    }
+
     function declaredType (node, required) {
         if (!node && !required) return null;
         if (node?.kind === kinds.NumberKeyword || node && numericEnums.has(node.getText(file))) return 'number';
         if (node?.kind === kinds.BooleanKeyword) return 'boolean';
+        if (node?.kind === kinds.StringKeyword) return 'text';
         if (node?.getText(file) === 'tiles.Location') return TILE_LOCATION;
         if (node?.getText(file) === 'Image') return IMAGE_REFERENCE;
-        if (node && ts.isArrayTypeNode(node)) {
-            const element = node.elementType.getText(file);
-            for (const [type, {annotation}] of LIST_ELEMENTS) if (annotation === element) return type;
-        }
+        const list = listType(node);
+        if (list) return list;
         refuse(node || required, 'Use an explicit number, boolean or tiles.Location type.');
     }
 
@@ -192,7 +198,8 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             const test = condition(node.condition, scope);
             const imageType = expectedType === IMAGE_REFERENCE ||
                 hasImageValue(node.whenTrue, scope) || hasImageValue(node.whenFalse, scope) ? IMAGE_REFERENCE : undefined;
-            const yes = expression(node.whenTrue, scope, imageType);
+            const branchType = expectedType === 'text' || LIST_ELEMENTS.has(expectedType) ? expectedType : imageType;
+            const yes = expression(node.whenTrue, scope, branchType);
             const no = requireType(node.whenFalse, expression(node.whenFalse, scope, yes.type), yes.type);
             if (yes.type === TILE_LOCATION || yes.type === SPRITE_REFERENCE) refuse(node, 'Use number or boolean values in an Arcade conditional expression.');
             return {type: yes.type, code: `((${test}) ? (${yes.code}) : (${no}))`};
@@ -268,7 +275,9 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             if (annotation === 'Image') type = IMAGE_REFERENCE;
             else if (node.type?.kind === kinds.BooleanKeyword) type = 'boolean';
             else if (node.type?.kind === kinds.NumberKeyword || numericEnums.has(annotation)) type = 'number';
-            else if (!annotation && node.initializer) type = infer(node.initializer);
+            else if (node.type?.kind === kinds.StringKeyword) type = 'text';
+            else if (node.type) type = listType(node.type);
+            else if (node.initializer) type = infer(node.initializer);
             inferredBindings.set(node, type);
             return type;
         }
@@ -299,6 +308,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             if (realSource(node)) return 'real';
             if (ts.isParenthesizedExpression(node)) return infer(node.expression);
             if (ts.isNumericLiteral(node) || isUpdate(node)) return 'number';
+            if (ts.isStringLiteralLike(node) || ts.isTemplateExpression(node)) return 'text';
             if (node.kind === kinds.TrueKeyword || node.kind === kinds.FalseKeyword) return 'boolean';
             if (node.kind === kinds.NullKeyword) return empty;
             if (ts.isIdentifier(node)) return identifierType(node) ?? (node.text === 'undefined' ? empty : null);
@@ -323,7 +333,9 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
                 if (logical.has(op)) return combine(infer(node.left), infer(node.right)) === IMAGE_REFERENCE ?
                     IMAGE_REFERENCE : 'boolean';
                 if (op === kinds.PlusToken) {
-                    return infer(node.left) === 'number' && infer(node.right) === 'number' ? 'number' : null;
+                    const left = infer(node.left), right = infer(node.right);
+                    if (left === 'text' || right === 'text') return 'text';
+                    return left === 'number' && right === 'number' ? 'number' : null;
                 }
                 if (arithmetic.has(op) || op === kinds.PercentToken || bitwise.has(op) || shifts.has(op)) return 'number';
             }
@@ -526,6 +538,6 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         return ts.isBinaryExpression(node) && namespaceBinding(node.left, scope) ? assignment(node, scope) : null;
     }
 
-    return {expression, condition, emptyImage, inferResult, requireType, declaration, declare, stateDeclaration, parameter, parameterType, handlerType, isWorkerType,
+    return {expression, condition, emptyImage, inferResult, requireType, declaration, declare, stateDeclaration, parameter, parameterType, handlerType, isWorkerType, listType,
         assignment, assignNamespace, update, isUpdate, iteratorBinding, mutableValue, writeBinding, cType: type => LIST_ELEMENTS.has(type) ? 'struct arcade_list *' : TYPES[type]};
 }

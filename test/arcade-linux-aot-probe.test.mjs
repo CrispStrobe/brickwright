@@ -314,8 +314,7 @@ test('Arcade inferred results retain path, type and suspension checks', () => {
     const cases = [
         ['function choose(flag: boolean) { if (flag) return 1 }', /Return a result on every Arcade procedure path/],
         ['function choose(flag: boolean) { if (flag) return 1; else return true }',
-            /Return compatible number or boolean values/],
-        ['function choose() { return "one" }', /Return compatible number or boolean values/],
+            /Return compatible numbers, booleans, strings, images or typed lists/],
         ['function wait() { pause(10) }\nfunction choose() { wait(); return 1 }',
             /Use an Arcade result procedure that completes without waiting/],
         ['function choose() { return 2147483648 }', /Expected a signed 32-bit integer literal/]
@@ -577,12 +576,30 @@ scene.setBackgroundColor(Dial.adjusted())
         /Call a private Arcade procedure only inside its namespace/);
 });
 
+test('Arcade procedures return text and typed lists as values', () => {
+    const source = [
+        'namespace Labels { export function caption(count: number): string { return count > 0 ? "Count " + count : "None" } }',
+        'function label() { return Labels.caption(3) + "!" }',
+        'function readings(): number[] { return [5, 7] }',
+        'let message: string = label()',
+        'scene.setBackgroundColor(readings()[1])',
+        'game.splash(message)'
+    ].join('\n');
+    const code = lowerArcadeProbe(source, 'procedure-results.ts');
+    assert.match(code, /struct arcade_text_value arcade_procedure_0\(/);
+    assert.match(code, /struct arcade_text_value arcade_procedure_1\(/);
+    assert.match(code, /struct arcade_list \* arcade_procedure_2\(/);
+    assert.match(code, /arcade_argument_\d+ = \(arcade_procedure_2\(\)\)[^;]+game_list_get\(/);
+    assert.throws(() => lowerArcadeProbe('function bad(): Image[] { return [3] }', 'result-type.ts'),
+        /Expected an Arcade Image value/);
+});
+
 test('Arcade scalar procedures reject invalid result paths, unsupported types and suspending callees', () => {
     const cases = [
         ['function choose(flag: boolean): number { if (flag) return 1 }', /Return a result on every Arcade procedure path/],
         ['function choose(): number { return true }', /Expected an Arcade number value/],
         ['function choose(): boolean { return }', /Return a value from this Arcade result procedure/],
-        ['function choose(): string { return "one" }', /Use a void, number, boolean or read-only Image Arcade procedure result/],
+        ['function choose(): Buffer { return null }', /Use a void, number, boolean, string, Image or typed list Arcade procedure result/],
         ['function wait() { pause(10) }\nfunction choose(): number { wait(); return 1 }',
             /Use an Arcade result procedure that completes without waiting/],
         ['function choose(): number { game.gameOver(true); return 1 }',

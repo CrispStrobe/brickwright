@@ -417,7 +417,8 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
             if (functions.has(key)) refuse(member, 'Declare a unique synchronous Arcade procedure.');
             const resultType = member.type?.kind === ts.SyntaxKind.NumberKeyword ? 'number' :
                 member.type?.kind === ts.SyntaxKind.BooleanKeyword ? 'boolean' :
-                    member.type && name(member.type) === 'Image' ? IMAGE_REFERENCE : null;
+                    member.type?.kind === ts.SyntaxKind.StringKeyword ? 'text' :
+                        member.type && name(member.type) === 'Image' ? IMAGE_REFERENCE : values.listType(member.type);
             const procedure = {id: key, definition: member, symbol: 'arcade_procedure_' + functions.size,
                 namespace, privateScope: local ? statement : null, resultType};
             functions.set(key, procedure);
@@ -1110,6 +1111,13 @@ game_continue_after_tile_move(${resume});`));
         if (ts.isParenthesizedExpression(node)) return listExpression(node.expression, scope);
         const binding = ts.isIdentifier(node) && scope.get(node.text);
         if (binding && LIST_ELEMENTS.has(binding.type)) return {type: binding.type, code: binding.symbol};
+        if (ts.isCallExpression(node)) {
+            const procedure = functions.get(procedureId(node));
+            if (procedure && LIST_ELEMENTS.has(procedure.resultType)) {
+                const {nodes, args} = procedureArguments(node, procedure, scope);
+                return {type: procedure.resultType, code: invokeProcedure(procedure, nodes, args)};
+            }
+        }
         if (ts.isCallExpression(node) && name(node.expression) === 'sprites.allOfKind' &&
             !functions.has('sprites.allOfKind') && !scope.has('sprites')) {
             const [kind] = call(node, 1);
@@ -2603,9 +2611,9 @@ game_continue_after_tile_move(${resume});`));
             refuse(statement, 'Declare a unique synchronous Arcade procedure.');
         }
         if (statement.type && statement.type.kind !== ts.SyntaxKind.VoidKeyword && !procedure.resultType) {
-            refuse(statement.type, 'Use a void, number, boolean or read-only Image Arcade procedure result.');
+            refuse(statement.type, 'Use a void, number, boolean, string, Image or typed list Arcade procedure result.');
         }
-        if (procedure.unsupportedResult) refuse(procedure.unsupportedResult, 'Return compatible number or boolean values, or a read-only Image, from this Arcade procedure.');
+        if (procedure.unsupportedResult) refuse(procedure.unsupportedResult, 'Return compatible numbers, booleans, strings, images or typed lists from this Arcade procedure.');
         if (procedure.resultType) {
             checkResultEffects(statement, procedure);
             if (!alwaysReturns(statement.body)) refuse(statement, 'Return a result on every Arcade procedure path.');
@@ -2995,7 +3003,7 @@ game_continue_after_tile_move(${resume});`));
 
     function intervalBinding (value, declaration) {
         if (!intervalActivation?.candidates.has(value.name) ||
-            !(['number', 'real', 'boolean', SPRITE_REFERENCE, IMAGE_REFERENCE, BACKGROUND_WORKER].includes(value.type) || LIST_ELEMENTS.has(value.type))) return false;
+            !(['number', 'real', 'boolean', 'text', SPRITE_REFERENCE, IMAGE_REFERENCE, BACKGROUND_WORKER].includes(value.type) || LIST_ELEMENTS.has(value.type))) return false;
         // A loop's let bindings belong to individual iterations.
         for (let node = declaration.parent; node && node !== intervalActivation.procedure; node = node.parent) {
             if (isLoop(node)) return false;
@@ -3346,6 +3354,7 @@ ${symbol}_start(${repeat}, interval_context);`;
 
     function usesTextBinding (node, scope) {
         if (ts.isIdentifier(node)) return scope.get(node.text)?.type === 'text';
+        if (ts.isCallExpression(node)) return functions.get(procedureId(node))?.resultType === 'text';
         if (ts.isParenthesizedExpression(node)) return usesTextBinding(node.expression, scope);
         return ts.isBinaryExpression(node) && (usesTextBinding(node.left, scope) || usesTextBinding(node.right, scope));
     }
@@ -3358,7 +3367,9 @@ ${symbol}_start(${repeat}, interval_context);`;
     function isDialogString (node, scope) {
         if (ts.isParenthesizedExpression(node)) return isDialogString(node.expression, scope);
         return ts.isStringLiteralLike(node) || ts.isTemplateExpression(node) ||
-            ts.isIdentifier(node) && scope.get(node.text)?.type === 'text' || isDialogConcatenation(node, scope);
+            ts.isIdentifier(node) && scope.get(node.text)?.type === 'text' ||
+            ts.isCallExpression(node) && functions.get(procedureId(node))?.resultType === 'text' ||
+            isDialogConcatenation(node, scope);
     }
 
     function textValue (node, scope) {
@@ -3891,7 +3902,10 @@ arcade_resume_${step}:;`);
         const effects = procedureStatements(procedure, new Map(procedure.scope));
         const end = cleanup(effects);
         if (end.length && procedure.resultType) {
-            const fallback = procedure.resultType === 'boolean' ? 'false' : procedure.resultType === IMAGE_REFERENCE ? 'NULL' : '0';
+            const type = procedure.resultType;
+            const fallback = type === 'boolean' ? 'false' :
+                type === 'text' ? '(struct arcade_text_value){0}' :
+                    type === IMAGE_REFERENCE || LIST_ELEMENTS.has(type) ? 'NULL' : '0';
             end.push(`return ${fallback};`);
         }
         return functionCode(procedure.symbol, [

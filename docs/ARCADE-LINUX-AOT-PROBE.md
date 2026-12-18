@@ -1605,17 +1605,26 @@ the 1,199 archived snapshots reached a different first diagnostic.
 VPS evidence is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-forwarded-worker-qualification/`.
 
-### Next Linux Arcade capabilities
+### Procedure results and corpus sprite failures
 
-- **Sprite reference failures in corpus runs.** Replay the recorded input
-  sequence in pinned PXT for `MiroTotev/demo_arcade`,
-  `issue4th/untitled`, `PomPomMom/base-code-conditionals` and
-  `GustavLK/sep1-spil`. Compare setup order and sprite or status-bar
-  binding state at the first access. For each native-only failure,
-  add a focused differential repro, fix the binding or lifetime rule,
-  and re-audit the archived original. Record matching guest errors with
-  their input sequence and source location. Preserve stale reference
-  checks when generations differ.
+Procedures that complete synchronously can return a string or a typed
+list of numbers, images or sprites. A string result can be passed to
+another procedure, composed with template expressions or concatenation,
+or displayed in an Arcade text sprite or a dialog. String results use
+the existing 128-character text value. Returned lists can be indexed
+directly, assigned to a binding or passed to another supported list
+operation. The list and its elements retain their existing identity and
+lifetime rules across frames.
+
+Pinned MakeCode reproduced the four native empty-sprite failures in the
+unchanged Cycle112 originals. `MiroTotev/demo_arcade` and
+`issue4th/untitled` fail during startup with or without input.
+`PomPomMom/base-code-conditionals` and `GustavLK/sep1-spil` run
+idle and fail after the early A and Right inputs, respectively.
+The PXT replay used the smoke test's button order with 20 ms between
+presses and captured a separate idle run for each project.
+
+### Next Linux Arcade capabilities
 
 - **Per-iteration and suspending frame callback captures.** Extend the setup
   closure to bindings declared inside loops and to setup procedures
