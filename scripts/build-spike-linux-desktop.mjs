@@ -126,7 +126,7 @@ await writeFile(join(output, 'build-inputs.json'), JSON.stringify(manifest, null
 // Keep mobile targets intact in the repository; compile an isolated desktop profile.
 const desktopSource = join(output, 'desktop-source'), crateRelative = 'apps/tauri/src-tauri';
 for (const name of ['src', 'vendor', 'plugins', 'icons', 'capabilities', 'runtime-capabilities',
-    'build.rs', 'tauri.conf.json', 'Cargo.toml', 'Cargo.lock']) {
+    'build.rs', 'build_asset_cache.rs', 'tauri.conf.json', 'Cargo.toml', 'Cargo.lock']) {
     const source = join(repo, crateRelative, name), destination = join(desktopSource, crateRelative, name);
     await mkdir(dirname(destination), {recursive: true});await cp(source, destination, {recursive: true});
 }
