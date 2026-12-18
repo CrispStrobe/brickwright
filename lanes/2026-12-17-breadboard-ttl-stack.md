@@ -580,3 +580,15 @@ corrections, a vector sweep against independent decimal arithmetic, and an
 invalid-input flag for out-of-range BCD digits on either input/digit while
 valid 99+99 stays unflagged. bw-board ENG-37 BCD stage and Brickwright
 LAB-21 are marked complete.
+
+
+LAB-15 completed: `bw-board` `d2af0603` adds
+`test/lab15-parallel-handshake.test.mjs`. The circuit wires a 74HC374
+output latch whose capture clock is REQ AND NOT ACK (74HC04 + 74HC08).
+The test transfers every byte 0x00..0xFF exactly once through the
+request/acknowledge handshake, verifies the latch holds data while ACK is
+active, then holds ACK asserted while presenting another byte and changing
+the bus to prove capture stalls with no duplicate; releasing ACK captures
+the waiting byte exactly once and a follow-up zero byte transfers normally.
+bw-board ENG-32 parallel-handshake stage and Brickwright LAB-15 are marked
+complete.
