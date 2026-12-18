@@ -526,3 +526,17 @@ detection when scanout and CPU enables are both high (no read/write and a
 recorded witness) are covered. bw-board ENG-18 is marked as first stage
 complete with sprites/collision/blitter remaining open; Brickwright VID-05
 is marked complete.
+
+
+VID-06 completed: `bw-board` `7c3deea8` adds `src/sprite-vga.js` and
+`test/vid06-sprite-vga.test.mjs`. `SpriteVGA` layers palette-index sprite
+coordinate comparators on the VID-05 SRAM picture source: up to 32 sprites
+with signed positions clipped to the active 640x480 scan, transparent index
+0, a priority wire selecting lower- or higher-index winner, composed RGB332
+DAC outputs, and per-frame collision pixel/mask/pair state with the prior
+frame kept in `lastFrameCollision`. Tests check exact comparator hits and
+clipped edges, full-frame expected pixels for moving, overlapping and
+partially clipped sprites at both wire settings, collision state changes,
+transparency holes, priority-wire overlap swap, and reset persistence. bw-board
+ENG-18 remains open only for the 2D blitter; Brickwright VID-06 is marked
+complete.
