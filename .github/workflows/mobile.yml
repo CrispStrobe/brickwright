@@ -798,7 +798,7 @@ jobs:
           node-version: 22
       - name: Install Emscripten for the bundled BASIC interpreter
         run: bash scripts/setup-crispbasic-emsdk.sh "$RUNNER_TEMP/crispbasic-emsdk" >> "$GITHUB_ENV"
-      - name: Build web bundle (${{ matrix.channel }})
+      - name: Build web bundle (vendor + integrate + webpack)
         env:
           GH_TOKEN: ${{ github.token }}
           BW_DISTRIBUTION_CHANNEL: ${{ matrix.channel }}
