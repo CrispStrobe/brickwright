@@ -371,3 +371,16 @@ audio and frames on disconnect, and refuses register-rendered captures for
 equality, sync-loss invalidation, disconnect behaviour and both wire-level
 acceptance/refusal paths. ENG-04 is marked complete in bw-board; Brickwright
 BASE-05 remains open only for binding the editor's live instrument UIs.
+
+
+MUSIC-05 complete: `sb3-creator` now publishes `w65c02-music-workstation`
+assembly (`main.s` + `rom.cfg`) and a `profiles.json` manifest alongside the
+existing blocks (`program.bw`) and C (`program.c`) sources. The C profile's
+active-low key scan was corrected and its VDP writes now match the blocks
+generator byte-for-byte; assembly emits the same sequence. The new test
+rebuilds all three available profiles through cl65/ca65, checks reset/IRQ/NMI
+vectors at `$8000`, and proves boot + key press/release produce the identical
+ordered 62-write AY/VDP/VIA trace; editing each source's first AY R0 setup
+value `71 -> 70` changes exactly that one write. `c-llvm-mos` and
+`crispbasic` are listed unavailable with actionable reasons pointing at the
+available cc65/assembly routes.
