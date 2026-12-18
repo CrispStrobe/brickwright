@@ -473,3 +473,14 @@ both ROM banks' 16-sample sequences, 16-sample period and filtered
 amplitude checked against an independent RC recurrence, plus Q0/Q1 ROM
 address swap predicting the permuted sequence and measured distortion).
 Rows updated in BREADBOARD-LABS.md.
+
+
+Z80-04 completed: `bw-board` `e6655bf4` extends
+`test/z80-vdp-extract.test.mjs` with the wired TMS9918 VBLANK interrupt
+path: a Z80 ROM enables VDP R1 IE/screen, IM 1, EI and HALT; the IM 1
+handler at `$0038` increments a RAM counter and reads the VDP status
+port; VBLANKs service ~2-4 interrupts per 3 frames then stop when R1 IE
+is cleared while frames keep advancing. Combined with the existing
+`$80-$FF` conflict, A4 `/CS2` relocation, full `$98-$9F`/`$80-$8F`
+masks, alias writes and serial checks, Z80-04 is marked complete; UI-06
+remains its own modular-backplane task.
