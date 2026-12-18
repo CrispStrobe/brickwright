@@ -1866,3 +1866,25 @@ Dieses Update vervollständigt die CAD-Roboterprojekte und bringt CAD-Modellierb
 - iPad: Das Eigenschaften-Fenster sollte im Hochformat lesbar sein.
 
 Bitte nenne bei Problemen das Projekt und die genauen Schritte.
+
+## What to Test — 0.1.38 en-US
+
+This update introduces the CrispWright display name, two-channel App Store build hardening, EV3 Direct Wi-Fi, nRF24L01+ 2.4 GHz radio support, and new LEGO/IR/RF bridge capabilities.
+
+- Launch CrispWright on macOS and iOS/iPadOS and verify the updated app display name and window title.
+- Hardware & bridges: test EV3 Direct Wi-Fi (TCP 5555), BLE hub discovery, and the Power Functions / Mould King / nRF24L01+ 2.4 GHz extension blocks.
+- Circuit Lab: add an nRF24L01+ radio or microcontroller circuit, verify live simulation, scope/multimeter readouts, and offline compilation.
+- Verify offline operation and App Store sandbox compliance (no unexpected permission prompts or remote code fetches).
+
+Please report the platform, project, and exact steps for any issue.
+
+## What to Test — 0.1.38 de-DE
+
+Dieses Update führt den Anzeigenamen CrispWright, die gehärtete App-Store-Build-Variante, EV3-Direkt-WLAN, nRF24L01+-2,4-GHz-Funkunterstützung sowie neue LEGO-/IR-/Funk-Bridge-Funktionen ein.
+
+- Starte CrispWright auf macOS und iOS/iPadOS und prüfe den neuen App-Anzeigenamen sowie den Fenstertitel.
+- Hardware & Bridges: Teste EV3-Direkt-WLAN (TCP 5555), die BLE-Hub-Suche sowie die neuen Power-Functions-, Mould-King- und nRF24L01+-2,4-GHz-Erweiterungsblöcke.
+- Schaltungslabor: Füge ein nRF24L01+-Funkmodul oder eine Mikrocontroller-Schaltung hinzu und prüfe Live-Simulation, Oszilloskop-/Multimeter-Anzeigen und Offline-Kompilierung.
+- Prüfe den Offline-Betrieb sowie die App-Store-Sandbox-Konformität (keine unerwarteten Berechtigungsabfragen oder externen Code-Downloads).
+
+Bitte nenne bei Problemen Plattform, Projekt und die genauen Schritte.

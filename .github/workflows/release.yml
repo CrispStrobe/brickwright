@@ -261,9 +261,11 @@ jobs:
           releaseName: ${{ startsWith(github.ref, 'refs/tags/') && format('Brickwright {0}', github.ref_name) || '' }}
           releaseDraft: true
           prerelease: false
-          # macOS MAS: bundle the staged SPIKE runtime without devtools;
+          # macOS MAS: bundle only the .app (productbuild wraps it into .pkg;
+          # skipping .dmg avoids hdiutil flakes since macos-direct builds the .dmg)
+          # with the staged SPIKE runtime and without devtools;
           # Direct Linux/Windows: enable devtools feature alongside full capabilities.
-          args: ${{ matrix.os == 'xcode-27' && format('--config {0}', env.SPIKE_TAURI_CONFIG) || '--features devtools' }}
+          args: ${{ matrix.os == 'xcode-27' && format('--bundles app --config {0}', env.SPIKE_TAURI_CONFIG) || '--features devtools' }}
 
       # TestFlight (and App Store submission generally) requires the
       # provisioning profile physically embedded in the .app bundle as
