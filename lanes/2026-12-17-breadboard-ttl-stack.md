@@ -160,3 +160,12 @@ through `selectionForDecodedRow`, highlighting the part and wire in the
 canvas; memory/I/O maps, aliases, unmapped ranges, conflicts/refusals,
 reload equivalence, stale-map invalidation and debug-panel teardown are all
 covered by `test/decoded-map.test.js`.
+
+
+BASE-02 partial: decoded-map contention conflicts are now clickable and
+resolve through `selectionForDecodedConflict` to their address, active parts,
+and select/register wires/nets (preferring select pins over data lines),
+highlighting those parts and the first select wire in the circuit. Covered by
+`test/decoded-map.test.js`. Read/write port sharing remains covered by the
+bw-board Z80 shared-port test; full generic ENG-01 decoder metadata remains
+open.
