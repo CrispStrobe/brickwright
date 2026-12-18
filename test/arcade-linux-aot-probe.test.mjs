@@ -2847,3 +2847,37 @@ test('Arcade declares only temporaries used by effectful list indexes', () => {
     assert.ok(slots.length);
     for (const slot of slots) assert.match(code, new RegExp('\\b' + slot + ' ='));
 });
+
+test('Arcade resumes numeric prompt assignments inside a retry loop', () => {
+    const source = [
+        'let count = 0',
+        'function configure() {',
+        '    while (count < 3 || count > 6) {',
+        '        count = game.askForNumber("How many", 1, true)',
+        '    }',
+        '}',
+        'configure()',
+        'scene.setBackgroundColor(count)'
+    ].join('\n');
+    const code = lowerArcadeProbe(source, 'numeric-prompt.ts');
+    assert.match(code, /game_dialog_number\(u"How many", 1, true\)/);
+    assert.match(code, /game_fiber_wait_for_dialog\(fiber, 1\)[^}]*arcade_resume_1:[^}]*game_fiber_integer_answer/);
+    assert.match(code, /game_start_startup_script\(/);
+    assert.throws(() => lowerArcadeProbe('let answer = 1 + game.askForNumber("Count")', 'numeric-prompt.ts'),
+        /Use an Arcade number prompt directly/);
+});
+
+test('Arcade gives typed list iterators a separate lexical binding and tests indexed numbers for truth', () => {
+    const source = [
+        'let colors: number[] = [0, 3]',
+        'let item = 8',
+        'for (let item of colors) {',
+        '    if (colors[1]) { scene.setBackgroundColor(item) }',
+        '}',
+        'scene.setBackgroundColor(item)'
+    ].join('\n');
+    const code = lowerArcadeProbe(source, 'list-shadow.ts');
+    assert.match(code, /value_2 = game_list_get\(/);
+    assert.match(code, /if \(\(\(game_list_get\(value_0, 1, __FILE__, __LINE__\)\.number\) != 0\)\)/);
+    assert.match(code, /game_set_background_number\(value_1, __FILE__, __LINE__\)/);
+});

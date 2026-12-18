@@ -1510,6 +1510,33 @@ compiled offline in pinned PXT. The unchanged Bunny Hop archive also
 matched the first 24 RGB frames. VPS qualification evidence is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-typed-lists-qualification/`.
 
+### Numeric input and wire-game play-throughs
+
+Linux Arcade accepts `game.askForNumber(message, answerLength, useOnScreenKeyboard)`
+in a numeric declaration, assignment, or standalone statement. The calling
+script suspends while the prompt owns input and then resumes with its own
+answer. This works inside retry loops and in a setup procedure that calls
+the prompt. The keypad shows up to ten characters. Use the directional
+buttons to select a key, A to enter it, and B to delete. SDL also accepts
+digits, minus, a decimal point, Backspace and Enter. Escape switches
+physical entry to keypad-only mode. The third argument can select
+keypad-only mode immediately.
+
+The compiler checks signed 32-bit integer destinations and accepts
+fractional results for real-valued bindings. A numeric list entry can be
+tested directly for nonzero. Typed list iterators may shadow an
+outer local, and runtime image bindings and lists can keep writable
+copies of image literals. The wire projects use all three operations
+after the prompt returns.
+
+The keypad matched MakeCode in 29 RGB samples across retry, wrapped
+prompt text, deletion, and confirmation. SDL text entry also covered
+length limits, Backspace, integer assignment, and a negative decimal.
+The archived wire-game qualification enters a rejected wire count,
+selects a supported count, changes a wire color, and requests the game's
+cut recommendation. Six projects use the four-wire and serial-digit
+path. The seventh project exposes a three-wire solve action.
+
 ### Next Linux Arcade capabilities
 
 - **Per-iteration and suspending frame callback captures.** Extend the setup
@@ -1543,16 +1570,6 @@ matched the first 24 RGB frames. VPS qualification evidence is at
   and ordering of sprite references returned from a procedure, and check
   callbacks that capture those references before supporting timed pickup.
   Re-audit Inventory and record any remaining arithmetic or timer gaps.
-- **Numeric prompts for the wire projects.** Start at `startPhase` in
-  the seven Cycle112 `rst-wires-*` snapshots. Lower
-  `game.askForNumber(message, answerLength, useOnScreenKeyboard)` as a
-  result-producing suspension. Route keyboard and controller input
-  through the active SDL modal, and deliver the result to the original
-  lvalue before evaluating its loop condition again. Compare the pinned
-  PXT prompt layout, digit entry, maximum length, deletion, confirmation,
-  cancellation, and retry after an out-of-range answer. Replay choosing a
-  valid wire count and making the first cut. Re-audit all seven unchanged
-  projects and record any subsequent blocker.
 - **Background callbacks registered from setup procedures.** Start at
   `corruptSprite` in `NeverStopTheCoder/Crazy-effect-extension/Uu.ts`.
   Treat a `control.runInParallel` callback as a separate script when

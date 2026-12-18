@@ -3443,6 +3443,9 @@ struct arcade_dialog {
     enum arcade_dialog_layout layout;
     struct tile_contact_chain *tile_chain;
     bool splash, active;
+    bool number_prompt, number_confirmed, number_keyboard;
+    unsigned number_length, number_size, number_row, number_column;
+    char number_text[11];
     unsigned page, cursor_tick, ink, drawn_page, drawn_cursor_tick;
     bool advance_latched, back_latched;
     uint64_t opened_at, splash_updated_at, poll_origin, frame_at;
@@ -3456,6 +3459,7 @@ struct arcade_dialog_waiter {
     uint64_t due, poll_origin;
     struct tile_contact_chain *tile_chain;
     int frame_phase;
+    double number_answer;
 };
 
 static struct arcade_dialog dialog, dialog_parents[MAX_DIALOG_DEPTH - 1];
@@ -3863,7 +3867,16 @@ void game_dialog_text(const char16_t *text, enum arcade_dialog_layout layout, vo
     open_dialog(text, NULL, layout, false, resume);
 }
 
+void game_dialog_number(const char16_t *message, int32_t length, bool on_screen_keyboard) {
+    if (hud.game_over) return;
+    open_dialog(message, NULL, ARCADE_DIALOG_CENTER, false, NULL);
+    dialog.number_prompt = true;
+    dialog.number_length = length < 0 ? 0u : length > 10 ? 10u : (unsigned)length;
+    dialog.number_keyboard = !on_screen_keyboard;
+}
+
 static SDL_Rect dialog_bounds(const struct arcade_dialog *overlay) {
+    if (overlay->number_prompt) return (SDL_Rect){0, 0, WIDTH, HEIGHT};
     const int short_side = WIDTH / 3 + 5;
     const int short_height = HEIGHT / 3 + 5;
     if (overlay->splash) {
@@ -4576,8 +4589,13 @@ static void draw_sprite(SDL_Renderer *renderer, struct arcade_sprite *sprite, in
     draw_image(renderer, sprite->width, sprite->height, sprite->pixels, x, y, true);
 }
 
-static void draw_dialog(SDL_Renderer *renderer, struct arcade_dialog *overlay, unsigned depth, unsigned page, bool advance,
-        uint64_t delta) {
+#include "number-prompt-host.inc"
+
+static void draw_dialog_overlay(SDL_Renderer *renderer, struct arcade_dialog *overlay, unsigned page, bool advance) {
+    if (overlay->number_prompt) {
+        draw_number_prompt(renderer, overlay);
+        return;
+    }
     const struct dialog_area area = dialog_text_area(overlay);
     const SDL_Rect bounds = area.bounds;
     const int unit = area.unit, columns = bounds.w / unit, rows = bounds.h / unit;
@@ -4616,6 +4634,11 @@ static void draw_dialog(SDL_Renderer *renderer, struct arcade_dialog *overlay, u
     dialog_pixels(overlay->cursor, pixels, bounds, cursor_x, cursor_y, true);
     draw_image(renderer, bounds.w, bounds.h, pixels,
         bounds.x - overlay->camera.draw_x, bounds.y - overlay->camera.draw_y, true);
+}
+
+static void draw_dialog(SDL_Renderer *renderer, struct arcade_dialog *overlay, unsigned depth, unsigned page, bool advance,
+        uint64_t delta) {
+    draw_dialog_overlay(renderer, overlay, page, advance);
     for (unsigned index = 0; index < draw_count; index++) {
         struct arcade_sprite *sprite = &sprites[creation_order[index]];
         if (sprite->dialog_depth == depth && !(sprite->flags & ARCADE_INVISIBLE)) {
@@ -4854,6 +4877,7 @@ struct arcade_fiber {
     struct arcade_fiber **pending_timer;
     struct arcade_sprite_ref overlap[2];
     size_t local_size;
+    double number_answer;
     const size_t *sprite_offsets, *image_offsets, *list_offsets;
     size_t sprite_offset_count, image_offset_count, list_offset_count;
     uint64_t due, order, timeout;
@@ -5285,6 +5309,19 @@ bool game_fiber_wait_for_dialog(struct arcade_fiber *fiber, unsigned step) {
     return true;
 }
 
+double game_fiber_number_answer(const struct arcade_fiber *fiber) {
+    return fiber->number_answer;
+}
+
+int32_t game_fiber_integer_answer(const struct arcade_fiber *fiber, const char *source, int line) {
+    const double answer = fiber->number_answer;
+    if (!isfinite(answer) || trunc(answer) != answer || answer < INT32_MIN || answer > INT32_MAX) {
+        SDL_SetError("%s:%d: Arcade prompt answer requires a signed 32-bit integer", source, line);
+        fail("Read Arcade number prompt");
+    }
+    return (int32_t)answer;
+}
+
 void game_fiber_pause(struct arcade_fiber *fiber, int32_t millis, unsigned step) {
     fiber->step = step;
     suspend_tile_handler(fiber, false);
@@ -5460,6 +5497,7 @@ static void resume_dialog_waiter(unsigned index) {
     memmove(&dialog_waiters[index], &dialog_waiters[index + 1],
         (dialog_waiter_count - index) * sizeof(*dialog_waiters));
     last_dialog_poll = waiter.due;
+    if (waiter.fiber) waiter.fiber->number_answer = waiter.number_answer;
     if (waiter.tile_chain) resume_tile_handler(waiter.fiber);
     else if (waiter.fiber == &frame_script) run_resumed_fiber(waiter.fiber);
     else if (waiter.fiber) run_independent_fiber(waiter.fiber);
@@ -5722,7 +5760,45 @@ bool game_any_button_pressed(void) {
     return input_mask(0) != 0;
 }
 
+static void close_dialog(void) {
+    const uint64_t frame_time = dialog_frame_time(clock_millis, dialog.frame_phase);
+    const uint64_t poll_elapsed = frame_time >= dialog.poll_origin ? frame_time - dialog.poll_origin : 0;
+    const uint64_t next_poll = dialog.poll_origin + (poll_elapsed / CONDITION_POLL_MS + 1) * CONDITION_POLL_MS;
+    if (dialog_waiter_count == MAX_DIALOG_WAITERS) {
+        SDL_SetError("Arcade reached its limit of waiting dialog callbacks");
+        fail("Close Arcade dialog");
+    }
+    dialog_waiters[dialog_waiter_count++] = (struct arcade_dialog_waiter){
+        .resume = dialog.resume, .fiber = dialog.fiber, .tile_chain = dialog.tile_chain,
+        .frame_phase = dialog.frame_phase, .poll_origin = dialog.poll_origin,
+        .due = next_poll, .number_answer = dialog.number_prompt ? number_prompt_answer(&dialog) : 0
+    };
+    release_dialog_scene();
+    if (dialog_parent_count) {
+        dialog = dialog_parents[--dialog_parent_count];
+        dialog.splash_updated_at = clock_millis;
+        dialog.frame_at = clock_millis;
+        // The restored dialog sees the same held buttons on its first update.
+        update_dialog_input();
+    } else {
+        if (frame_callbacks_pending || (tile_chain->suspended && root_frame_in_progress())) {
+            physics.restored = true;
+            // The dialog continuation and the replacement worker share PXT's
+            // condition queue. Popping another dialog does not reset its phase.
+            physics.restart_poll_origin = dialog.poll_origin;
+        }
+        // Only the outer dialog owns the countdown and particle suspension.
+        if (hud.timer_active) hud.deadline += (int64_t)(clock_millis - dialog.opened_at);
+        dialog.active = false;
+        game_particle_control(ARCADE_PARTICLES_ENABLE);
+    }
+}
+
 static void update_dialog_input(void) {
+    if (dialog.number_prompt) {
+        if (dialog.number_confirmed) close_dialog();
+        return;
+    }
     const bool advance = game_button_pressed(ARCADE_BUTTON_A) ||
         (!dialog.splash && game_button_pressed(ARCADE_BUTTON_DOWN));
     if (advance && !dialog.advance_latched) {
@@ -5733,37 +5809,7 @@ static void update_dialog_input(void) {
         }
         if (next) dialog.page++;
         else {
-            const uint64_t frame_time = dialog_frame_time(clock_millis, dialog.frame_phase);
-            const uint64_t poll_elapsed = frame_time >= dialog.poll_origin ? frame_time - dialog.poll_origin : 0;
-            const uint64_t next_poll = dialog.poll_origin + (poll_elapsed / CONDITION_POLL_MS + 1) * CONDITION_POLL_MS;
-            if (dialog_waiter_count == MAX_DIALOG_WAITERS) {
-                SDL_SetError("Arcade reached its limit of waiting dialog callbacks");
-                fail("Close Arcade dialog");
-            }
-            dialog_waiters[dialog_waiter_count++] = (struct arcade_dialog_waiter){
-                .resume = dialog.resume, .fiber = dialog.fiber, .tile_chain = dialog.tile_chain,
-                .frame_phase = dialog.frame_phase, .poll_origin = dialog.poll_origin,
-                .due = next_poll
-            };
-            release_dialog_scene();
-            if (dialog_parent_count) {
-                dialog = dialog_parents[--dialog_parent_count];
-                dialog.splash_updated_at = clock_millis;
-                dialog.frame_at = clock_millis;
-                // The restored dialog sees the same held buttons on its first update.
-                update_dialog_input();
-            } else {
-                if (frame_callbacks_pending || (tile_chain->suspended && root_frame_in_progress())) {
-                    physics.restored = true;
-                    // The dialog continuation and the replacement worker share PXT's
-                    // condition queue. Popping another dialog does not reset its phase.
-                    physics.restart_poll_origin = dialog.poll_origin;
-                }
-                // Only the outer dialog owns the countdown and particle suspension.
-                if (hud.timer_active) hud.deadline += (int64_t)(clock_millis - dialog.opened_at);
-                dialog.active = false;
-                game_particle_control(ARCADE_PARTICLES_ENABLE);
-            }
+            close_dialog();
             return;
         }
     }
@@ -5785,7 +5831,10 @@ static void dispatch_input_changes(unsigned index, unsigned before) {
             if (down && show_finish && clock_millis - finish_opened_at >= ENDING_INPUT_MS) restart_requested = true;
             continue;
         }
-        if (dialog_busy()) continue;
+        if (dialog_busy()) {
+            if (index == 0 && down && dialog.active && dialog.number_prompt) number_prompt_button(&dialog, button);
+            continue;
+        }
         // The Arcade event bus delivers the wildcard before the named button.
         if (down) arcade_any_button();
         else arcade_any_button_released();
@@ -5905,6 +5954,8 @@ static bool dispatch(void) {
             }
             case SDL_KEYDOWN:
             case SDL_KEYUP:
+                if (event.type == SDL_KEYDOWN && dialog.active && dialog.number_prompt &&
+                    number_prompt_key(&dialog, event.key.keysym.sym)) break;
                 if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE) return false;
                 if (event.key.repeat) break;
                 for (unsigned index = 0; index < ARCADE_BUTTON_COUNT; index++) {
@@ -6033,7 +6084,7 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
     if (dialog.active) {
         const SDL_Rect bounds = dialog_bounds(&dialog);
         printf(",\"dialog\":\"%s\",\"page\":%u,\"dialogBounds\":{\"x\":%d,\"y\":%d,\"width\":%d,\"height\":%d}",
-            dialog.splash ? "splash" : "text", dialog.page, bounds.x, bounds.y, bounds.w, bounds.h);
+            dialog.number_prompt ? "number" : dialog.splash ? "splash" : "text", dialog.page, bounds.x, bounds.y, bounds.w, bounds.h);
         fputs(",\"dialogSprites\":[", stdout);
         const unsigned depth = current_dialog_depth();
         first_sprite = true;
@@ -6145,7 +6196,18 @@ int main(int argc, char **argv) {
                 const size_t width = suffix ? (size_t)(suffix - command) : strlen(command);
                 if (suffix) millis += parse_probe_wait(suffix + 1, command);
                 clock_millis = millis;
-                if (pad && width == 10 && strncmp(command, "disconnect", width) == 0) {
+                if (!pad && width >= 5 && strncmp(command, "key=", 4) == 0) {
+                    const char *key_name = command + 4;
+                    const size_t key_length = width - 4;
+                    SDL_Keycode key = SDLK_UNKNOWN;
+                    if (key_length == 1 && strchr("0123456789.-", key_name[0])) key = (SDL_Keycode)key_name[0];
+                    else if (key_length == 5 && strncmp(key_name, "enter", 5) == 0) key = SDLK_RETURN;
+                    else if (key_length == 9 && strncmp(key_name, "backspace", 9) == 0) key = SDLK_BACKSPACE;
+                    else if (key_length == 6 && strncmp(key_name, "escape", 6) == 0) key = SDLK_ESCAPE;
+                    if (key == SDLK_UNKNOWN) fail("Read Arcade prompt test key");
+                    queue_probe_key(key, true);
+                    queue_probe_key(key, false);
+                } else if (pad && width == 10 && strncmp(command, "disconnect", width) == 0) {
                     disconnect_probe_gamepad(player);
                 } else if (pad && width == 7 && strncmp(command, "connect", width) == 0) {
                     connect_probe_gamepad(player);

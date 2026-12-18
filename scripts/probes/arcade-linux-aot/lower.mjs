@@ -388,7 +388,7 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
     const isMusicRest = node => ts.isCallExpression(node) && name(node.expression) === 'music.rest';
     const blocksOnMusic = node => ts.isCallExpression(node) &&
         (isLegacyTone(node) || isMusicRest(node) || music.waits(node));
-    const waitsInTileHandler = node => isDialog(node) || isPause(node) || isPauseUntil(node) || blocksOnMusic(node);
+    const waitsInTileHandler = node => isNumberPrompt(node) || isDialog(node) || isPause(node) || isPauseUntil(node) || blocksOnMusic(node);
     const procedureBodies = new Map();
     const procedureDeclarations = new WeakMap();
     const namespacePrivate = new WeakMap();
@@ -506,21 +506,27 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
     const usesStartupControl = statement => isLoop(statement) || ts.isIfStatement(statement);
     const startupWait = node => waitsInTileHandler(node) || nestedProcedureWait(node);
     const startupMaySuspend = file.statements.some(statement => {
+        if (ts.isVariableStatement(statement)) {
+            return statement.declarationList.declarations.some(({initializer}) => initializer && promptCall(initializer));
+        }
         if (usesStartupControl(statement)) {
             return containsOperation(statement, node => startupWait(node) ||
                 (afterTileRegistration(statement) && startupMotion(node)));
         }
         if (!ts.isExpressionStatement(statement)) return false;
         const form = statement.expression;
-        return (afterTileRegistration(statement) && startupMotion(form)) || (ts.isCallExpression(form) &&
+        return Boolean(promptAssignment(form) || promptCall(form)) ||
+            (afterTileRegistration(statement) && startupMotion(form)) || (ts.isCallExpression(form) &&
             (music.preparesBackgroundSong(form) || startupWait(form)));
     });
-    const startupScript = statement => {
+    const startupScript = (statement, binding = null) => {
         const index = startupWaits.length;
         const resume = 'arcade_resume_start_' + index;
         const symbol = 'arcade_startup_script_' + index;
         start.push(located(statement, `${symbol}_start();`));
-        startupWaits.push({resume, next: start.length, script: {symbol, statement, scope: new Map(globals)}});
+        const scope = new Map(globals);
+        if (binding) scope.delete(binding.name);
+        startupWaits.push({resume, next: start.length, script: {symbol, statement, scope, binding}});
     };
     const startupMove = (statement, form, code) => {
         if (isStartupMove(statement, form)) {
@@ -1129,7 +1135,7 @@ game_continue_after_tile_move(${resume});`));
         }
         const code = sequence([target, index], [list, {type: 'number', code: integerExpression(index, scope)}],
             ([receiver, offset]) => `game_list_get(${receiver}, ${offset}, __FILE__, __LINE__).${field}`);
-        return {type, code};
+        return {type, code, numericListItem: type === 'number'};
     }
 
     const listValue = (node, scope, type) => ({
@@ -1239,9 +1245,9 @@ game_continue_after_tile_move(${resume});`));
         const namespace = ts.isIdentifier(node) && namespaceOf(node);
         return (namespace && imageAssets.has(namespace + '.' + key)) || imageAssets.has(key) || isSdkImage(key);
     };
-    const authoredImageValue = node => {
+    const authoredImageValue = (node, materialize = false) => {
         const seed = imageReference(node, MAX_SPRITE_IMAGE);
-        if (!usesSpriteImages) return seed;
+        if (!usesSpriteImages && !materialize) return seed;
         const key = imageAssetName(node);
         const namespace = ts.isIdentifier(node) && namespaceOf(node);
         const scopedKey = namespace && namespace + '.' + key;
@@ -1409,6 +1415,7 @@ game_continue_after_tile_move(${resume});`));
     }
 
     function arcadeExpression (form, scope, expectedType) {
+        if (isNumberPrompt(form)) refuse(form, 'Use an Arcade number prompt directly in a numeric declaration, assignment or statement.');
         if (LIST_ELEMENTS.has(expectedType) && ts.isArrayLiteralExpression(form)) {
             const {type, field} = LIST_ELEMENTS.get(expectedType);
             const entries = form.elements.map(node => listValue(node, scope, type));
@@ -1425,7 +1432,7 @@ game_continue_after_tile_move(${resume});`));
             return {type: 'text', code: textValue(form, scope)};
         }
         if (constantImage(form, scope)) {
-            return {type: IMAGE_REFERENCE, code: authoredImageValue(form)};
+            return {type: IMAGE_REFERENCE, code: authoredImageValue(form, expectedType === IMAGE_REFERENCE)};
         }
         if (ts.isBinaryExpression(form)) {
             const operator = name(form.operatorToken);
@@ -2620,6 +2627,11 @@ game_continue_after_tile_move(${resume});`));
         if (ts.isVariableStatement(statement)) {
             const [declaration] = statement.declarationList.declarations;
             const initializer = declaration.initializer;
+            if (initializer && promptCall(initializer)) {
+                const value = values.declaration(statement, globals, {type: 'number', code: '0'});
+                startupScript(statement, value);
+                continue;
+            }
             if (declaration.type && ts.isArrayTypeNode(declaration.type) &&
                 name(declaration.type.elementType) === 'tiles.WorldMap') {
                 requireArcadeTilemaps(declaration);
@@ -2721,6 +2733,10 @@ game_continue_after_tile_move(${resume});`));
             continue;
         }
         const form = expression(statement);
+        if (promptAssignment(form) || promptCall(form)) {
+            startupScript(statement);
+            continue;
+        }
         const update = listAssignment(form, globals) ?? assignWorldmapList(form) ?? assignHandler(form, globals) ?? values.assignNamespace(form, globals) ?? values.update(form, globals);
         if (update) {
             start.push(located(statement, update));
@@ -3193,6 +3209,45 @@ game_continue_after_tile_move(${resume});`));
         return predicate(node) || Boolean(ts.forEachChild(node, child => containsOperation(child, predicate) || undefined));
     }
 
+    function isNumberPrompt (node) {
+        return ts.isCallExpression(node) && name(node.expression) === 'game.askForNumber';
+    }
+
+    function promptCall (node) {
+        while (ts.isParenthesizedExpression(node)) node = node.expression;
+        return isNumberPrompt(node) ? node : null;
+    }
+
+    function promptAssignment (node) {
+        return ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken ?
+            promptCall(node.right) : null;
+    }
+
+    function numberPromptEffect (form, scope, fiber, binding) {
+        if (!fiber || functions.has('game.askForNumber') || scope.has('game')) {
+            refuse(form, 'Ask for a number from an Arcade script that can suspend.');
+        }
+        if (binding && !['number', 'real'].includes(binding.type)) {
+            refuse(form, 'Store an Arcade number prompt answer in a numeric binding.');
+        }
+        if (form.arguments.length < 1 || form.arguments.length > 3) {
+            refuse(form, 'Use an Arcade number prompt message, optional length and optional keyboard flag.');
+        }
+        const [message, length, keyboard] = call(form, form.arguments.length);
+        const text = dialogArgument(message, scope, 'prompt', true, 160);
+        const cells = length ? integerExpression(length, scope) : 6;
+        const onScreen = keyboard ? booleanCondition(keyboard, scope) : 'false';
+        const start = sequence([length, keyboard], [
+            {type: 'number', code: cells}, {type: 'boolean', code: onScreen}
+        ], ([size, flag]) => `game_dialog_number(${text.code}, ${size}, ${flag})`) + ';';
+        const open = text.setup ? body([text.setup, start]) : start;
+        const wait = waitCheckpoint(open, fiber, 'game_fiber_wait_for_dialog');
+        if (!binding) return wait;
+        const answer = binding.type === 'real' ? 'game_fiber_number_answer(fiber)' :
+            'game_fiber_integer_answer(fiber, __FILE__, __LINE__)';
+        return wait + '\n' + values.writeBinding(binding, answer);
+    }
+
     function isDialog (node) {
         return ts.isCallExpression(node) && ['game.splash', 'game.showLongText'].includes(name(node.expression));
     }
@@ -3401,7 +3456,7 @@ ${located(statement.expression, `while (${test});`)}`);
             refuse(statement, 'Use for…of with a declared value and an Arcade list.');
         }
         const {type, field, annotation} = LIST_ELEMENTS.get(list.type);
-        const item = values.iteratorBinding(initializer, scope, type, annotation);
+        const item = values.iteratorBinding(initializer, scope, type, annotation, true);
         const sequenceId = spriteLocalCount++;
         const source = {type: list.type, symbol: 'arcade_list_' + sequenceId};
         const index = {type: 'number', symbol: 'arcade_list_index_' + sequenceId};
@@ -3556,6 +3611,13 @@ if (game_has_ended()) goto arcade_script_end;`;
         return reachable.map((statement, index) => {
             if (ts.isVariableStatement(statement)) {
                 const [bar] = statement.declarationList.declarations;
+                const prompt = bar.initializer && promptCall(bar.initializer);
+                if (prompt) {
+                    const promptScope = new Map(scope);
+                    const value = values.declaration(statement, scope, {type: 'number', code: '0'});
+                    if (fiber) persistFiberValue(fiber, value);
+                    return located(statement, numberPromptEffect(prompt, promptScope, fiber, value));
+                }
                 if (isPlayerSelector(bar.initializer)) {
                     declarePlayer(statement, scope);
                     return '';
@@ -3615,6 +3677,10 @@ if (game_has_ended()) goto arcade_script_end;`;
                 return located(statement, `if (${condition}) ${then}${otherwise}`);
             }
             const operation = expression(statement);
+            const prompt = promptAssignment(operation);
+            if (prompt) return located(statement,
+                numberPromptEffect(prompt, scope, fiber, values.mutableValue(operation.left, scope)));
+            if (promptCall(operation)) return located(statement, numberPromptEffect(promptCall(operation), scope, fiber));
             const update = listAssignment(operation, scope) ?? assignWorldmapList(operation) ?? assignHandler(operation, scope) ?? values.assignNamespace(operation, scope) ?? values.update(operation, scope);
             if (update) return located(statement, update);
             if (ts.isBinaryExpression(operation)) {
@@ -3783,7 +3849,7 @@ arcade_resume_${step}:;`);
 
     const frameBlocks = [...frameRegistrations.values()].map(({block}) => block);
     const frameCanSuspend = frameBlocks.some(block =>
-        containsOperation(block, node => isDialog(node) || blocksOnMusic(node) ||
+        containsOperation(block, node => isNumberPrompt(node) || isDialog(node) || blocksOnMusic(node) ||
             nestedProcedureWait(node) || (tileWaits && maySuspendOnMotion(node))));
     const frameFiber = frameCanSuspend ? {fields: [], steps: 0, frame: true,
         musicUnderDialog: canResumeMusicUnderDialog(frameBlocks)} : null;
@@ -3903,7 +3969,7 @@ arcade_resume_${step}:;`);
             Number(finalCall.arguments[0].text) >= 100 && Number(finalCall.arguments[0].text) <= 4000 &&
             Number(finalCall.arguments[1].text) >= 1 && Number(finalCall.arguments[1].text) <= 200 ? finalCall : null;
         const explicitMotion = tileWaits && containsOperation(handler.block, maySuspendOnMotion);
-        if (containsPause(handler.block) || explicitMotion ||
+        if (containsPause(handler.block) || containsOperation(handler.block, isNumberPrompt) || explicitMotion ||
             containsOperation(handler.block, node => (node !== terminalTone && blocksOnMusic(node)) || nestedProcedureWait(node))) {
             const internal = symbol + '_fiber';
             return [...lowerFiber(handler.block, internal, true, scope), functionCode(symbol, [
@@ -3970,7 +4036,7 @@ arcade_resume_${step}:;`);
     const controllerTable = playerRows.length ? `{\n${playerRows.join(',\n')}\n}` : '{0}';
     const spriteCallback = (definition, symbol, deferred = false, status = false) => {
         const resumes = deferred && containsOperation(definition.body, node =>
-            isPause(node) || isDialog(node) || blocksOnMusic(node) ||
+            isPause(node) || isNumberPrompt(node) || isDialog(node) || blocksOnMusic(node) ||
             nestedProcedureWait(node) || (tileWaits && maySuspendOnMotion(node)));
         const fiber = resumes ? {fields: [], steps: 0, musicUnderDialog: canResumeMusicUnderDialog([definition.body])} : null;
         const slots = definition.parameters.map((parameter, index) => {
@@ -4083,11 +4149,13 @@ arcade_resume_${step}:;`);
             ...start.slice(next, startupWaits[index + 1]?.next)
         ]))];
         if (script) {
-            const {symbol, statement, scope} = script;
+            const {symbol, statement, scope, binding} = script;
             const continueUnderDialog = startupContinuationSafety.get(statement);
             const fiber = {fields: [], steps: 0, startup: true, symbol, predicates: [],
                 musicUnderDialog: canResumeMusicUnderDialog([statement])};
-            const effects = statements({statements: [statement]}, scope, true, false, false, fiber);
+            const effects = binding ? [located(statement, numberPromptEffect(
+                promptCall(statement.declarationList.declarations[0].initializer), scope, fiber, binding))] :
+                statements({statements: [statement]}, scope, true, false, false, fiber);
             const locals = `${symbol}_locals`;
             code.push(...fiberStep(fiber, symbol, effects), 'static ' + functionCode(symbol + '_start', [
                 ...(fiber.fields.length ? [

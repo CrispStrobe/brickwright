@@ -410,6 +410,9 @@ void game_track_lists(struct arcade_list *const *const *bindings, size_t count);
 void game_track_fiber_lists(struct arcade_fiber *fiber, const size_t *offsets, size_t count);
 unsigned game_fiber_step(const struct arcade_fiber *fiber);
 bool game_fiber_wait_for_dialog(struct arcade_fiber *fiber, unsigned step);
+void game_dialog_number(const char16_t *message, int32_t length, bool on_screen_keyboard);
+double game_fiber_number_answer(const struct arcade_fiber *fiber);
+int32_t game_fiber_integer_answer(const struct arcade_fiber *fiber, const char *source, int line);
 bool game_fiber_wait_for_tile(struct arcade_fiber *fiber, unsigned step);
 bool game_fiber_wait_until(struct arcade_fiber *fiber, bool (*condition)(const struct arcade_fiber *),
     int32_t timeout, unsigned step);

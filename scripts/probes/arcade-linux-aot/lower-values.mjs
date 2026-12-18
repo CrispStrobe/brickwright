@@ -82,7 +82,9 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             if (op) return `((${condition(node.left, scope)}) ${op} (${condition(node.right, scope)}))`;
         }
         const value = expression(node, scope);
-        return value.type === IMAGE_REFERENCE ? `arcade_image_present(${value.code})` : requireType(node, value, 'boolean');
+        if (value.type === IMAGE_REFERENCE) return `arcade_image_present(${value.code})`;
+        if (value.numericListItem) return `((${value.code}) != 0)`;
+        return requireType(node, value, 'boolean');
     }
 
     function readBinding (value) {
@@ -348,7 +350,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         return {type: unsupported ? null : type, unsupported};
     }
 
-    function declare (list, scope) {
+    function declare (list, scope, suppliedInitializer) {
         const [node] = list.declarations;
         if (list.declarations.length !== 1 ||
             !(list.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const)) ||
@@ -357,7 +359,11 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             refuse(list, 'Declare one initialized let or const value.');
         }
         const annotation = isMotionBinding(node) ? 'real' : declaredType(node.type);
-        const initial = node.initializer ? expression(node.initializer, scope, annotation) : {type: IMAGE_REFERENCE, code: 'NULL'};
+        const runtimeImage = !annotation && node.initializer && (list.flags & ts.NodeFlags.Let) &&
+            hasImageValue(node.initializer, scope);
+        const initial = suppliedInitializer ?? (node.initializer ?
+            expression(node.initializer, scope, runtimeImage ? IMAGE_REFERENCE : annotation) :
+            {type: IMAGE_REFERENCE, code: 'NULL'});
         const type = annotation || initial.type;
         const block = list.parent.parent;
         const localImage = node.name.text === 'img' && type === IMAGE_REFERENCE && ts.isBlock(block);
@@ -377,20 +383,21 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         return value;
     }
 
-    function iteratorBinding (list, scope, type, description) {
+    function iteratorBinding (list, scope, type, description, shadowOuter = false) {
         const [node] = list.declarations;
         if (!(list.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const)) || list.declarations.length !== 1 ||
             !ts.isIdentifier(node.name) || node.initializer || node.type && node.type.getText(file) !== description) {
             refuse(list, `Use one let or const ${description} as the loop binding.`);
         }
-        const value = {...binding(node.name, scope), type, mutable: !(list.flags & ts.NodeFlags.Const)};
+        const shadowed = shadowOuter ? scope.get(node.name.text) : undefined;
+        const value = {...binding(node.name, scope, shadowed), type, mutable: !(list.flags & ts.NodeFlags.Const)};
         scope.set(value.name, value);
         return value;
     }
 
-    function declaration (statement, scope) {
+    function declaration (statement, scope, suppliedInitializer) {
         if (statement.modifiers) refuse(statement, 'Declare one initialized let or const value.');
-        return declare(statement.declarationList, scope);
+        return declare(statement.declarationList, scope, suppliedInitializer);
     }
 
     function stateDeclaration (statement, scope, symbol) {
@@ -513,5 +520,5 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
     }
 
     return {expression, condition, emptyImage, inferResult, requireType, declaration, declare, stateDeclaration, parameter, parameterType, handlerType,
-        assignment, assignNamespace, update, isUpdate, iteratorBinding, cType: type => LIST_ELEMENTS.has(type) ? 'struct arcade_list *' : TYPES[type]};
+        assignment, assignNamespace, update, isUpdate, iteratorBinding, mutableValue, writeBinding, cType: type => LIST_ELEMENTS.has(type) ? 'struct arcade_list *' : TYPES[type]};
 }
