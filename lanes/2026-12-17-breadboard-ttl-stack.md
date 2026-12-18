@@ -656,3 +656,16 @@ Truncating the final CRC byte or cutting mid-symbol produces a well-formed
 WAV that raises `CassetteLoadError`; raw WAV truncation is rejected as WAV
 damage. bw-board ENG-33 cassette stage and Brickwright LAB-17 are marked
 complete.
+
+
+LAB-19 completed: `bw-board` `e4974730` adds `src/compactflash.js` and
+`test/lab19-compactflash.test.mjs`. `CompactFlash8` models the 8-bit
+task-file ports (DATA, ERROR, SECTOR COUNT, LBA0–2, DEVICE,
+STATUS/COMMAND) with READ/WRITE SECTORS staging, 24-bit LBA sector bounds,
+DRDY/DRQ/ERR status, IDNF/ABRT error codes and removable-card eject/insert.
+Tests save and reload a 512-byte sector through the data and status ports
+and reopen on a fresh card, reject out-of-range reads/writes and unsupported
+commands without changing the image, and verify missing-card/mid-write
+removal reads `$FF`, ignores writes and preserves the last saved sector
+after reinsertion. bw-board ENG-33 CompactFlash stage and Brickwright LAB-19
+are marked complete; floppy remains open.
