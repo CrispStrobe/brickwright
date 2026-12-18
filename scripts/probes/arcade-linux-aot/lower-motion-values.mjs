@@ -77,7 +77,10 @@ export function motionValueDeclarations (ts, file, coordinates, arithmetic, proc
         if (ts.isIdentifier(node)) return motion.has(binding(node));
         if (ts.isNumericLiteral(node)) return boundary && !Number.isInteger(Number(node.text));
         if (ts.isParenthesizedExpression(node)) return readsMotion(node.expression, boundary);
-        if (ts.isPropertyAccessExpression(node) && !node.questionDotToken) return coordinates.has(node.name.text);
+        if (ts.isPropertyAccessExpression(node) && !node.questionDotToken) {
+            return coordinates.has(node.name.text) || (node.name.text === 'PI' &&
+                ts.isIdentifier(node.expression) && node.expression.text === 'Math' && !binding(node.expression));
+        }
         if (ts.isPrefixUnaryExpression(node) &&
             [ts.SyntaxKind.MinusToken, ts.SyntaxKind.PlusPlusToken, ts.SyntaxKind.MinusMinusToken].includes(node.operator)) {
             return readsMotion(node.operand, boundary);

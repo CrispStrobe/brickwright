@@ -1542,6 +1542,31 @@ The full Cycle112 audit increased Linux smoke coverage from 349 to 360 of
 hash. VPS qualification evidence is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-number-prompt-qualification/`.
 
+### Captured background callbacks registered by setup code
+
+A synchronous setup procedure can register a block-bodied
+`control.runInParallel` worker or `forever` callback. Its captured
+numbers, booleans, sprites, images and typed lists belong to that setup
+call. A background worker and the frame callbacks registered by the
+same call share the changes to those bindings. The worker keeps the
+bindings across a wait, and frame-boundary collection releases the
+activation after its last owner finishes. A repeating worker keeps its
+captures across iterations.
+
+The compiler also evaluates `Math.PI` in real-valued expressions.
+An empty inline image literal (`` img`` ``) evaluates to null, as it
+does in the pinned MakeCode simulator. Passing it to `Sprite.setImage`
+keeps the current image.
+
+The four focused replays matched 52 RGB frames. They covered two
+independent setup calls, a retained sprite destroyed during a wait,
+repeating workers, and trigonometry with the null image literal. A
+native stress run released all 85 worker-only activations after their
+scripts finished. `NeverStopTheCoder/Crazy-effect-extension` now
+lowers as an extension with an empty entry point. A separate caller
+loaded the archive's unchanged `Uu.ts` and matched 72 MakeCode frames
+for the fade, collapse, and temporal echo effects.
+
 ### Next Linux Arcade capabilities
 
 - **Per-iteration and suspending frame callback captures.** Extend the setup
@@ -1575,15 +1600,6 @@ hash. VPS qualification evidence is at
   and ordering of sprite references returned from a procedure, and check
   callbacks that capture those references before supporting timed pickup.
   Re-audit Inventory and record any remaining arithmetic or timer gaps.
-- **Background callbacks registered from setup procedures.** Start at
-  `corruptSprite` in `NeverStopTheCoder/Crazy-effect-extension/Uu.ts`.
-  Treat a `control.runInParallel` callback as a separate script when
-  analyzing setup suspension. Share the owning activation between that
-  worker and the periodic callback so both keep `corrupted`, `endTime`
-  and the sprite after setup returns. Replay a worker wait while the
-  interval continues, two independent setup calls, and image retention
-  across collection. Re-audit the original source and record its next
-  diagnostic.
 - **Duckie lighting buffers.** Start at `lighting.bandPalettes` in
   `BioShrimpCoding/duckie`. Qualify typed `Buffer[]` storage, bounded
   allocation with `control.createBuffer`, and indexed byte reads and writes.

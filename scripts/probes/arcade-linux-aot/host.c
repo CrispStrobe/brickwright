@@ -138,7 +138,7 @@ static uint64_t sprite_generation;
 static const struct arcade_sprite_ref *const *global_sprite_bindings;
 static size_t global_sprite_binding_count;
 static bool sprite_is_retained(unsigned slot, bool closing_dialog);
-static bool frame_callback_keeps_sprite(struct arcade_sprite_ref ref);
+static bool callback_keeps_sprite(struct arcade_sprite_ref ref);
 static bool list_keeps_sprite(struct arcade_sprite_ref ref);
 enum { MAX_OVERLAP_HANDLERS = 16, MAX_PHYSICS_STEPS = MAX_TIME_STEP * MAX_SPEED / 2000 };
 enum { MAX_OVERLAP_EVENTS = MAX_OVERLAP_HANDLERS * MAX_SPRITES * (MAX_SPRITES - 1) / 2 };
@@ -898,7 +898,7 @@ static void destroy_sprite_in_scene(unsigned slot) {
     const unsigned depth = current_dialog_depth();
     if (sprite->detached || sprite->dialog_depth == depth) {
         const struct arcade_sprite_ref ref = game_capture_sprite(slot);
-        if (frame_callback_keeps_sprite(ref) || list_keeps_sprite(ref)) {
+        if (callback_keeps_sprite(ref) || list_keeps_sprite(ref)) {
             // Keep the object readable by closures after removing it from the scene.
             unlink_sprite_memberships(slot);
             if (!sprite->detached) unlink_sprite(slot);
@@ -4872,7 +4872,7 @@ struct arcade_fiber {
     void (*run)(struct arcade_fiber *);
     void (*continuation)(void);
     bool (*condition)(const struct arcade_fiber *);
-    void *locals;
+    void *locals, *callback_locals;
     struct tile_contact_chain *tile_chain;
     struct arcade_fiber **pending_timer;
     struct arcade_sprite_ref overlap[2];
@@ -4886,7 +4886,7 @@ struct arcade_fiber {
     bool repeat, after_frame, controller, continue_under_dialog, timer;
 };
 static struct arcade_fiber fibers[MAX_FIBERS], frame_script, startup_script;
-static void mark_frame_callback_images(void);
+static void mark_callback_images(void);
 
 #include "mutable-image-host.inc"
 
@@ -4939,7 +4939,7 @@ static bool sprite_is_retained(unsigned slot, bool closing_dialog) {
     for (size_t index = 0; index < global_sprite_binding_count; index++) {
         if (same_sprite(*global_sprite_bindings[index], ref)) return true;
     }
-    if (frame_callback_keeps_sprite(ref) || list_keeps_sprite(ref)) return true;
+    if (callback_keeps_sprite(ref) || list_keeps_sprite(ref)) return true;
     if (fiber_keeps_sprite(&frame_script, ref) || fiber_keeps_sprite(&startup_script, ref)) return true;
     for (unsigned index = 0; index < MAX_FIBERS; index++) {
         if (fiber_keeps_sprite(&fibers[index], ref)) return true;
@@ -5068,32 +5068,71 @@ struct arcade_frame_callback {
     double due, period;
     unsigned site;
     void *locals;
-    const struct arcade_callback_roots *roots;
-    bool owns_locals;
 };
 static struct arcade_frame_callback frame_callbacks[MAX_CALLBACKS_PER_PRIORITY * 2];
 static unsigned frame_callback_count, periodic_count;
 
-static bool frame_callback_keeps_sprite(struct arcade_sprite_ref ref) {
-    for (unsigned index = 0; index < frame_callback_count; index++) {
-        const struct arcade_frame_callback *callback = &frame_callbacks[index];
-        if (!callback->roots) continue;
-        const unsigned char *locals = callback->locals;
-        for (size_t field = 0; field < callback->roots->sprite_count; field++) {
-            const struct arcade_sprite_ref *binding = (const void *)(locals + callback->roots->sprite_offsets[field]);
+struct arcade_callback_context {
+    struct arcade_callback_context *next;
+    const struct arcade_callback_roots *roots;
+    bool marked;
+    _Alignas(max_align_t) unsigned char locals[];
+};
+static struct arcade_callback_context *callback_contexts;
+static uint64_t callback_context_allocations;
+static unsigned callback_context_count;
+
+void *game_promote_callback_locals(void *locals, size_t size, const struct arcade_callback_roots *roots) {
+    struct arcade_callback_context *context = malloc(sizeof(*context) + size);
+    if (!context) fail("Retain Arcade callback locals");
+    *context = (struct arcade_callback_context){.next = callback_contexts, .roots = roots};
+    memcpy(context->locals, locals, size);
+    callback_contexts = context;
+    callback_context_allocations++;
+    callback_context_count++;
+    return context->locals;
+}
+
+static void mark_callback_locals(void *locals) {
+    if (!locals) return;
+    struct arcade_callback_context *context = (void *)((unsigned char *)locals -
+        offsetof(struct arcade_callback_context, locals));
+    context->marked = true;
+}
+
+static void collect_callback_contexts(void) {
+    if (!callback_contexts) return;
+    for (unsigned index = 0; index < frame_callback_count; index++) mark_callback_locals(frame_callbacks[index].locals);
+    for (unsigned index = 0; index < MAX_FIBERS; index++) mark_callback_locals(fibers[index].callback_locals);
+    for (struct arcade_callback_context **link = &callback_contexts; *link;) {
+        struct arcade_callback_context *context = *link;
+        if (context->marked) {
+            context->marked = false;
+            link = &context->next;
+        } else {
+            *link = context->next;
+            free(context);
+            callback_context_count--;
+        }
+    }
+}
+
+static bool callback_keeps_sprite(struct arcade_sprite_ref ref) {
+    for (const struct arcade_callback_context *context = callback_contexts; context; context = context->next) {
+        const unsigned char *locals = (const void *)context->locals;
+        for (size_t field = 0; field < context->roots->sprite_count; field++) {
+            const struct arcade_sprite_ref *binding = (const void *)(locals + context->roots->sprite_offsets[field]);
             if (same_sprite(*binding, ref)) return true;
         }
     }
     return false;
 }
 
-static void mark_frame_callback_images(void) {
-    for (unsigned index = 0; index < frame_callback_count; index++) {
-        const struct arcade_frame_callback *callback = &frame_callbacks[index];
-        if (!callback->roots) continue;
-        const unsigned char *locals = callback->locals;
-        for (size_t field = 0; field < callback->roots->image_count; field++) {
-            const struct arcade_image *const *binding = (const void *)(locals + callback->roots->image_offsets[field]);
+static void mark_callback_images(void) {
+    for (const struct arcade_callback_context *context = callback_contexts; context; context = context->next) {
+        const unsigned char *locals = (const void *)context->locals;
+        for (size_t field = 0; field < context->roots->image_count; field++) {
+            const struct arcade_image *const *binding = (const void *)(locals + context->roots->image_offsets[field]);
             mark_image(*binding);
         }
     }
@@ -5110,19 +5149,13 @@ static void *register_frame_context(double period, unsigned site, void *locals, 
             source, line, MAX_CALLBACKS_PER_PRIORITY, periodic ? "periodic" : "frame callback");
         exit(EXIT_FAILURE);
     }
-    if (promote) {
-        void *copy = malloc(size);
-        if (!copy) fail("Retain Arcade frame callback locals");
-        memcpy(copy, locals, size);
-        locals = copy;
-    }
+    if (promote) locals = game_promote_callback_locals(locals, size, roots);
     // PXT inserts by priority and appends after any handlers with that
     // priority. Its active frame iterator continues through the live list.
     const unsigned index = periodic ? periodic_count++ : frame_callback_count;
     memmove(&frame_callbacks[index + 1], &frame_callbacks[index],
         (frame_callback_count - index) * sizeof(*frame_callbacks));
-    frame_callbacks[index] = (struct arcade_frame_callback){.period = period, .site = site, .locals = locals,
-        .roots = roots, .owns_locals = promote};
+    frame_callbacks[index] = (struct arcade_frame_callback){.period = period, .site = site, .locals = locals};
     frame_callback_count++;
     return locals;
 }
@@ -5186,7 +5219,8 @@ void game_start_tile_script(void (*run)(struct arcade_fiber *), const void *loca
     run(fiber);
 }
 
-void game_start_fiber(void (*run)(struct arcade_fiber *), size_t local_size, bool repeat, bool immediate) {
+static void start_fiber(void (*run)(struct arcade_fiber *), size_t local_size, bool repeat, bool immediate, void *capture) {
+    if (hud.game_over) return;
     if (immediate) {
         for (unsigned index = 0; index < MAX_FIBERS; index++) {
             struct arcade_fiber *active = &fibers[index];
@@ -5197,7 +5231,8 @@ void game_start_fiber(void (*run)(struct arcade_fiber *), size_t local_size, boo
         }
     }
     struct arcade_fiber *fiber = reserve_fiber();
-    *fiber = (struct arcade_fiber){.run = run, .local_size = local_size, .repeat = repeat, .controller = immediate};
+    *fiber = (struct arcade_fiber){.run = run, .local_size = local_size, .repeat = repeat, .controller = immediate,
+        .callback_locals = capture};
     if (local_size && !(fiber->locals = calloc(1, local_size))) {
         fputs("Unable to allocate Arcade fiber locals.\n", stderr);
         exit(EXIT_FAILURE);
@@ -5206,6 +5241,18 @@ void game_start_fiber(void (*run)(struct arcade_fiber *), size_t local_size, boo
         game_button_event_enter(&fiber->queue);
         run_independent_fiber(fiber);
     } else schedule_fiber(fiber, clock_millis, true);
+}
+
+void game_start_fiber(void (*run)(struct arcade_fiber *), size_t local_size, bool repeat, bool immediate) {
+    start_fiber(run, local_size, repeat, immediate, NULL);
+}
+
+void game_start_captured_fiber(void (*run)(struct arcade_fiber *), size_t local_size, bool repeat, void *capture) {
+    start_fiber(run, local_size, repeat, false, capture);
+}
+
+void *game_fiber_callback_locals(const struct arcade_fiber *fiber) {
+    return fiber->callback_locals;
 }
 
 static struct arcade_fiber *new_timer(void (*run)(struct arcade_fiber *), size_t size) {
@@ -6035,6 +6082,7 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
     if (fwrite(rgb, 1, sizeof(rgb), file) != sizeof(rgb) || fclose(file) != 0) fail("Write Arcade frame");
     if (!hud.game_over) memcpy(last_frame, rgb, sizeof(rgb));
     present_arcade_frame(renderer);
+    collect_callback_contexts();
     collect_lists();
     collect_images();
     printf("{\"frame\":%u,\"ms\":%llu,\"x\":%.8f,\"y\":%.8f,\"tones\":%u,"
@@ -6071,6 +6119,10 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
         if (finish_show_best) printf(",\"bestScore\":%" PRId32 ",\"newBest\":%s",
             best_score, finish_new_best ? "true" : "false");
         if (restart_requested) fputs(",\"restartRequested\":true", stdout);
+    }
+    if (callback_context_allocations) {
+        printf(",\"callbackContexts\":{\"allocated\":%" PRIu64 ",\"live\":%u}",
+            callback_context_allocations, callback_context_count);
     }
     if (owned_image_allocations) {
         printf(",\"images\":{\"allocated\":%" PRIu64 ",\"live\":%u,\"peak\":%u}",
@@ -6266,6 +6318,7 @@ int main(int argc, char **argv) {
             else remember_frame(renderer);
             render_music(clock_millis);
             present_arcade_frame(renderer);
+            collect_callback_contexts();
             collect_lists();
             collect_images();
             const uint64_t poll = next_startup_dialog_poll();
@@ -6284,8 +6337,10 @@ int main(int argc, char **argv) {
     }
 
     for (unsigned index = 0; index < MAX_FIBERS; index++) release_fiber(&fibers[index]);
-    for (unsigned index = 0; index < frame_callback_count; index++) {
-        if (frame_callbacks[index].owns_locals) free(frame_callbacks[index].locals);
+    while (callback_contexts) {
+        struct arcade_callback_context *context = callback_contexts;
+        callback_contexts = context->next;
+        free(context);
     }
     while (lists) release_list(&lists);
     while (owned_images) {

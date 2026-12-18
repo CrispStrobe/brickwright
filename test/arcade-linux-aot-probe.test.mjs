@@ -2881,3 +2881,37 @@ test('Arcade gives typed list iterators a separate lexical binding and tests ind
     assert.match(code, /if \(\(\(game_list_get\(value_0, 1, __FILE__, __LINE__\)\.number\) != 0\)\)/);
     assert.match(code, /game_set_background_number\(value_1, __FILE__, __LINE__\)/);
 });
+
+test('Arcade setup shares one retained activation with background and frame callbacks', () => {
+    const source = [
+        'let actor = sprites.create(img`7`, SpriteKind.Player)',
+        'function install(target: Sprite) {',
+        '    let dx = 1',
+        '    control.runInParallel(() => { pause(37); dx += 2; target.x += dx })',
+        '    game.onUpdateInterval(80, () => { target.y += dx })',
+        '}',
+        'install(actor)'
+    ].join('\n');
+    const code = lowerArcadeProbe(source, 'background-captures.ts');
+    assert.match(code, /interval_context = game_promote_callback_locals\(/);
+    assert.match(code, /arcade_background_0_start\(false, interval_context\)/);
+    assert.match(code, /game_register_interval_context\(80, 1, interval_context,/);
+    assert.match(code, /game_start_captured_fiber\(arcade_background_0_step,/);
+    assert.match(code, /game_fiber_callback_locals\(fiber\)/);
+});
+
+test('Arcade lowers Math.PI as real and an empty image literal as null', () => {
+    const source = [
+        'let actor = sprites.create(img`7`, SpriteKind.Player)',
+        'let pi = Math.PI',
+        'actor.x += Math.cos(pi / 3) * 10',
+        'actor.setImage(img``)',
+        'const empty = img``',
+        'if (empty === null) { actor.x = 35 }'
+    ].join('\n');
+    const code = lowerArcadeProbe(source, 'effects.ts');
+    assert.match(code, /static double value_0;/);
+    assert.match(code, /value_0 = 3\.141592653589793;/);
+    assert.match(code, /value_1 = &arcade_null_image;/);
+    assert.match(code, /const struct arcade_image \*art = &arcade_null_image;/);
+});

@@ -139,10 +139,8 @@ static void collect_lists(void) {
         struct arcade_list *list = *global_lists[index];
         if (list) list->marked = true;
     }
-    for (unsigned index = 0; index < frame_callback_count; index++) {
-        const struct arcade_frame_callback *callback = &frame_callbacks[index];
-        if (callback->roots) mark_lists(callback->locals,
-            callback->roots->list_offsets, callback->roots->list_count);
+    for (const struct arcade_callback_context *context = callback_contexts; context; context = context->next) {
+        mark_lists(context->locals, context->roots->list_offsets, context->roots->list_count);
     }
     for (unsigned slot = 0; slot < MAX_SPRITES; slot++) {
         if (!sprites[slot].alive) continue;
