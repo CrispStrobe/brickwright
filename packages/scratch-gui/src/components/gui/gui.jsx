@@ -997,6 +997,7 @@ const GUIComponent = props => {
         let steer = null;
         let speaker = null;
         let audioMeter = null;
+        let statusMeter = null;
         let live = true;
         const current = () => live && props.vm?.runtime === controllerRuntime;
         const stop = () => {
@@ -1018,6 +1019,36 @@ const GUIComponent = props => {
                 audioMeter = null;
             }
             previous?.dispose();
+        };
+        const stopStatus = () => {
+            if (statusMeter != null) {
+                if (typeof clearInterval === 'function') clearInterval(statusMeter);
+                statusMeter = null;
+            }
+        };
+        // Poll passive machine status into a read-only status widget (CRTC
+        // geometry/registers, PS/2 byte, register readouts).
+        const startStatus = payload => {
+            const p = payload || {};
+            const linesFn = typeof p.linesFn === 'function' ? p.linesFn : null;
+            if (!current() || !linesFn) return;
+            stopStatus();
+            const statusWidget = p.widget && typeof p.widget.name === 'string'
+                ? p.widget
+                : controllerPanel.getWidgets?.().find(w => w.type === 'status');
+            if (!statusWidget || typeof controllerPanel.setStatusState !== 'function' ||
+                typeof setInterval !== 'function') return;
+            const poll = () => {
+                if (!live || !current()) return;
+                if (controllerPanel.getWidget?.(statusWidget.name)?.type !== 'status') return;
+                let state = {lines: []};
+                try { state = linesFn() || state; } catch { state = {lines: []}; }
+                controllerPanel.setStatusState(statusWidget.name, {
+                    title: state.title, lines: state.lines
+                });
+            };
+            poll();
+            statusMeter = setInterval(poll, 100);
         };
         // Play a machine's audio() (an array of {hz,on} voices) through Web Audio
         // — the machine's sound through the attached speakers (design §4.5). A run
@@ -1134,11 +1165,14 @@ const GUIComponent = props => {
             const previousSteer = steer;
             const previousSpeaker = speaker;
             const previousMeter = audioMeter;
+            const previousStatusMeter = statusMeter;
             mirror = null;
             steer = null;
             speaker = null;
             audioMeter = null;
+            statusMeter = null;
             if (previousMeter != null && typeof clearInterval === 'function') clearInterval(previousMeter);
+            if (previousStatusMeter != null && typeof clearInterval === 'function') clearInterval(previousStatusMeter);
             setMachineTerminal(null);
             setCodeDisplay(null);
             setScreenSession(null);
@@ -1231,6 +1265,8 @@ const GUIComponent = props => {
         window.bwStopMachineKeyboard = () => { if (current()) stopKbd(); };
         window.bwPlayMachineAudio = payload => startAudio(payload);
         window.bwStopMachineAudio = () => { if (current()) stopAudio(); };
+        window.bwMirrorMachineStatus = payload => startStatus(payload);
+        window.bwStopMachineStatus = () => { if (current()) stopStatus(); };
         return () => {
             live = false;
             props.vm?.removeListener('PROJECT_LOADED', onMachineChange);
@@ -1250,6 +1286,8 @@ const GUIComponent = props => {
             if (window.bwStopMachineKeyboard) delete window.bwStopMachineKeyboard;
             if (window.bwPlayMachineAudio) delete window.bwPlayMachineAudio;
             if (window.bwStopMachineAudio) delete window.bwStopMachineAudio;
+            if (window.bwMirrorMachineStatus) delete window.bwMirrorMachineStatus;
+            if (window.bwStopMachineStatus) delete window.bwStopMachineStatus;
             retireSurfaces();
         };
     }, [controllerPanel, props.vm, controllerRuntime]);
