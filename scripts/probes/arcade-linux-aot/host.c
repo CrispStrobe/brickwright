@@ -3411,7 +3411,7 @@ struct arcade_dialog {
     bool advance_latched, back_latched;
     uint64_t opened_at, splash_updated_at, poll_origin, frame_at;
     unsigned splash_hold_ms;
-    int splash_offset;
+    int splash_offset, frame_phase;
 };
 
 struct arcade_dialog_waiter {
@@ -3419,12 +3419,13 @@ struct arcade_dialog_waiter {
     struct arcade_fiber *fiber;
     uint64_t due, poll_origin;
     struct tile_contact_chain *tile_chain;
+    int frame_phase;
 };
 
 static struct arcade_dialog dialog, dialog_parents[MAX_DIALOG_DEPTH - 1];
 static struct arcade_dialog_waiter dialog_waiters[MAX_DIALOG_WAITERS];
 static unsigned dialog_parent_count, dialog_waiter_count;
-static uint64_t last_dialog_poll;
+static uint64_t last_dialog_poll, dialog_continuation_at;
 static const struct arcade_image *dialog_frame, *dialog_cursor;
 static unsigned dialog_ink = 15;
 
@@ -3764,8 +3765,17 @@ static uint64_t dialog_poll_origin(void) {
     for (unsigned index = 0; index < dialog_waiter_count; index++) {
         if (dialog_waiters[index].tile_chain) return dialog_waiters[index].poll_origin;
     }
+    if (dialog_continuation_at) return dialog_continuation_at;
     return last_dialog_poll && clock_millis - last_dialog_poll < CONDITION_POLL_MS ?
         last_dialog_poll : clock_millis;
+}
+
+// A chained dialog starts its EventContext at the condition poll, which
+// can land halfway between the host's render slots. Preserve that phase
+// when deciding which poll has settled by the restored scene's next frame.
+static uint64_t dialog_frame_time(uint64_t millis, int phase) {
+    if (phase >= 0) return millis + (unsigned)phase;
+    return millis - smaller64(millis, (unsigned)-phase);
 }
 
 static void open_dialog(const char16_t *text, const char16_t *subtitle, enum arcade_dialog_layout layout,
@@ -3781,7 +3791,9 @@ static void open_dialog(const char16_t *text, const char16_t *subtitle, enum arc
         game_particle_control(ARCADE_PARTICLES_CLEAR);
         game_particle_control(ARCADE_PARTICLES_DISABLE);
     }
+    const int phase = (int)(dialog_continuation_at % FRAME_PERIOD_MS);
     dialog = (struct arcade_dialog){
+        .frame_phase = phase > FRAME_PERIOD_MS / 2 ? phase - FRAME_PERIOD_MS : phase,
         .camera = {.follow = -1},
         .frame = splash ? &splash_frame : dialog_frame ? dialog_frame : &default_dialog_frame,
         .cursor = dialog_cursor ? dialog_cursor : &default_dialog_cursor,
@@ -5364,8 +5376,9 @@ static void resume_dialog_waiters(uint64_t millis) {
     while (!hud.game_over) {
         unsigned index = dialog_waiter_count;
         for (unsigned candidate = 0; candidate < dialog_waiter_count; candidate++) {
-            if (dialog_waiters[candidate].due <= millis &&
-                    (index == dialog_waiter_count || dialog_waiters[candidate].due < dialog_waiters[index].due)) {
+            const struct arcade_dialog_waiter *waiter = &dialog_waiters[candidate];
+            if (waiter->due <= dialog_frame_time(millis, waiter->frame_phase) &&
+                    (index == dialog_waiter_count || waiter->due < dialog_waiters[index].due)) {
                 index = candidate;
             }
         }
@@ -5378,7 +5391,11 @@ static void resume_dialog_waiters(uint64_t millis) {
         if (waiter.tile_chain) resume_tile_handler(waiter.fiber);
         else if (waiter.fiber == &frame_script) run_resumed_fiber(waiter.fiber);
         else if (waiter.fiber) run_independent_fiber(waiter.fiber);
-        else if (waiter.resume) waiter.resume();
+        else if (waiter.resume) {
+            dialog_continuation_at = waiter.due;
+            waiter.resume();
+            dialog_continuation_at = 0;
+        }
     }
 }
 
@@ -5603,14 +5620,17 @@ static void update_dialog_input(void) {
         }
         if (next) dialog.page++;
         else {
-            const uint64_t poll_elapsed = clock_millis - dialog.poll_origin;
+            const uint64_t frame_time = dialog_frame_time(clock_millis, dialog.frame_phase);
+            const uint64_t poll_elapsed = frame_time >= dialog.poll_origin ? frame_time - dialog.poll_origin : 0;
+            const uint64_t next_poll = dialog.poll_origin + (poll_elapsed / CONDITION_POLL_MS + 1) * CONDITION_POLL_MS;
             if (dialog_waiter_count == MAX_DIALOG_WAITERS) {
                 SDL_SetError("Arcade reached its limit of waiting dialog callbacks");
                 fail("Close Arcade dialog");
             }
             dialog_waiters[dialog_waiter_count++] = (struct arcade_dialog_waiter){
                 .resume = dialog.resume, .fiber = dialog.fiber, .tile_chain = dialog.tile_chain,
-                .poll_origin = dialog.poll_origin, .due = clock_millis + CONDITION_POLL_MS - poll_elapsed % CONDITION_POLL_MS
+                .frame_phase = dialog.frame_phase, .poll_origin = dialog.poll_origin,
+                .due = next_poll
             };
             release_dialog_scene();
             if (dialog_parent_count) {
