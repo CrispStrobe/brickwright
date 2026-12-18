@@ -367,11 +367,18 @@ void game_play_score_fiber(const struct arcade_score *score, bool shared, int vo
 void game_start_startup_script(void (*run)(struct arcade_fiber *), void *locals, void (*resume)(void),
     bool continue_under_dialog);
 void game_start_frame_script(void (*run)(struct arcade_fiber *), void *locals);
+struct arcade_callback_roots {
+    const size_t *sprite_offsets, *image_offsets;
+    size_t sprite_count, image_count;
+};
 void game_register_interval(double period, unsigned site, const char *source, int line);
 void *game_register_interval_context(double period, unsigned site, void *locals, bool promote, size_t size,
-    const size_t *sprite_offsets, size_t sprite_count, const char *source, int line);
-void *game_interval_locals(unsigned cursor);
-unsigned game_next_interval(unsigned *cursor, uint64_t millis);
+    const struct arcade_callback_roots *roots, const char *source, int line);
+void game_register_frame(unsigned site, const char *source, int line);
+void *game_register_frame_context(unsigned site, void *locals, bool promote, size_t size,
+    const struct arcade_callback_roots *roots, const char *source, int line);
+void *game_frame_callback_locals(unsigned cursor);
+unsigned game_next_frame_callback(unsigned *cursor, uint64_t millis);
 void game_start_overlap_script(void (*run)(struct arcade_fiber *), size_t local_size, unsigned first, unsigned second);
 unsigned game_overlap_actor(const struct arcade_fiber *fiber, unsigned index);
 void game_start_tile_script(void (*run)(struct arcade_fiber *), const void *locals, size_t size);

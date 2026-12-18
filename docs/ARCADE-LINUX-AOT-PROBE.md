@@ -1449,19 +1449,30 @@ native smoke passes and their frame hashes across 1,199 projects.
 VPS evidence is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-dialog-handoff-qualification/`.
 
+### Register live frame callbacks from setup procedures
+
+The Linux Arcade compiler can register ordinary and periodic frame callbacks
+from top-level code and non-suspending setup procedures. Each setup call
+has its own captured locals. Callbacks registered by that call share their
+captured state, including live sprites and images. A callback can suspend
+and resume with its captured state intact.
+
+The SDL host runs periodic callbacks before ordinary updates and preserves
+registration order within each priority. It follows PXT's live callback
+list when code registers another handler during a frame. The compiler also
+supports signed 32-bit `&`, `|`, `^`, `~`, `<<`, and `>>` with
+MakeCode coercion, masked shift counts, and left-to-right evaluation.
+
+Five differential fixtures matched 89 RGB frames across shared captures,
+live registration, a suspended callback, image retention and signed
+bitwise operations. The unchanged
+`NeverStopTheCoder/Crazy-effect-extension` now lowers past
+`screenShake` and `screenCollapse`. Its first blocking diagnostic is
+the local `Sprite[]` declaration in `temporalEcho` at `Uu.ts:343`.
+
 ### Next Linux Arcade capabilities
 
-- **Frame callbacks registered from setup procedures.** Start with
-  `screenShake` in `NeverStopTheCoder/Crazy-effect-extension/Uu.ts`.
-  It registers `game.onUpdate` inside a procedure and reads two
-  captured locals. Trace how PXT places live registrations in the
-  frame callback list. Reuse interval closure storage while keeping
-  ordinary updates after periodic updates. Compare top-level and
-  procedure registrations, repeated setup, additions during a frame,
-  and a waiting callback before re-auditing the unchanged project.
-  Record its next blocker and preserve all previous smoke-frame hashes.
-
-- **Per-iteration and suspending interval captures.** Extend the setup
+- **Per-iteration and suspending frame callback captures.** Extend the setup
   closure to bindings declared inside loops and to setup procedures
   that suspend or are inlined into a continuation. Use PXT replays
   with two closures capturing a fresh loop counter, two capturing a
@@ -1496,9 +1507,14 @@ VPS evidence is at
   an empty `Image[]`, assignment of a literal list, `length`, and
   indexed selection in a projectile call. Use the seven archived wire
   projects to qualify an initially empty `Sprite[]`, assignment from
-  `sprites.allOfKind`, and ordered `for...of` iteration. Test how lists
-  behave when sprites are destroyed or replaced during iteration.
-  Compare against PXT and re-audit each original snapshot.
+  `sprites.allOfKind`, and ordered `for...of` iteration. Then qualify the
+  setup-local `echoes` list in `NeverStopTheCoder/Crazy-effect-extension`:
+  append in a periodic callback, remove the oldest entry, destroy that
+  sprite, and iterate the survivors. Compare list aliasing, length, order
+  and sprite identity across destruction and pool reuse. Exercise two
+  independent setup calls and retain matching RGB frames across PXT and
+  SDL. Re-audit each original snapshot and record the next diagnostic for
+  any remaining failures.
 - **Duckie lighting buffers.** Start at `lighting.bandPalettes` in
   `BioShrimpCoding/duckie`. Qualify typed `Buffer[]` storage, bounded
   allocation with `control.createBuffer`, and indexed byte reads and writes.

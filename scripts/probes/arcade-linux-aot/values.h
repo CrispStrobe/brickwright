@@ -16,6 +16,20 @@ static inline int32_t arcade_checked_number(int64_t value, const char *source, i
     return (int32_t)value;
 }
 
+static inline int32_t arcade_signed_bits(uint32_t bits) {
+    return (int32_t)(bits <= INT32_MAX ? (int64_t)bits : (int64_t)bits - INT64_C(4294967296));
+}
+
+static inline int32_t arcade_shift_left(int32_t value, int32_t count) {
+    return arcade_signed_bits((uint32_t)value << ((uint32_t)count & 31u));
+}
+
+static inline int32_t arcade_shift_right(int32_t value, int32_t count) {
+    const unsigned shift = (uint32_t)count & 31u;
+    const uint32_t extension = value < 0 ? ~(UINT32_MAX >> shift) : 0;
+    return arcade_signed_bits(((uint32_t)value >> shift) | extension);
+}
+
 typedef void (*arcade_number_pair_handler)(int32_t, int32_t);
 
 static inline void arcade_call_number_pair_handler(arcade_number_pair_handler handler,

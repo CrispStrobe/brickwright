@@ -18,6 +18,9 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
     const equality = new Map([[kinds.EqualsEqualsEqualsToken, '=='], [kinds.ExclamationEqualsEqualsToken, '!='],
         [kinds.EqualsEqualsToken, '=='], [kinds.ExclamationEqualsToken, '!=']]);
     const logical = new Map([[kinds.AmpersandAmpersandToken, '&&'], [kinds.BarBarToken, '||']]);
+    const bitwise = new Map([[kinds.AmpersandToken, '&'], [kinds.BarToken, '|'], [kinds.CaretToken, '^']]);
+    const shifts = new Map([[kinds.LessThanLessThanToken, 'arcade_shift_left'],
+        [kinds.GreaterThanGreaterThanToken, 'arcade_shift_right']]);
     let nextSlot = 0;
 
     function requireType (node, value, type) {
@@ -85,6 +88,12 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
 
     const remainder = (left, right) => `arcade_remainder(${left}, ${right}, __FILE__, __LINE__)`;
 
+    function bitwiseOperand (node, scope) {
+        const value = expression(node, scope, 'real');
+        const code = value.type === 'real' ? `game_to_int32(${value.code})` : requireType(node, value, 'number');
+        return {type: 'number', code};
+    }
+
     function expression (node, scope, expectedType) {
         if (ts.isParenthesizedExpression(node)) return expression(node.expression, scope, expectedType);
         if (expectedType === 'real') {
@@ -150,6 +159,10 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             return {type: 'number', code: value === -2147483648 ? 'INT32_MIN' : String(value)};
         }
         if (ts.isPrefixUnaryExpression(node)) {
+            if (node.operator === kinds.TildeToken) {
+                const {code} = bitwiseOperand(node.operand, scope);
+                return {type: 'number', code: `arcade_signed_bits(~(uint32_t)(${code}))`};
+            }
             if (node.operator === kinds.ExclamationToken) {
                 return {type: 'boolean', code: `!(${condition(node.operand, scope)})`};
             }
@@ -170,6 +183,13 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         }
         if (ts.isBinaryExpression(node)) {
             const op = node.operatorToken.kind;
+            if (bitwise.has(op) || shifts.has(op)) {
+                const nodes = [node.left, node.right];
+                const code = sequence(nodes, nodes.map(part => bitwiseOperand(part, scope)), ([left, right]) =>
+                    shifts.has(op) ? `${shifts.get(op)}(${left}, ${right})` :
+                        `arcade_signed_bits((uint32_t)(${left}) ${bitwise.get(op)} (uint32_t)(${right}))`);
+                return {type: 'number', code};
+            }
             if (logical.has(op) && (expectedType === IMAGE_REFERENCE ||
                 hasImageValue(node.left, scope) || hasImageValue(node.right, scope))) {
                 const leftImage = requireType(node.left, expression(node.left, scope, IMAGE_REFERENCE), IMAGE_REFERENCE);
@@ -279,7 +299,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             }
             if (ts.isPrefixUnaryExpression(node)) {
                 if (node.operator === kinds.ExclamationToken) return 'boolean';
-                if (node.operator === kinds.MinusToken) return 'number';
+                if (node.operator === kinds.MinusToken || node.operator === kinds.TildeToken) return 'number';
             }
             if (ts.isBinaryExpression(node)) {
                 const op = node.operatorToken.kind;
@@ -289,7 +309,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
                 if (op === kinds.PlusToken) {
                     return infer(node.left) === 'number' && infer(node.right) === 'number' ? 'number' : null;
                 }
-                if (arithmetic.has(op) || op === kinds.PercentToken) return 'number';
+                if (arithmetic.has(op) || op === kinds.PercentToken || bitwise.has(op) || shifts.has(op)) return 'number';
             }
             if (ts.isConditionalExpression(node)) {
                 return combine(infer(node.whenTrue), infer(node.whenFalse));

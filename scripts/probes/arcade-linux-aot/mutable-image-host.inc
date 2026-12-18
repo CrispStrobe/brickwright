@@ -255,6 +255,7 @@ static void collect_images(void) {
     if (!owned_images) return;
 
     for (size_t index = 0; index < global_image_binding_count; index++) mark_image(*global_image_bindings[index]);
+    mark_frame_callback_images();
     mark_image_fiber(&startup_script);
     mark_image_fiber(&frame_script);
     for (unsigned index = 0; index < MAX_FIBERS; index++) mark_image_fiber(&fibers[index]);

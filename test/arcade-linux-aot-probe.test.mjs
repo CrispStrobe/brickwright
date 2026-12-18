@@ -611,7 +611,7 @@ test('Arcade periodic callbacks lower in source order with independent deadlines
     const emitted = lowerArcadeProbe(timedSource, 'timed-game.ts');
     assert.match(emitted, /arcade_tick\(uint64_t millis\)/);
     assert.match(emitted, /game_register_interval\(200, 1, __FILE__, __LINE__\);[\s\S]+game_register_interval\(400, 2,/);
-    assert.match(emitted, /switch \(game_next_interval\(&interval_cursor, millis\)\)[\s\S]+case 1:[\s\S]+arcade_procedure_0\(\);[\s\S]+case 2:/);
+    assert.match(emitted, /switch \(game_next_frame_callback\(&frame_cursor, millis\)\)[\s\S]+case 1:[\s\S]+arcade_procedure_0\(\);[\s\S]+case 2:/);
     assert.match(lowerArcadeProbe(timedSource.replace('200, function', '275, function')), /game_register_interval\(275, 1,/);
 });
 
@@ -894,7 +894,7 @@ test('Arcade intervals precede frame callbacks and frame callbacks keep registra
     const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/frame-update-game.ts', import.meta.url), 'utf8');
     const result = lowerArcadeProbe(source, 'frame-update-game.ts');
     const tick = result.split('void arcade_tick(uint64_t millis)')[1].split('void arcade_left')[0];
-    assert.match(tick, /game_next_interval[\s\S]*?game_move\(0,[^;]*, 0\);[\s\S]*?game_move\(0, 0, 1\);/);
+    assert.match(tick, /game_next_frame_callback[\s\S]*?game_move\(0,[^;]*, 0\);[\s\S]*?game_move\(0, 0, 1\);/);
     assert.match(tick, /arcade_checked_number\(game_runtime_ms\(\), __FILE__, __LINE__\)/);
     assert.match(result.split('void arcade_tick')[0], /game_runtime_ms\(\)/);
     const tooMany = 'game.onUpdate(function () {})\n'.repeat(9);
@@ -1698,8 +1698,9 @@ game.onUpdate(() => { scene.setBackgroundColor(7) })
 `;
     const generated = lowerArcadeProbe(source, 'dialog-registration.ts');
     assert.match(generated, /void arcade_start\(void\) \{[\s\S]*?arcade_registration_0 = true;[\s\S]*?game_dialog_splash/);
-    assert.match(generated, /static void arcade_resume_start_0\(void\) \{[\s\S]*?arcade_registration_1 = true;/);
-    assert.match(generated, /if \(arcade_registration_1\) \{/);
+    assert.match(generated, /static void arcade_resume_start_0\(void\) \{[^}]*game_register_frame\(1,/);
+    assert.doesNotMatch(generated, /void arcade_start\(void\) \{[^}]*game_register_frame/);
+    assert.match(generated, /switch \(game_next_frame_callback\(&frame_cursor, millis\)\) \{\s*case 1:/);
 });
 
 test('Arcade builds captions in authored evaluation order and supports runtime subtitles', () => {
@@ -2707,7 +2708,7 @@ test('named intervals register where a procedure runs, with separate runtime ent
     const captured = lowerArcadeProbe(source.replace('180, raise', '180, () => { count += color }')
         .replace('function install()', 'function install(color: number)').replaceAll('install()', 'install(2)'), 'interval.ts');
     assert.match(captured, /interval_context = game_register_interval_context\(180, 1,/);
-    assert.match(captured, /game_interval_locals\(interval_cursor\)/);
+    assert.match(captured, /game_frame_callback_locals\(frame_cursor\)/);
 });
 
 test('named periodic scripts preserve the registry cursor across frame suspension', () => {
@@ -2716,8 +2717,8 @@ test('named periodic scripts preserve the registry cursor across frame suspensio
         'game.onUpdateInterval(200, ring)',
         'game.onUpdateInterval(400, () => { scene.setBackgroundColor(2) })'
     ].join('\n'), 'periodic-fiber.ts');
-    assert.match(c, /unsigned interval_cursor;/);
-    assert.match(c, /game_next_interval\(&locals->interval_cursor, millis\)/);
+    assert.match(c, /unsigned frame_cursor;/);
+    assert.match(c, /game_next_frame_callback\(&locals->frame_cursor, millis\)/);
     assert.match(c, /case 1:[\s\S]+game_fiber_play_tone\(fiber, 300, 60, 1,[\s\S]+arcade_resume_1:;[\s\S]+case 2:/);
 });
 

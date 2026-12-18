@@ -259,11 +259,10 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
             glyph => '\\u' + glyph.charCodeAt(0).toString(16).padStart(4, '0'));
     };
     const handlers = new Map();
-    const intervals = new Map();
+    const frameRegistrations = new Map();
     const intervalOwners = new Map();
     const intervalDeclarations = [];
     let intervalActivation = null;
-    const updates = [];
     const backgroundFibers = [];
     const timerCallbacks = new Map(), debounceKeys = new Map(), throttleKeys = new Map();
     let layerCount = 0;
@@ -449,10 +448,13 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         activeProcedures.add(id);
         const effects = {moves: false, waits: false, finishes: false, callees: new Set()};
         function visit (child) {
-            if (ts.isCallExpression(child) && name(child.expression) === 'game.onUpdateInterval') {
+            if (ts.isCallExpression(child)) {
+                const api = name(child.expression);
                 // Only the period expression runs in the registering procedure.
-                if (child.arguments.length) visit(child.arguments[0]);
-                return;
+                if (api === 'game.onUpdate' || api === 'game.onUpdateInterval') {
+                    if (api === 'game.onUpdateInterval' && child.arguments.length) visit(child.arguments[0]);
+                    return;
+                }
             }
             if (isExplicitMove(child)) effects.moves = true;
             if (waitsInTileHandler(child)) effects.waits = true;
@@ -641,20 +643,26 @@ game_continue_after_tile_move(${resume});`));
         procedure.resultType = type;
         procedure.unsupportedResult = unsupported;
     }
-    function collectIntervals (node) {
-        if (ts.isCallExpression(node) && name(node.expression) === 'game.onUpdateInterval') {
-            if (intervals.size === 64) refuse(node, 'This probe supports up to 64 periodic callback sites.');
-            const [period, argument] = call(node, 2);
-            const callback = unwrapHandler(argument);
+    let periodicSites = 0, updateSites = 0;
+    function collectFrameRegistrations (node) {
+        const api = ts.isCallExpression(node) && name(node.expression);
+        const periodic = api === 'game.onUpdateInterval';
+        if (periodic || api === 'game.onUpdate') {
+            if (periodic && periodicSites++ === 64) refuse(node, 'This probe supports up to 64 periodic callback sites.');
+            if (!periodic && updateSites++ === 8) refuse(node, 'This probe supports up to eight frame callbacks.');
+            const args = call(node, periodic ? 2 : 1);
+            const period = periodic ? args[0] : null;
+            const callback = unwrapHandler(args.at(-1));
             const inline = syncCallback(callback);
             const procedure = inline ? null : functions.get(procedureReference(callback));
             if (!inline && (!procedure || procedure.definition.parameters.length || procedure.resultType ||
                 procedure.unsupportedResult || ![undefined, ts.SyntaxKind.VoidKeyword].includes(procedure.definition.type?.kind) ||
                 procedure.privateScope && (!ts.isIdentifier(callback) || namespaceDeclaration(callback) !== procedure.privateScope))) {
-                refuse(callback, 'Expected a synchronous, parameterless periodic callback.');
+                refuse(callback, periodic ? 'Expected a synchronous, parameterless periodic callback.' :
+                    'Expected a synchronous, parameterless frame callback.');
             }
             const block = procedure ? procedure.definition.body : callback.body;
-            intervals.set(node, {site: intervals.size + 1, callback, procedure, block, period});
+            frameRegistrations.set(node, {site: frameRegistrations.size + 1, callback, procedure, block, period});
             if (inline) {
                 let owner = node.parent;
                 while (owner && !ts.isFunctionLike(owner)) owner = owner.parent;
@@ -668,9 +676,9 @@ game_continue_after_tile_move(${resume});`));
                 }
             }
         }
-        ts.forEachChild(node, collectIntervals);
+        ts.forEachChild(node, collectFrameRegistrations);
     }
-    collectIntervals(file);
+    collectFrameRegistrations(file);
     const indexedRows = ({width, height, pixels}) => Array.from({length: height}, (_, y) =>
         Array.from(pixels.subarray(y * width, (y + 1) * width), pixel => pixel.toString(16)).join(''));
     const literalImage = (image, maxWidth, maxHeight) => {
@@ -1968,7 +1976,7 @@ game_continue_after_tile_move(${resume});`));
                 `${method}(${[...ordered, ...options].join(', ')}, __FILE__, __LINE__)`) + ';';
         }
         const api = name(form.expression);
-        if (api === 'game.onUpdateInterval') return registerInterval(form, scope);
+        if (frameRegistrations.has(form)) return registerFrameCallback(form, scope);
         const timer = timerCall(form, scope, api);
         if (timer) return timer;
         if (api === 'sprites.onCreated' || api === 'sprites.onDestroyed') return lifecycleRegistration(form, scope);
@@ -2754,11 +2762,6 @@ game_continue_after_tile_move(${resume});`));
             if (!edge) refuse(alignment, 'Expected an Arcade background alignment.');
             start.push(located(statement, imageCall(image, 'game_parallax', undefined, [amount, edge], globals)));
             layerCount++;
-        } else if (api === 'game.onUpdate') {
-            const [callback] = call(form, 1);
-            if (updates.length === 8) refuse(form, 'This probe supports up to eight frame callbacks.');
-            if (!syncCallback(callback)) refuse(callback, 'Expected a synchronous, parameterless frame callback.');
-            updates.push({block: callback.body, ready: registerDispatch(statement)});
         } else {
             const button = api.endsWith('.onEvent') && buttonTarget(api.slice(0, -'.onEvent'.length));
             const player = /^controller\.player([1-4])\.(onEvent|onButtonEvent)$/.exec(api);
@@ -2842,7 +2845,7 @@ game_continue_after_tile_move(${resume});`));
 
     function intervalBinding (value, declaration) {
         if (!intervalActivation?.candidates.has(value.name) ||
-            !['number', 'real', 'boolean', SPRITE_REFERENCE].includes(value.type)) return false;
+            !['number', 'real', 'boolean', SPRITE_REFERENCE, IMAGE_REFERENCE].includes(value.type)) return false;
         // A loop's let bindings belong to individual iterations.
         for (let node = declaration.parent; node && node !== intervalActivation.procedure; node = node.parent) {
             if (isLoop(node)) return false;
@@ -2853,14 +2856,14 @@ game_continue_after_tile_move(${resume});`));
         return true;
     }
 
-    function registerInterval (form, scope) {
-        const interval = intervals.get(form);
-        const {site, callback, procedure, period} = interval;
+    function registerFrameCallback (form, scope) {
+        const registration = frameRegistrations.get(form);
+        const {site, callback, procedure, period} = registration;
         const captures = new Map();
         if (procedure) {
             const receiver = ts.isPropertyAccessExpression(callback) ? callback.expression : callback;
             if (ts.isIdentifier(receiver) && scope.has(receiver.text)) {
-                refuse(callback, 'Register an Arcade periodic callback without shadowing its name.');
+                refuse(callback, 'Register an Arcade frame callback without shadowing its name.');
             }
         } else {
             containsOperation(callback.body, child => {
@@ -2868,20 +2871,22 @@ game_continue_after_tile_move(${resume});`));
                 const value = scope.get(child.text);
                 if (callbackSprites.has(child.text) || contact?.name === child.text ||
                     value && value !== globals.get(child.text) && (!intervalActivation || !value.intervalMember)) {
-                    refuse(child, 'Capture a number, Boolean or Sprite local from a synchronous Arcade setup procedure.');
+                    refuse(child, 'Capture a number, Boolean, Sprite or Image local from a synchronous Arcade setup procedure.');
                 }
                 if (value && value !== globals.get(child.text)) captures.set(child.text, value);
                 return false;
             });
         }
-        const milliseconds = coordinateOperand(period, scope) ?
-            coordinateExpression(period, scope) : integerExpression(period, scope);
-        if (!captures.size) return `game_register_interval(${milliseconds}, ${site}, __FILE__, __LINE__);`;
+        const api = period ? 'game_register_interval' : 'game_register_frame';
+        const args = period ? [coordinateOperand(period, scope) ?
+            coordinateExpression(period, scope) : integerExpression(period, scope), site] : [site];
+        const start = args.join(', ');
+        if (!captures.size) return `${api}(${start}, __FILE__, __LINE__);`;
         const {type} = intervalActivation;
         intervalActivation.registers = true;
-        interval.capture = {type, bindings: captures};
-        return `interval_context = game_register_interval_context(${milliseconds}, ${site}, interval_context,
-        interval_context == &interval_storage, sizeof(struct ${type}), ${type}_sprites, ${type}_sprite_count, __FILE__, __LINE__);`;
+        registration.capture = {type, bindings: captures};
+        return `interval_context = ${api}_context(${start}, interval_context,
+        interval_context == &interval_storage, sizeof(struct ${type}), &${type}_roots, __FILE__, __LINE__);`;
     }
 
     function handlerBinding (node, scope) {
@@ -3350,14 +3355,20 @@ if (game_has_ended()) goto arcade_script_end;`;
             if (lines.some(line => line.includes('arcade_call_number_pair_handler('))) procedure.dispatchesHandler = true;
             const fields = intervalActivation?.fields;
             if (!fields?.length) return lines;
-            const sprites = fields.filter(field => field.type === SPRITE_REFERENCE);
             intervalDeclarations.push(`struct ${type} ${body(fields.map(field => `${values.cType(field.type)} ${field.member};`))};`);
             // A setup may use fields only for ordinary code if all its registrations were unreachable.
             if (intervalActivation.registers) {
-                intervalDeclarations.push(sprites.length ?
-                    `static const size_t ${type}_sprites[] = {${sprites.map(({member}) => `offsetof(struct ${type}, ${member})`).join(', ')}};` :
-                    `#define ${type}_sprites NULL`,
-                    `#define ${type}_sprite_count ${sprites.length}`);
+                const roots = [];
+                for (const [kind, fieldType] of [['sprite', SPRITE_REFERENCE], ['image', IMAGE_REFERENCE]]) {
+                    const members = fields.filter(field => field.type === fieldType);
+                    if (!members.length) continue;
+                    const array = `${type}_${kind}_offsets`;
+                    const offsets = members.map(({member}) => `offsetof(struct ${type}, ${member})`).join(', ');
+                    intervalDeclarations.push(`static const size_t ${array}[] = {${offsets}};`);
+                    roots.push(`.${kind}_offsets = ${array}, .${kind}_count = ${members.length},`);
+                }
+                intervalDeclarations.push(`static const struct arcade_callback_roots ${type}_roots ${roots.length ?
+                    '= ' + body(roots) + ';' : '= {0};'}`);
             }
             return [
                 `struct ${type} interval_storage = {0};`,
@@ -3623,32 +3634,31 @@ arcade_resume_${step}:;`);
         }));
     }
 
-    const frameBlocks = [...intervals.values(), ...updates].map(({block}) => block);
+    const frameBlocks = [...frameRegistrations.values()].map(({block}) => block);
     const frameCanSuspend = frameBlocks.some(block =>
         containsOperation(block, node => isDialog(node) || blocksOnMusic(node) ||
             nestedProcedureWait(node) || (tileWaits && maySuspendOnMotion(node))));
     const frameFiber = frameCanSuspend ? {fields: [], steps: 0, frame: true,
         musicUnderDialog: canResumeMusicUnderDialog(frameBlocks)} : null;
-    const frameEffects = block => statements(block, new Map(globals), true, false, false, frameFiber);
     const ticks = [];
-    if (intervals.size) {
-        const cursor = {symbol: 'interval_cursor'};
+    if (frameRegistrations.size) {
+        const cursor = {symbol: 'frame_cursor'};
         if (frameFiber) persistFiberValue(frameFiber, cursor, 'unsigned');
         ticks.push(`${frameFiber ? '' : 'unsigned '}${cursor.symbol} = 0;`);
-        const branches = [...intervals.values()].map(({site, block, procedure, capture}) => {
+        const branches = [...frameRegistrations.values()].map(({site, block, procedure, capture}) => {
             if (procedure) return `case ${site}: ${body([inlineProcedure(procedure, [], [], frameFiber), 'break;'])}`;
             const scope = new Map(globals), setup = [];
             if (capture) {
                 const context = {symbol: `interval_context_${site}`};
                 const type = `struct ${capture.type} *`;
                 if (frameFiber) persistFiberValue(frameFiber, context, type);
-                setup.push(`${frameFiber ? '' : type}${context.symbol} = game_interval_locals(${cursor.symbol});`);
+                setup.push(`${frameFiber ? '' : type}${context.symbol} = game_frame_callback_locals(${cursor.symbol});`);
                 for (const [name, value] of capture.bindings) {
                     scope.set(name, {...value, symbol: `${context.symbol}->${value.intervalMember}`});
                 }
             }
-            const previous = procedureReturn, end = `arcade_interval_return_${site}`;
-            if (capture) procedureReturn = {type: null, exit: `goto ${end};`};
+            const previous = procedureReturn, end = `arcade_frame_callback_return_${site}`;
+            procedureReturn = {type: null, exit: `goto ${end};`};
             let lines;
             try {
                 lines = statements(block, scope, true, false, false, frameFiber);
@@ -3658,13 +3668,11 @@ arcade_resume_${step}:;`);
             if (lines.some(line => line.includes(`goto ${end};`))) lines.push(`${end}:;`);
             return `case ${site}: ${body([...setup, ...lines, 'break;'])}`;
         });
-        ticks.push(`for (;;) ${body([`switch (game_next_interval(&${cursor.symbol}, millis)) ${body([
-            ...branches, 'default: goto arcade_intervals_done;'
-        ])}`])}`, 'arcade_intervals_done:;');
+        ticks.push(`for (;;) ${body([`switch (game_next_frame_callback(&${cursor.symbol}, millis)) ${body([
+            ...branches, 'default: goto arcade_frame_callbacks_done;'
+        ])}`])}`, 'arcade_frame_callbacks_done:;');
     }
-    const updateCalls = updates.map(({block, ready}) =>
-        (ready ? `if (${ready}) ` : '') + body(frameEffects(block)));
-    const frame = [...(ticks.length ? ticks : ['(void)millis;']), ...updateCalls];
+    const frame = ticks.length ? ticks : ['(void)millis;'];
 
     const fiberStep = (fiber, symbol, effects, setup = []) => {
         const locals = `${symbol}_locals`;
@@ -3999,7 +4007,7 @@ arcade_resume_${step}:;`);
     startup.push(functionCode('arcade_start', dispatch([
         ...trackSpriteBindings, ...trackImageBindings, ...registerGlyphs, ...finishDefaults, ...start.slice(0, startupWaits[0]?.next)
     ])));
-    const hasEntryPoint = Boolean(start.length > inertNamespaceStores || handlers.size || updates.length ||
+    const hasEntryPoint = Boolean(start.length > inertNamespaceStores || handlers.size ||
         overlaps.length || wallHits.length || tileOverlaps.length || statusEvents.length || infoEvents.length);
     // A handler may replace its slot. Dispatching another handler could re-enter a
     // procedure while its generated argument temporaries are still live.
