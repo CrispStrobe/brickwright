@@ -1452,10 +1452,11 @@ VPS evidence is at
 ### Register live frame callbacks from setup procedures
 
 The Linux Arcade compiler can register ordinary and periodic frame callbacks
-from top-level code and non-suspending setup procedures. Each setup call
-has its own captured locals. Callbacks registered by that call share their
-captured state, including live sprites and images. A callback can suspend
-and resume with its captured state intact.
+from top-level code and non-suspending setup procedures in the root scene.
+It accepts named parameterless procedures and block-bodied closures. Each
+setup call has its own captured locals. Callbacks registered by that call
+share their captured state, including live sprites and images. A callback
+can suspend and resume with its captured state intact.
 
 The SDL host runs periodic callbacks before ordinary updates and preserves
 registration order within each priority. It follows PXT's live callback
@@ -1469,6 +1470,11 @@ bitwise operations. The unchanged
 `NeverStopTheCoder/Crazy-effect-extension` now lowers past
 `screenShake` and `screenCollapse`. Its first blocking diagnostic is
 the local `Sprite[]` declaration in `temporalEcho` at `Uu.ts:343`.
+The full Cycle112 audit preserved all 342 Linux smoke passes and their
+frame hashes across 1,199 archived projects.
+
+VPS evidence is at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-frame-callback-qualification/`.
 
 ### Next Linux Arcade capabilities
 
@@ -1509,9 +1515,10 @@ the local `Sprite[]` declaration in `temporalEcho` at `Uu.ts:343`.
   projects to qualify an initially empty `Sprite[]`, assignment from
   `sprites.allOfKind`, and ordered `for...of` iteration. Then qualify the
   setup-local `echoes` list in `NeverStopTheCoder/Crazy-effect-extension`:
-  append in a periodic callback, remove the oldest entry, destroy that
-  sprite, and iterate the survivors. Compare list aliasing, length, order
-  and sprite identity across destruction and pool reuse. Exercise two
+  append in a periodic callback, recolor each sprite image by index, and
+  destroy then shift the oldest entry when the list exceeds its limit.
+  Compare list aliasing, length, order and sprite identity across
+  destruction and pool reuse. Exercise two
   independent setup calls and retain matching RGB frames across PXT and
   SDL. Re-audit each original snapshot and record the next diagnostic for
   any remaining failures.
