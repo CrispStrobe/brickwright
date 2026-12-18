@@ -1167,6 +1167,26 @@ The audit and replay receipts are at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-fractional-procedures-qualification/`
 on the VPS.
 
+### Cycle 112 after blocking tones in overlap scripts
+
+All 224 probe tests passed. The full audit rose from 316 to **324 native
+smoke passes out of 1,199**. Every continuing pass retained all six
+sampled RGB hashes. Blocky Boss Battle and seven Delivery snapshots
+newly pass native smoke execution and compile in pinned MakeCode.
+
+The new replays match 29 RGB samples and capture the reference tone
+instructions. Native SDL PCM matches the expected 208 Hz waveform
+through the ends of the 62 ms and 75 ms notes. A separate replay mixes
+two notes with independent frequencies, then stops the audio while
+both callbacks finish their scheduled waits. The existing music suite
+matches another 20 visual samples. A longer run of the original
+Blocky Boss Battle archive reaches a boss hit in both runtimes. Native
+audio matches the first PCM block for the pinned 208 Hz, 62 ms tone.
+
+The audit and playback receipts are at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-overlap-tone-qualification/`
+on the VPS.
+
 ### Next Linux Arcade capabilities
 
 - **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
@@ -1213,6 +1233,12 @@ on the VPS.
   the first effect frame, several seeded intermediate frames and final
   score screen against PXT. Check that restart and ordinary ending
   effects still work, then re-audit the original snapshot.
+- **Legacy music rests.** Use `akvamor/creation-of-hatred`, which
+  now reaches `music.rest(music.beat(BeatFraction.Quarter))` inside
+  its theme loop. Pinned PXT plays a zero-frequency tone with a
+  minimum duration of 20 ms. Cover short and beat-length rests,
+  concurrent audible notes, and resume after the rest. Re-audit the
+  original archive after matching the timing and audio.
 - **Numeric fallback expressions.** Use the Mode 7 archive
   `Quarequin/snes-mode7`, which uses `cx || calcMode7(dx, to.width)`.
   Compare whether pinned PXT keeps or replaces positive, negative, zero
@@ -1312,8 +1338,8 @@ source order as registrations reached after a timed pause.
 `music.setVolume`, `music.volume`, and `music.stopAllSounds` use the same
 host playback. There are up to eight simultaneous scores, 16 tracks per
 packed song, and 16 notes per song event. A score can last up to two
-minutes. Stopping music clears queued audio and lets waiting scripts
-continue. A volume of zero mutes the output.
+minutes. Stopping a score clears queued audio and releases scripts waiting
+on that score. A volume of zero mutes the output.
 
 `music.playTone(hz, milliseconds)` also suspends its caller. The Linux
 path accepts integer frequencies from 0 to 20,000 Hz and durations from

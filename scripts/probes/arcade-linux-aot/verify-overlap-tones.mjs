@@ -87,7 +87,7 @@ controller.A.onEvent(ControllerButtonEvent.Pressed, () => {
 })
 controller.B.onEvent(ControllerButtonEvent.Pressed, () => {
     scene.setBackgroundColor(5)
-    music.playTone(540, 180)
+    music.playTone(540, 160)
     scene.setBackgroundColor(9)
 })
 controller.right.onEvent(ControllerButtonEvent.Pressed, () => {
@@ -95,9 +95,9 @@ controller.right.onEvent(ControllerButtonEvent.Pressed, () => {
     scene.setBackgroundColor(6)
 })
 `, 25, {4: '+a', 5: '-a', 7: '+b', 8: '-b', 10: '+right', 11: '-right'},
-[0, 1, 2, 3, 5, 6, 8, 9, 11, 12, 14, 15, 17, 18, 24]);
+[0, 1, 2, 3, 5, 6, 8, 9, 11, 12, 13, 17, 18, 24]);
 const simultaneous = instructions(concurrent);
-assert.deepEqual(simultaneous, [[300, 240], [540, 180]]);
+assert.deepEqual(simultaneous, [[300, 240], [540, 160]]);
 const concurrentStarts = startsOf(concurrent);
 assert.equal(concurrentStarts.length, 2);
 const simultaneousNotes = simultaneous.map(([hz, duration], index) => ({hz, duration, start: concurrentStarts[index].ms}));
