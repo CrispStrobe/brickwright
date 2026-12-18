@@ -42,8 +42,11 @@ export async function createGameplayReplay (script, {captureMusic = false} = {})
     async function compareReplay (name, source, steps, edges, sampleFrames, projectFiles, matchFrameTime = false, originalFiles = projectFiles) {
         const files = projectFiles || {'main.ts': source, 'pxt.json': JSON.stringify({name, files: ['main.ts'], dependencies: {device: '*'}})};
         const build = await buildArcadeProbe(source, join(output, name), name + '.ts', files, host);
-        const trace = execFileSync(build.elfPath, ['--probe', build.work, ...steps], {env, encoding: 'utf8', timeout: 5000})
-            .trim().split('\n').map(line => JSON.parse(line));
+        // The probe reports every live sprite at each sample. Long replays of
+        // crowded maps can exceed Node's default subprocess output buffer.
+        const trace = execFileSync(build.elfPath, ['--probe', build.work, ...steps], {
+            env, encoding: 'utf8', timeout: 5000, maxBuffer: 16 * 1024 * 1024
+        }).trim().split('\n').map(line => JSON.parse(line));
         assert.equal(trace.length, steps.length + 1);
         let pxt;
         await recordOriginal(source, [{name, edgesAt: index => edges.has(index) ? [edges.get(index)] : []}],

@@ -1355,20 +1355,43 @@ The probe suite passed all 232 tests.
 Receipts and the blocker delta are stored on the VPS at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-text-procedure-qualification/`.
 
+### Arcade 1.2.9 generated tilemap companions
+
+The Linux probe accepts the legacy `myTiles` map registration emitted by
+Arcade 1.2.9. It compares the saved companion with the pinned compiler's
+output from the declared JRES after accounting for the older registration
+call, implicit map-return semicolons, and the absent tile-name lookup.
+The program can still use its `myTiles` members and `tilemap` templates.
+An `assets.tile` name from a gallery without a tile factory remains
+unavailable.
+
+The validator still checks saved tile cells, wall masks, tile order, scale,
+and executable statements. The unchanged `Usershame/platformer` snapshot
+passes native smoke and pinned MakeCode compilation. The Cycle112 audit now
+has **342 of 1,199 native smoke passes**, with identical frames for all 341
+prior passes. All 233 probe tests passed.
+
+The legacy companion fixture matched 12 RGB frames through a tile-triggered
+slash ending. The unchanged archive reaches its slash tile at native frame
+170. Eight sampled ending frames match pinned MakeCode. Moving sprites first
+diverge after the last startup splash at frame 49, where the pinned
+MakeCode poses match native frame 50. The timeline receipt preserves both matching and differing
+frames. The replay runner now gives the native probe a larger output buffer
+for maps with many live sprites.
+
+Evidence on the VPS is at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-legacy-tilemap-qualification/`.
+
 ### Next Linux Arcade capabilities
 
-- **Legacy generated tilemap companions.** Use `Usershame/platformer`,
-  authored against Arcade 1.2.9. Compare the saved `tilemap.g.ts` to
-  regeneration from the declared JRES in the pinned workspace. Identify
-  the precise generation differences and admit only proven equivalents
-  through companion validation. Replay tile lookups and map decoding,
-  and keep cases that change cells, artwork, or executable code rejected.
-  Re-audit the unchanged project and verify its slash ending if it runs.
-  Initial comparison confirms the saved maps and tile references match
-  after accounting for the old `helpers.registerTilemapFactory` call,
-  omitted map-return semicolons, and the newer generated `"tile"` lookup
-  factory. The blocker stays in place until the comparator verifies those
-  differences and tests reject edits to the maps or executable code.
+- **Frame timing after chained startup dialogs.** Replay the exact
+  `Usershame/platformer` schedule from `archive-schedule.json` and use
+  `archive-timeline.json` to reproduce the first sprite divergence at
+  frame 49. Reduce it to chained splashes followed by sprite creation,
+  acceleration, and a follower. Trace startup continuation and physics
+  scheduling across the final dismissal. Require matching sprite positions
+  and RGB throughout the reduced replay and the original route through
+  the slash ending, with all earlier native smoke-frame hashes preserved.
 
 - **Frame callbacks registered from setup procedures.** Start with
   `screenShake` in `NeverStopTheCoder/Crazy-effect-extension/Uu.ts`.
