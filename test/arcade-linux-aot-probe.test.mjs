@@ -2831,3 +2831,19 @@ test('Arcade refuses incompatible typed list elements and compound writes', () =
     assert.throws(() => lowerArcadeProbe('let counts: number[] = [1]\ncounts[0] += 2', 'typed-lists.ts'),
         /Assign an Arcade list element with =/);
 });
+
+test('Arcade declares only temporaries used by effectful list indexes', () => {
+    const source = [
+        'let marker = sprites.create(img`7`, SpriteKind.Player)',
+        'let pictures: Image[] = [img`3`]',
+        'let actors: Sprite[] = [marker]',
+        'let offset = 0',
+        'function index() { offset += 1; return 0 }',
+        'marker.setImage(pictures[index()])',
+        'marker.x = actors[index()].x + 5'
+    ].join('\n');
+    const code = lowerArcadeProbe(source, 'indexed-lists.ts');
+    const slots = [...code.matchAll(/^static .* (arcade_argument_\d+);$/gm)].map(([, slot]) => slot);
+    assert.ok(slots.length);
+    for (const slot of slots) assert.match(code, new RegExp('\\b' + slot + ' ='));
+});

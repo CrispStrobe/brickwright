@@ -319,7 +319,7 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         Boolean(ts.forEachChild(node, child => hasEvaluationEffect(child) || undefined));
     const temporary = type => {
         const slot = 'arcade_argument_' + sequenceSlots.length;
-        sequenceSlots.push(`static ${values.cType(type)} ${slot};`);
+        sequenceSlots.push({slot, declaration: `static ${values.cType(type)} ${slot};`});
         return slot;
     };
     const sequence = (nodes, operands, emit) => {
@@ -4186,14 +4186,25 @@ arcade_resume_${step}:;`);
         ...[...namedHandlerTargets].map(({symbol}) => `void ${symbol}(int32_t, int32_t);`),
         ...[...compiledHandlers.keys()].map(symbol => `static void ${symbol}(int32_t, int32_t);`)
     ];
-    const code = ['#include "host.h"\n#include "values.h"', `const char arcade_score_id[65] = "${scoreId}";`, ...(glyphs ? [glyphs] : []), ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
-        ...[...worldmapLists.values()].map(({symbol}) => `static struct arcade_worldmap_list ${symbol};`), ...worldmapInitializers,
-        ...[...emittedImages.values()].flatMap(image => image.declarations),
-        ...[...sourceImageBindings.values()].map(symbol => `static const struct arcade_image *${symbol};`), ...animationFrames, ...movementPaths, ...music.declarations, ...registrationFlags, ...intervalDeclarations,
-        'static unsigned arcade_loop_budget, arcade_script_depth;', ...sequenceSlots, ...spriteBindings, ...declared, ...namespaceStates, ...handlerDeclarations, ...lifecycleDeclarations, ...timerKeys, ...timerDeclarations, ...procedures, ...compiledHandlers.values(), ...hudHandlers, ...lifecycleHandlers, ...statusHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers, ...generatedBackground, ...startupPredicates, ...startup,
-        ...frameCode, ...timerCode,
-        ...controllerHandlers,
+    const declarations = ['#include "host.h"\n#include "values.h"', `const char arcade_score_id[65] = "${scoreId}";`,
+        ...(glyphs ? [glyphs] : []), ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
+        ...[...worldmapLists.values()].map(({symbol}) => `static struct arcade_worldmap_list ${symbol};`),
+        ...worldmapInitializers, ...[...emittedImages.values()].flatMap(image => image.declarations),
+        ...[...sourceImageBindings.values()].map(symbol => `static const struct arcade_image *${symbol};`),
+        ...animationFrames, ...movementPaths, ...music.declarations, ...registrationFlags, ...intervalDeclarations,
+        'static unsigned arcade_loop_budget, arcade_script_depth;'
+    ];
+    const definitions = [
+        ...spriteBindings, ...declared, ...namespaceStates, ...handlerDeclarations, ...lifecycleDeclarations,
+        ...timerKeys, ...timerDeclarations, ...procedures, ...compiledHandlers.values(), ...hudHandlers,
+        ...lifecycleHandlers, ...statusHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers,
+        ...generatedBackground, ...startupPredicates, ...startup, ...frameCode, ...timerCode, ...controllerHandlers,
         `const struct arcade_player_input arcade_player_inputs[ARCADE_PLAYERS] = ${controllerTable};`
-    ].join('\n\n') + '\n';
+    ].join('\n\n');
+    // Operand inspection can reserve a temporary while deciding how to
+    // lower an expression. Declare only the temporaries used by emitted C.
+    const referenced = new Set(definitions.match(/\barcade_argument_\d+\b/g));
+    const temporaries = sequenceSlots.filter(({slot}) => referenced.has(slot)).map(({declaration}) => declaration);
+    const code = [...declarations, ...temporaries, definitions].join('\n\n') + '\n';
     return {code, hasEntryPoint};
 }
