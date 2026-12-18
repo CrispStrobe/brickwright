@@ -16,8 +16,17 @@
 const VALID_CHANNELS = ['direct', 'apple-app-store', 'microsoft-store', 'google-play'];
 const STORE_DENY_CHANNELS = ['apple-app-store', 'google-play'];
 
+// Wrap each literal `process.env.BW_*` in try/catch so Webpack DefinePlugin
+// replaces the expression with a string literal in bundled builds while raw
+// unbundled browser ES modules (where `process` is undefined) fall back cleanly.
+const readChannel = () => { try { return process.env.BW_DISTRIBUTION_CHANNEL; } catch { return undefined; } };
+const readRemoteCode = () => { try { return process.env.BW_REMOTE_CODE_POLICY; } catch { return undefined; } };
+const readRemoteExtensions = () => { try { return process.env.BW_REMOTE_EXTENSIONS_POLICY; } catch { return undefined; } };
+const readRemoteToolchains = () => { try { return process.env.BW_REMOTE_TOOLCHAINS_POLICY; } catch { return undefined; } };
+const readRemoteMachineImages = () => { try { return process.env.BW_REMOTE_MACHINE_IMAGES_POLICY; } catch { return undefined; } };
+
 export const distributionChannel = () => {
-    const ch = process.env.BW_DISTRIBUTION_CHANNEL || 'direct';
+    const ch = readChannel() || 'direct';
     return VALID_CHANNELS.includes(ch) ? ch : 'direct';
 };
 
@@ -34,11 +43,11 @@ const policy = value => {
 };
 
 export const remoteExtensionsPolicy = () =>
-    policy(process.env.BW_REMOTE_EXTENSIONS_POLICY || process.env.BW_REMOTE_CODE_POLICY);
+    policy(readRemoteExtensions() || readRemoteCode());
 export const remoteToolchainsPolicy = () =>
-    policy(process.env.BW_REMOTE_TOOLCHAINS_POLICY || process.env.BW_REMOTE_CODE_POLICY);
+    policy(readRemoteToolchains() || readRemoteCode());
 export const remoteMachineImagesPolicy = () =>
-    policy(process.env.BW_REMOTE_MACHINE_IMAGES_POLICY || process.env.BW_REMOTE_CODE_POLICY);
+    policy(readRemoteMachineImages() || readRemoteCode());
 
 export const remoteExtensionsAllowed = () => remoteExtensionsPolicy() === 'allow';
 export const remoteToolchainsAllowed = () => remoteToolchainsPolicy() === 'allow';
