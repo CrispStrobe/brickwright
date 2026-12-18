@@ -511,3 +511,32 @@ two-frame relock, refusal after an invalid 816-pixel divider, a changed
 captured picture when the red DAC bit is removed, and that `SimpleVGA`
 stays independent. bw-board ENG-17 and Brickwright VID-04 are marked
 complete.
+
+
+VID-05 completed: `bw-board` `9d8264c9` adds `src/sram-vga.js` and
+`test/vid05-sram-vga.test.mjs`. The VID-04 picture ROM is replaced by a
+512Kx8 writable RGB332 pixel SRAM (`VgaPictureSram`, address `v*640+h`,
+guard bytes above the visible image) shared by scanout and a queued CPU
+port through `VgaBusArbiter`. Scanout owns visible pixels and the CPU wins
+the first blanking cycle; ownership transitions and wait cycles are traced.
+The overlap test shows scanout ownership for 640 wait cycles, CPU grant at
+`h=640`, and exactly one changed pixel in the next clean scanned frame.
+CPU read/write, guard addresses, reset persistence, and explicit conflict
+detection when scanout and CPU enables are both high (no read/write and a
+recorded witness) are covered. bw-board ENG-18 is marked as first stage
+complete with sprites/collision/blitter remaining open; Brickwright VID-05
+is marked complete.
+
+
+VID-06 completed: `bw-board` `7c3deea8` adds `src/sprite-vga.js` and
+`test/vid06-sprite-vga.test.mjs`. `SpriteVGA` layers palette-index sprite
+coordinate comparators on the VID-05 SRAM picture source: up to 32 sprites
+with signed positions clipped to the active 640x480 scan, transparent index
+0, a priority wire selecting lower- or higher-index winner, composed RGB332
+DAC outputs, and per-frame collision pixel/mask/pair state with the prior
+frame kept in `lastFrameCollision`. Tests check exact comparator hits and
+clipped edges, full-frame expected pixels for moving, overlapping and
+partially clipped sprites at both wire settings, collision state changes,
+transparency holes, priority-wire overlap swap, and reset persistence. bw-board
+ENG-18 remains open only for the 2D blitter; Brickwright VID-06 is marked
+complete.
