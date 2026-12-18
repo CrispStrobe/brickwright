@@ -4687,7 +4687,7 @@ dependencies = [
 [[package]]
 name = "tauri-plugin-blec"
 version = "0.5.3"
-source = "git+https://github.com/CrispStrobe/tauri-plugin-blec?rev=d22466eef77128ec08a47283d6bbc5f81f269367#d22466eef77128ec08a47283d6bbc5f81f269367"
+source = "git+https://github.com/CrispStrobe/tauri-plugin-blec?rev=15df7a715459836a2f2a31fa99db79f257868009#15df7a715459836a2f2a31fa99db79f257868009"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
