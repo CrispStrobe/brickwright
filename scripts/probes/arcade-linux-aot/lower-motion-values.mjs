@@ -2,6 +2,8 @@
 
 export const MOTION_MATH = new Map([
     ['Math.abs', {functionName: 'fabs', arity: 1, alwaysReal: false}],
+    ['Math.min', {functionName: 'arcade_real_min', arity: 2, alwaysReal: false}],
+    ['Math.max', {functionName: 'arcade_real_max', arity: 2, alwaysReal: false}],
     ['Math.sqrt', {functionName: 'sqrt', arity: 1, alwaysReal: true}],
     ['Math.sin', {functionName: 'sin', arity: 1, alwaysReal: true}],
     ['Math.cos', {functionName: 'cos', arity: 1, alwaysReal: true}],
