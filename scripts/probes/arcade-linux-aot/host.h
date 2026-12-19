@@ -47,6 +47,10 @@ void game_draw_image_rect(const struct arcade_image *image, int32_t x, int32_t y
     int32_t height, int32_t color, const char *source, int line);
 void game_draw_image(const struct arcade_image *image, const struct arcade_image *from,
     int32_t x, int32_t y, bool opaque, const char *source, int line);
+bool game_image_blit(const struct arcade_image *image, const struct arcade_image *from,
+    int32_t x, int32_t y, int32_t width, int32_t height,
+    int32_t from_x, int32_t from_y, int32_t from_width, int32_t from_height,
+    bool transparent, bool check, const char *source, int line);
 void game_set_image_pixel(const struct arcade_image *image, int32_t x, int32_t y, int32_t color,
     const char *source, int line);
 void game_fill_image_rect(const struct arcade_image *image, int32_t x, int32_t y, int32_t width,

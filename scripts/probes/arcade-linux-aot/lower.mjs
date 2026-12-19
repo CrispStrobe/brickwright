@@ -323,7 +323,7 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         isSpriteImageMember(node) ||
         (ts.isCallExpression(node) && (functions.get(procedureId(node))?.resultType ||
             name(node.expression) === 'image.create' || BUFFER_CONSTRUCTORS.has(name(node.expression)) ||
-            ts.isPropertyAccessExpression(node.expression) && ['clone', 'shift', '_pickRandom', 'filter'].includes(node.expression.name.text))) ||
+            ts.isPropertyAccessExpression(node.expression) && ['clone', 'blit', 'shift', '_pickRandom', 'filter'].includes(node.expression.name.text))) ||
         Boolean(ts.forEachChild(node, child => hasEvaluationEffect(child) || undefined));
     const temporary = type => {
         const slot = 'arcade_argument_' + sequenceSlots.length;
@@ -680,6 +680,7 @@ game_continue_after_tile_move(${resume});`));
             if (BUFFER_CONSTRUCTORS.has(api)) return BUFFER_REFERENCE;
             if (api === 'sprites.allOfKind' || indexedSpriteSetCall(operation)) return SPRITE_LIST;
             const member = operation.expression;
+            if (ts.isPropertyAccessExpression(member) && member.name.text === 'blit') return 'boolean';
             if (ts.isPropertyAccessExpression(member) && ts.isIdentifier(member.expression) &&
                 actionAnimationNames.has(member.expression.text)) {
                 if (member.name.text === 'getImage') return IMAGE_REFERENCE;
@@ -1933,7 +1934,19 @@ game_continue_after_tile_move(${resume});`));
                 const image = values.requireType(member.expression, values.expression(member.expression, scope), IMAGE_REFERENCE);
                 return {type: IMAGE_REFERENCE, code: `game_clone_image(${image}, __FILE__, __LINE__)`};
             }
-            if (member.name.text !== 'getPixel') refuse(member, 'Use getPixel or clone as an Arcade image expression.');
+            if (member.name.text === 'blit') {
+                const args = call(form, 11);
+                const operands = [{type: IMAGE_REFERENCE, code: checkedImage(member.expression, scope)},
+                    ...args.map((node, index) => {
+                        if (index === 4) return {type: IMAGE_REFERENCE, code: checkedImage(node, scope)};
+                        if (index >= 9) return {type: 'boolean', code: booleanCondition(node, scope)};
+                        return {type: 'number', code: integerExpression(node, scope)};
+                    })];
+                const code = sequence([member.expression, ...args], operands, ([dst, x, y, width, height, src, ...rest]) =>
+                    `game_image_blit(${[dst, src, x, y, width, height, ...rest].join(', ')}, __FILE__, __LINE__)`);
+                return {type: 'boolean', code};
+            }
+            if (member.name.text !== 'getPixel') refuse(member, 'Use getPixel, blit or clone as an Arcade image expression.');
             const [x, y] = call(form, 2);
             const code = sequence([member.expression, x, y], [
                 {type: IMAGE_REFERENCE, code: checkedImage(member.expression, scope)},

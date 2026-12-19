@@ -220,6 +220,58 @@ void game_draw_image(const struct arcade_image *image, const struct arcade_image
     refresh_image_sprites(target);
 }
 
+struct blit_axis {
+    int32_t start;
+    int64_t end, source_start, source_end, step;
+};
+
+static struct blit_axis blit_axis(int32_t origin, int32_t size, int32_t bound,
+        int32_t from_origin, int32_t from_size, int32_t from_bound) {
+    const int64_t ratio = size ? (int64_t)arcade_shift_left(from_size, 16) / size : 0;
+    const int32_t step = arcade_signed_bits((uint32_t)ratio);
+    const int32_t start = origin < 0 ? 0 : origin;
+    const int64_t first = arcade_shift_left(from_origin, 16) + ((int64_t)start - origin) * step;
+    const int64_t last = smaller64(from_bound, (int64_t)from_origin + from_size);
+    return (struct blit_axis){start, smaller64(bound, (int64_t)origin + size), first < 0 ? 0 : first,
+        arcade_shift_left(arcade_signed_bits((uint32_t)last), 16), step};
+}
+
+bool game_image_blit(const struct arcade_image *image, const struct arcade_image *from,
+        int32_t x, int32_t y, int32_t width, int32_t height,
+        int32_t from_x, int32_t from_y, int32_t from_width, int32_t from_height,
+        bool transparent, bool check, const char *source, int line) {
+    image = arcade_checked_image(image, ARCADE_MAX_SPRITE_IMAGE, ARCADE_MAX_SPRITE_IMAGE, source, line);
+    from = arcade_checked_image(from, ARCADE_MAX_SPRITE_IMAGE, ARCADE_MAX_SPRITE_IMAGE, source, line);
+    const struct blit_axis x_axis = blit_axis(x, width, image->width, from_x, from_width, from->width);
+    const struct blit_axis y_axis = blit_axis(y, height, image->height, from_y, from_height, from->height);
+    struct owned_image *target = check ? NULL : writable_image(image, source, line);
+    int64_t read_y = y_axis.source_start;
+    for (int32_t row = y_axis.start; row < y_axis.end && read_y < y_axis.source_end; row++, read_y += y_axis.step) {
+        const int32_t sy = arcade_shift_right(arcade_signed_bits((uint32_t)read_y), 16);
+        int64_t read_x = x_axis.source_start;
+        for (int32_t col = x_axis.start; col < x_axis.end && read_x < x_axis.source_end; col++, read_x += x_axis.step) {
+            const int32_t sx = arcade_shift_right(arcade_signed_bits((uint32_t)read_x), 16);
+            const int32_t pixel = arcade_image_pixel(from, sx, sy);
+            const size_t index = (size_t)row * image->width + col;
+            if (check && pixel) {
+                if (image->pixels[index]) {
+                    if (target) refresh_image_sprites(target);
+                    return true;
+                }
+                continue;
+            }
+            // The simulator clears a zero source pixel even while checking for
+            // an overlap if the caller chose the opaque path.
+            if (!transparent || pixel) {
+                if (!target) target = writable_image(image, source, line);
+                target->pixels[index] = (uint8_t)pixel;
+            }
+        }
+    }
+    if (target) refresh_image_sprites(target);
+    return false;
+}
+
 static void mark_image(const struct arcade_image *image) {
     struct owned_image *item = find_owned_image(image);
     if (item) item->marked = true;
