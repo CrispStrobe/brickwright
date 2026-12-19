@@ -349,13 +349,13 @@ const CENSUS = [
     {
         file: 'scripts/package-portable-cpu.mjs', kind: 'raw',
         text: readFileSync(path.join(ROOT, 'scripts/package-portable-cpu.mjs'), 'utf8')
-            .match(/^const source = 'https:\/\/(raw\.githubusercontent\.com\/CrispStrobe\/bw-board\/[0-9a-f]{40}\/)';$/m)[1],
+            .match(/^const source = 'https:\/\/(raw\.githubusercontent\.com\/CrispStrobe\/cw-board\/[0-9a-f]{40}\/)';$/m)[1],
         class: 'sha-const',
         why: 'The independently released CPU cores use an immutable bw-board revision and verify every file against its pinned SHA-256 before staging.'
     },
     {
         file: 'scripts/package-portable-players.mjs', kind: 'raw',
-        text: 'raw.githubusercontent.com/CrispStrobe/bw-board/${pc.commit}/${path}',
+        text: 'raw.githubusercontent.com/CrispStrobe/cw-board/${pc.commit}/${path}',
         class: 'validated-input',
         why: 'The 386 player manifest supplies a full Git revision checked before the shared staging function fetches and verifies each file against the manifest SHA-256.'
     },
@@ -479,32 +479,35 @@ const CENSUS = [
         class: 'source-link',
         why: 'License provenance URL at the immutable tutorial source commit; receipt only, not an executable fetch.'
     },
-    ...['bw-board', 'bw-circuit-ui'].map(name => ({
-        file: 'overlay/scratch-gui/static/licenses/bw-packages.sources.json',
-        kind: 'archive',
-        text: `github.com/CrispStrobe/${name}/archive/${JSON.parse(readFileSync(path.join(ROOT, 'vendor-pins.json'), 'utf8'))[name]}.tar.gz`,
-        class: 'source-link',
-        why: 'Public source-availability link, not executed by the build. Notices check asserts the exact full pinned SHA and mirrored manifest bytes.'
-    })),
+    ...['bw-board', 'bw-circuit-ui'].map(name => {
+        const repo = name === 'bw-board' ? 'cw-board' : 'cw-circuit-ui';
+        return {
+            file: 'overlay/scratch-gui/static/licenses/bw-packages.sources.json',
+            kind: 'archive',
+            text: `github.com/CrispStrobe/${repo}/archive/${JSON.parse(readFileSync(path.join(ROOT, 'vendor-pins.json'), 'utf8'))[name]}.tar.gz`,
+            class: 'source-link',
+            why: 'Public source-availability link, not executed by the build. Notices check asserts the exact full pinned SHA and mirrored manifest bytes.'
+        };
+    }),
     {
         file: 'scripts/package-upstream-notices.mjs', kind: 'archive',
-        text: 'github.com/CrispStrobe/${name}/archive/${sha}.tar.gz', class: 'source-link',
+        text: 'github.com/CrispStrobe/${repo}/archive/${sha}.tar.gz', class: 'source-link',
         why: 'Emits links only; package allowlist and full commit SHA are validated before writing the source manifest.'
     },
     {
         file: 'test/package-upstream-notices.test.mjs', kind: 'archive',
-        text: 'github.com/CrispStrobe/bw-circuit-ui/archive/${pins[', class: 'source-link',
+        text: 'github.com/CrispStrobe/cw-circuit-ui/archive/${pins[', class: 'source-link',
         why: 'Fixture assertion for generated source-availability links; no network request is made.'
     },
     {
         file: '.github/workflows/build.yml', kind: 'git',
-        text: 'git clone --filter=blob:none --no-checkout https://github.com/CrispStrobe/bw-circuit-ui.git /tmp/bw-circuit-ui',
+        text: 'git clone --filter=blob:none --no-checkout https://github.com/CrispStrobe/cw-circuit-ui.git /tmp/bw-circuit-ui',
         class: 'shell-pin',
         why: 'Provenance source is checked out to the validated 40-hex UI_PIN, HEAD equality is asserted, then installed package bytes are compared against the pinned Git archive.'
     },
     {
         file: '.github/workflows/build.yml', kind: 'git',
-        text: 'git clone --filter=blob:none --no-checkout "https://github.com/CrispStrobe/$PACKAGE.git" "/tmp/$PACKAGE"',
+        text: 'git clone --filter=blob:none --no-checkout "https://github.com/CrispStrobe/$REPO.git" "/tmp/$PACKAGE"',
         class: 'shell-pin',
         why: 'Browser build loops over the two fixed package names, validates full PACKAGE_PIN, checks out that commit and asserts HEAD before verifying installed bytes.'
     },
@@ -522,7 +525,7 @@ const CENSUS = [
     },
     {
         file: '.github/workflows/cowgol-em.yml', kind: 'codeload',
-        text: 'codeload.github.com/CrispStrobe/bw-board/tar.gz/$pin',
+        text: 'codeload.github.com/CrispStrobe/cw-board/tar.gz/$pin',
         class: 'shell-pin',
         why: 'Stages the 8086 bench from the bw-board revision in vendor-pins.json; the same step exits before any fetch unless that pin is a full 40-hex SHA, and the archive is unpacked only from the bw-board-$pin root.'
     },
@@ -615,7 +618,7 @@ const CENSUS = [
     {
         file: '.github/workflows/build.yml',
         kind: 'git',
-        text: 'git clone --quiet --bare --filter=blob:none "https://github.com/CrispStrobe/$repo.git" "$RUNNER_TEMP/vendor-history/$repo.git"',
+        text: 'git clone --quiet --bare --filter=blob:none "https://github.com/CrispStrobe/$gh_repo.git" "$RUNNER_TEMP/vendor-history/$repo.git"',
         class: 'waived',
         why: 'GRAPH, not content — the same class as the emu8051-stc clone above. '
            + 'test/pin-move-chain.test.mjs (plan T9) asks whether a 40-hex string in '

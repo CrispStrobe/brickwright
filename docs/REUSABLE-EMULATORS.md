@@ -150,26 +150,26 @@ The app stages the pinned static files during integration and GUI builds.
 After staging, the runner loads its Worker and ROM locally. The macOS WebKit
 smoke test exercised the staged runner in an iframe. Desktop installation and
 additional browser engines remain open.
-[Package interface, CLI, Worker and browser runner](https://github.com/CrispStrobe/bw-board/blob/f19506a8648d6d8dbeed190ebde606b2a18267cc/docs/PORTABLE-CPU-PACKAGE.md)
+[Package interface, CLI, Worker and browser runner](https://github.com/CrispStrobe/cw-board/blob/f19506a8648d6d8dbeed190ebde606b2a18267cc/docs/PORTABLE-CPU-PACKAGE.md)
 
 The EMBED-5/6 CPU fixture now matches on Node and Deno and in relocated
 macOS arm64 standalone binaries built with both runtimes. This is the first
 target receipt for this fixture. Linux and Windows qualification remain open.
-[Portable 6502 fixture and build commands](https://github.com/CrispStrobe/bw-board/blob/532bccec7fd715b97c95a75d6403e14459b1e148/docs/PORTABLE-6502-PROBE.md)
+[Portable 6502 fixture and build commands](https://github.com/CrispStrobe/cw-board/blob/532bccec7fd715b97c95a75d6403e14459b1e148/docs/PORTABLE-6502-PROBE.md)
 
 The Z80 CPU fixture produced identical traces on Node, Deno and Bun.
 Relocated Deno and Bun executables matched the same result on macOS arm64.
 Bun also ran the W65C02 and NMOS 6502 fixture in source and standalone form.
 This adds a JavaScriptCore compatibility check for EMBED-7. Sustained
 benchmarks and the Z80 machine profiles remain open.
-[Z80 and Bun qualification](https://github.com/CrispStrobe/bw-board/blob/c6fbdbcd58f808856cdd67e406191ffe0fcf5aad/docs/PORTABLE-Z80-PROBE.md)
+[Z80 and Bun qualification](https://github.com/CrispStrobe/cw-board/blob/c6fbdbcd58f808856cdd67e406191ffe0fcf5aad/docs/PORTABLE-Z80-PROBE.md)
 
 The same CPU fixtures now cross-build from macOS for GNU/Linux x86-64
 and Windows x64. Both Linux executables exited successfully in a diskless
 Debian 13 guest and matched the reference traces byte for byte. Windows
 has PE32+ build evidence. Its runtime and installation checks remain open
 under EMBED-6.
-[Cross-build commands and Linux execution evidence](https://github.com/CrispStrobe/bw-board/blob/d9e029e5760e3f4068d870dcd426970b4590689c/docs/PORTABLE-CPU-TARGETS.md)
+[Cross-build commands and Linux execution evidence](https://github.com/CrispStrobe/cw-board/blob/d9e029e5760e3f4068d870dcd426970b4590689c/docs/PORTABLE-CPU-TARGETS.md)
 
 The EMBED-8 macOS arm64 pilot now builds both CPU probes with Porffor alpha
 27. The relocated 6502 and Z80 executables matched the Node traces. Two
@@ -177,7 +177,7 @@ emissions of each C file were identical, and a direct Clang build of that C
 also matched. Native executable sizes were 697,088 bytes and 548,128 bytes
 respectively. This covers the authored CPU fixtures. Wider conformance,
 throughput and more platforms remain open.
-[Porffor build commands and trace evidence](https://github.com/CrispStrobe/bw-board/blob/3e699ef422c1ea704d6f0ad8336cb6c76f626bac/docs/PORTABLE-CPU-PORFFOR.md)
+[Porffor build commands and trace evidence](https://github.com/CrispStrobe/cw-board/blob/3e699ef422c1ea704d6f0ad8336cb6c76f626bac/docs/PORTABLE-CPU-PORFFOR.md)
 
 For EMBED-7, both QuickJS CPU probes now match the reference traces as
 relocated macOS arm64 standalone executables of about 1.05 MB each. Three
@@ -186,17 +186,17 @@ across Node, Porffor and QuickJS. Median whole-process CPU time was 211 ms
 for Node, 577 ms for Porffor and 4,230 ms for QuickJS. These measurements
 cover the fixed loops. Real guest throughput and input responsiveness
 remain open.
-[QuickJS builds and runtime comparison](https://github.com/CrispStrobe/bw-board/blob/472e2fd284f870832281736121ec601759114aa1/docs/PORTABLE-CPU-QUICKJS.md)
+[QuickJS builds and runtime comparison](https://github.com/CrispStrobe/cw-board/blob/472e2fd284f870832281736121ec601759114aa1/docs/PORTABLE-CPU-QUICKJS.md)
 
 EMBED-6 now has a manually triggered Windows x64 check that builds and
 executes both standalone binaries with their runtime dependencies off PATH.
 The first run is pending.
-[Windows probe run](https://github.com/CrispStrobe/bw-board/actions/runs/49640643845)
+[Windows probe run](https://github.com/CrispStrobe/cw-board/actions/runs/49640643845)
 
 The initial FreeDOS byte-immediate comparison matched all four guest results.
 Its two timing pairs disagreed on whether the candidate saved CPU under a
 changing host load. Use the same probe for the quiet-host follow-up.
-[FreeDOS comparison and probe](https://github.com/CrispStrobe/bw-board/commit/944c79aa77ec86a511d0fb0c19c7f8730ff332ba)
+[FreeDOS comparison and probe](https://github.com/CrispStrobe/cw-board/commit/944c79aa77ec86a511d0fb0c19c7f8730ff332ba)
 
 The first EMBED-3 CLI runs the functional 386 Worker from a bw-board checkout.
 It accepts local BIOS, floppy and ATA media, schedules raw keyboard and COM1
@@ -204,7 +204,7 @@ input, streams serial output, and saves the display, floppy and final state.
 The Bochs legacy BIOS booted an authored floppy in the VGA profile and emitted
 its marker. All 15 focused CLI and Worker tests passed on macOS arm64 with
 Node 22.
-[386 PC runner usage](https://github.com/CrispStrobe/bw-board/blob/76bc444ce0c803758e62501959b531be0918982a/docs/PORTABLE-386-PC-RUNNER.md)
+[386 PC runner usage](https://github.com/CrispStrobe/cw-board/blob/76bc444ce0c803758e62501959b531be0918982a/docs/PORTABLE-386-PC-RUNNER.md)
 
 The independent functional package `@crispstrobe/pc-emulator@0.1.0`
 builds as a 610 kB tarball with browser and Node Worker APIs, TypeScript
@@ -213,7 +213,7 @@ A clean offline Node 22 installation matched UART, registers and RAM across
 the CLI and API fixture runs. Windowless macOS WebKit ran the installed
 Worker with and without WASM initialization. Deno resolved both type exports.
 Registry publishing and standalone binaries remain open.
-[386 PC package and installation commands](https://github.com/CrispStrobe/bw-board/blob/21717f13149fdce46f0e8a5a0f79d50fde0a628c/packages/pc-emulator/README.md)
+[386 PC package and installation commands](https://github.com/CrispStrobe/cw-board/blob/21717f13149fdce46f0e8a5a0f79d50fde0a628c/packages/pc-emulator/README.md)
 
 Version 0.2 adds a static 386 player to the installed package. It uses
 the functional Worker for local BIOS and disk boot, CGA/VGA display,
@@ -224,271 +224,271 @@ player loads its Worker and locally selected media without a network request.
 The windowless WebKit probe exercised the staged player in the rendered
 Machines dialog using a fixture machine store and a timer for display
 refresh. Native installers remain open.
-[386 browser player and test commands](https://github.com/CrispStrobe/bw-board/blob/fe4793ecbbbb049c38fe9de44020c56eabb02753/packages/pc-emulator/README.md#browser-player)
+[386 browser player and test commands](https://github.com/CrispStrobe/cw-board/blob/fe4793ecbbbb049c38fe9de44020c56eabb02753/packages/pc-emulator/README.md#browser-player)
 
 Version 0.3 adds ASCII line input to the standalone player's COM1 panel.
 The Worker refuses a byte while the UART buffer is full so the browser can
 retry without overwriting unread input. A windowless WebKit probe verified
 full-buffer retry, pause, discard and reset. Brickwright pins the same revision.
-[COM1 input and test instructions](https://github.com/CrispStrobe/bw-board/blob/eda40ad5e3c12325eeb1c02f8f44b4b2d6aee385/packages/pc-emulator/README.md#browser-player)
+[COM1 input and test instructions](https://github.com/CrispStrobe/cw-board/blob/eda40ad5e3c12325eeb1c02f8f44b4b2d6aee385/packages/pc-emulator/README.md#browser-player)
 
 Version 0.4 adds relative PS/2 pointer input for VGA guests in the standalone
 player and Brickwright's Machines dialog. The browser probe verified guest
 motion, short clicks, and button release when focus left the player. A guest
 that has yet to enable the mouse can still receive keyboard input.
-[PS/2 player usage and tests](https://github.com/CrispStrobe/bw-board/blob/d49ad607ba27fb2fad9a2c45331bc66ed321f960/packages/pc-emulator/README.md#browser-player)
+[PS/2 player usage and tests](https://github.com/CrispStrobe/cw-board/blob/d49ad607ba27fb2fad9a2c45331bc66ed321f960/packages/pc-emulator/README.md#browser-player)
 
 Version 0.5 adds ATA hard disk export to the player, Worker API and CLI.
 The Worker reuses the stopped and idle snapshot checks. The browser test
 verified that an active transfer produces no download and that a completed
 guest write is present in the exported image. CLI output requires a new file.
-[ATA disk export usage](https://github.com/CrispStrobe/bw-board/blob/7ef13daeb27a461a9b26c5ea412e8cce26872699/docs/PORTABLE-386-PC-RUNNER.md)
+[ATA disk export usage](https://github.com/CrispStrobe/cw-board/blob/7ef13daeb27a461a9b26c5ea412e8cce26872699/docs/PORTABLE-386-PC-RUNNER.md)
 
 Version 0.6 accepts an explicit heads-by-sectors layout for raw ATA disks
 and derives cylinders from the image size. In VGA mode the BIOS receives
 that geometry. Custom-layout downloads record the layout in the filename.
 Bochs BIOS booted and read sectors with 8x32 and 16x63 layouts and booted
 the exported 8x32 image again.
-[ATA layout usage and BIOS fixture](https://github.com/CrispStrobe/bw-board/blob/2391dc3ad7b1ae54cdf2f07af4a150627939bafa/docs/PORTABLE-386-PC-RUNNER.md#bios-layout-check)
+[ATA layout usage and BIOS fixture](https://github.com/CrispStrobe/cw-board/blob/2391dc3ad7b1ae54cdf2f07af4a150627939bafa/docs/PORTABLE-386-PC-RUNNER.md#bios-layout-check)
 
 Version 0.7 adds **Run demo** in the standalone player and `--demo` in
 the CLI. Both boot an original AT/CGA ROM without local media. The guest
 renders a keyboard scan-code display and echoes COM1 input. The browser
 probe verified that reset boots the same demo again.
-[Built-in 386 demo usage](https://github.com/CrispStrobe/bw-board/blob/91e14dcd4540795bdb6e56eec8e56e31430584a8/packages/pc-emulator/README.md#browser-player)
+[Built-in 386 demo usage](https://github.com/CrispStrobe/cw-board/blob/91e14dcd4540795bdb6e56eec8e56e31430584a8/packages/pc-emulator/README.md#browser-player)
 
 Version 0.8 adds a boot-order selector for the VGA profile and the CLI's
 `--boot-order` flag. Real Bochs BIOS runs covered both orders with both
 drives mounted, plus fallback from an absent floppy or unbootable hard
 disk. The browser probe verified the guest saw the selected order after
 boot and reset.
-[Boot priority usage and BIOS checks](https://github.com/CrispStrobe/bw-board/blob/cb7880e356059e9b02afe01946f5e435b1e2bebf/docs/PORTABLE-386-PC-RUNNER.md#boot-priority-check)
+[Boot priority usage and BIOS checks](https://github.com/CrispStrobe/cw-board/blob/cb7880e356059e9b02afe01946f5e435b1e2bebf/docs/PORTABLE-386-PC-RUNNER.md#boot-priority-check)
 
 Version 0.9 adds `bw-pc-serve` to the standalone npm package. It serves
 the player at a loopback URL and chooses a free port by default. Offline
 installation and windowless WebKit checks exercised the installed launcher.
 All 96 browser assets retained their existing Brickwright pin digests.
-[Standalone launcher usage](https://github.com/CrispStrobe/bw-board/blob/51176ae4581cee8c1e9ff453206070ba5af4b81f/packages/pc-emulator/README.md#browser-player)
+[Standalone launcher usage](https://github.com/CrispStrobe/cw-board/blob/51176ae4581cee8c1e9ff453206070ba5af4b81f/packages/pc-emulator/README.md#browser-player)
 
 Version 0.10 adds **Type into guest** under the screen in the standalone
 player and Brickwright's Machines dialog. It sends printable ASCII as US
 keyboard scan codes, with optional Enter and on-screen navigation keys.
 The installed browser test verified the bytes received by the guest.
-[Guest keyboard usage](https://github.com/CrispStrobe/bw-board/blob/f739d8993ff0d85ea7ec0973705c971bd401ea68/packages/pc-emulator/README.md#browser-player)
+[Guest keyboard usage](https://github.com/CrispStrobe/cw-board/blob/f739d8993ff0d85ea7ec0973705c971bd401ea68/packages/pc-emulator/README.md#browser-player)
 
 Version 0.11 adds **Change floppy** to the standalone player and the
 player in Brickwright's Machines dialog. Use **Save floppy** first to
 keep guest writes, then choose a new image and select **Mount in A:**.
 The guest continues from its current state and sees the drive's disk-change
 signal. The player refuses a swap while the floppy controller is busy.
-[Live floppy usage](https://github.com/CrispStrobe/bw-board/blob/49cceadfb5cf9268e62c126000195cc35cfdc7ab/packages/pc-emulator/README.md#browser-player)
+[Live floppy usage](https://github.com/CrispStrobe/cw-board/blob/49cceadfb5cf9268e62c126000195cc35cfdc7ab/packages/pc-emulator/README.md#browser-player)
 
 Version 0.12 adds **Eject floppy** under **Change floppy**. An idle floppy
 can be removed without rebooting, and the guest sees an empty drive.
 Reset cancels unfinished floppy I/O and keeps the current media.
-[Floppy eject and reset usage](https://github.com/CrispStrobe/bw-board/blob/b40a384387bca8a984d7028c953c13befc0907c4/packages/pc-emulator/README.md#browser-player)
+[Floppy eject and reset usage](https://github.com/CrispStrobe/cw-board/blob/b40a384387bca8a984d7028c953c13befc0907c4/packages/pc-emulator/README.md#browser-player)
 
 Version 0.13 adds **Write-protect floppy** to the boot form and **Change
 floppy** controls. The guest sees a write-protected disk for the selected
 mount, including after reset. The standalone CLI exposes the same option
 as `--floppy-read-only`.
-[Floppy write-protection usage](https://github.com/CrispStrobe/bw-board/blob/4d8334253ac4f3b15e3adb5c4c894684ecad23ba/packages/pc-emulator/README.md#browser-player)
+[Floppy write-protection usage](https://github.com/CrispStrobe/cw-board/blob/4d8334253ac4f3b15e3adb5c4c894684ecad23ba/packages/pc-emulator/README.md#browser-player)
 
 Version 0.14 adds **New FAT12 floppy** under **Change floppy**. Pick a
 capacity of 360, 1200 or 1440 KiB to mount an empty DOS data disk. Use
 **Save floppy** to export it. The CLI accepts `--blank-floppy KIB`.
-[Blank floppy usage](https://github.com/CrispStrobe/bw-board/blob/4ecd5bb8a93c2d10c119746834cb5b9d339f7d0d/packages/pc-emulator/README.md#browser-player)
+[Blank floppy usage](https://github.com/CrispStrobe/cw-board/blob/4ecd5bb8a93c2d10c119746834cb5b9d339f7d0d/packages/pc-emulator/README.md#browser-player)
 
 Version 0.15 adds **Files for new floppy**. Pick local files with DOS
 8.3 names before creating the FAT12 disk. The guest sees them in the root
 directory under uppercase names. The CLI accepts repeatable
 `--floppy-file FILE` with `--blank-floppy KIB`.
-[Floppy file import usage](https://github.com/CrispStrobe/bw-board/blob/93448110214583fe8d55d24ecdab5863c11fd814/packages/pc-emulator/README.md#browser-player)
+[Floppy file import usage](https://github.com/CrispStrobe/cw-board/blob/93448110214583fe8d55d24ecdab5863c11fd814/packages/pc-emulator/README.md#browser-player)
 
 Version 0.16 adds **Browse files** and **Download file** in **Change
 floppy**. The player reads the idle FAT12 disk into a snapshot and lets you
 download individual root files with ASCII DOS short names. Browse again
 after the guest saves to see the new contents.
-[Floppy file download usage](https://github.com/CrispStrobe/bw-board/blob/90858748de18963b3e6d1e3d89fffbf08bce9185/packages/pc-emulator/README.md#browser-player)
+[Floppy file download usage](https://github.com/CrispStrobe/cw-board/blob/90858748de18963b3e6d1e3d89fffbf08bce9185/packages/pc-emulator/README.md#browser-player)
 
 Version 0.17 protects guest floppy writes during disk changes and new
 boots. Use **Save floppy** to download the current revision or select
 **Allow discarding unsaved floppy writes** before changing disks. The
 permission applies to the displayed revision.
-[Floppy write guard usage](https://github.com/CrispStrobe/bw-board/blob/1c1fef6e5a097ef41b48d97cd31f41988bfc82f3/packages/pc-emulator/README.md#browser-player)
+[Floppy write guard usage](https://github.com/CrispStrobe/cw-board/blob/1c1fef6e5a097ef41b48d97cd31f41988bfc82f3/packages/pc-emulator/README.md#browser-player)
 
 Version 0.18 protects pending or unsaved ATA hard-disk writes when
 starting another guest. Finish the guest's disk activity and use
 **Save hard disk**, or explicitly allow the hard-disk writes to be discarded.
-[Hard-disk write guard usage](https://github.com/CrispStrobe/bw-board/blob/7534ad01d5f3d2921ef8f8309b3a376754817096/packages/pc-emulator/README.md#browser-player)
+[Hard-disk write guard usage](https://github.com/CrispStrobe/cw-board/blob/7534ad01d5f3d2921ef8f8309b3a376754817096/packages/pc-emulator/README.md#browser-player)
 
 Version 0.19 keeps the current guest until a replacement Worker starts.
 A failed setup restores the guest's run or pause state and retains its
 console and mounted media.
-[Replacement boot behavior](https://github.com/CrispStrobe/bw-board/blob/6c7d630f8e89f559166fb9d60da6c23ce8463c47/packages/pc-emulator/README.md#browser-player)
+[Replacement boot behavior](https://github.com/CrispStrobe/cw-board/blob/6c7d630f8e89f559166fb9d60da6c23ce8463c47/packages/pc-emulator/README.md#browser-player)
 
 Version 0.20 adds **Cancel boot** while the player reads boot media or
 starts the replacement Worker. The current guest returns to its prior
 run or pause state.
-[Boot cancellation usage](https://github.com/CrispStrobe/bw-board/blob/6fbc0250a4b8d52dcad7facbe33f8d73627a45a2/packages/pc-emulator/README.md#browser-player)
+[Boot cancellation usage](https://github.com/CrispStrobe/cw-board/blob/6fbc0250a4b8d52dcad7facbe33f8d73627a45a2/packages/pc-emulator/README.md#browser-player)
 
 Version 0.21 adds a **Speed** selector to the 386 browser player. The
 scheduler uses elapsed frame time and offers 0.5×, 1×, 2× and 4× pacing
 with a bounded amount of guest work per display frame.
-[Portable player speed control](https://github.com/CrispStrobe/bw-board/blob/e97123019fd49e2bcd73cadb2618bec779f22f40/packages/pc-emulator/README.md#browser-player)
+[Portable player speed control](https://github.com/CrispStrobe/cw-board/blob/e97123019fd49e2bcd73cadb2618bec779f22f40/packages/pc-emulator/README.md#browser-player)
 
 Version 0.22 fixes a missed breakpoint in the opt-in 386 WASM backend
 when a batch returns to the address where execution resumed. The functional
 Worker uses the interpreter directly for 16-bit guest code. The browser
 player keeps the interpreter default and supports ATA master export.
-[Portable 386 execution notes](https://github.com/CrispStrobe/bw-board/blob/61dc7fd493ee0bc261ccaeb5d9f3bb176ebb28c5/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+[Portable 386 execution notes](https://github.com/CrispStrobe/cw-board/blob/61dc7fd493ee0bc261ccaeb5d9f3bb176ebb28c5/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
 
 Version 0.23 adds **Execution → WASM blocks (experimental)** to the 386
 player's boot form. The CLI accepts `--native-blocks`. Both execution
 backends export the ATA master from a paused guest with an idle drive.
 WASM accelerates eligible 32-bit code. The interpreter remains the default.
-[Portable 386 WASM and export usage](https://github.com/CrispStrobe/bw-board/blob/da4e0058a024a069aeecfa9913f4cae11af371a1/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+[Portable 386 WASM and export usage](https://github.com/CrispStrobe/cw-board/blob/da4e0058a024a069aeecfa9913f4cae11af371a1/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
 
 Version 0.24 shows actual WASM steps and batches in **Execution statistics**
 below the 386 screen. The CLI's `--report FILE` records the execution mode,
 WASM counters, elapsed simulated time, wall time and ratio to real time.
-[Portable 386 measurements](https://github.com/CrispStrobe/bw-board/blob/726187fc2755c31db993079b88c4e0a7e5256134/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+[Portable 386 measurements](https://github.com/CrispStrobe/cw-board/blob/726187fc2755c31db993079b88c4e0a7e5256134/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
 
 Version 0.25 reads plain 386 option ROM, BIOS and extended RAM pages
 directly after resolving aliases. VGA and memory-mapped device reads
 retain their device behavior. The 16-bit VGA-profile register loop ran
 about 20% faster in the local interpreter benchmark.
-[Portable 386 interpreter measurements](https://github.com/CrispStrobe/bw-board/blob/9d84c08608bde8a2b8b6c414523fada0adb13efb/docs/PORTABLE-386-PC-RUNNER.md#interpreter-rom-and-ram-read-throughput)
+[Portable 386 interpreter measurements](https://github.com/CrispStrobe/cw-board/blob/9d84c08608bde8a2b8b6c414523fada0adb13efb/docs/PORTABLE-386-PC-RUNNER.md#interpreter-rom-and-ram-read-throughput)
 
 Version 0.26 invalidates cached WASM decode misses when the guest writes
 to the corresponding code page. CPU stores and native string copies both
 allow replacement instructions to enter WASM on the next visit.
-[Portable 386 code replacement and measurements](https://github.com/CrispStrobe/bw-board/blob/9df4f717f869ee72a7f8e85d4a31f9a9508f1f24/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+[Portable 386 code replacement and measurements](https://github.com/CrispStrobe/cw-board/blob/9df4f717f869ee72a7f8e85d4a31f9a9508f1f24/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
 
 Version 0.27 retries cached WASM decode misses when the guest remaps code
 and clears mapped misses on reset. Simultaneous native starts share the
 machine's WASM RAM. An asset read or compile failure can be retried after
 the asset is repaired.
-[Portable 386 remap and startup behavior](https://github.com/CrispStrobe/bw-board/blob/d0bffd522f7fc0a3274302d9f50350f92b29f59c/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+[Portable 386 remap and startup behavior](https://github.com/CrispStrobe/cw-board/blob/d0bffd522f7fc0a3274302d9f50350f92b29f59c/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
 
 Version 0.28 retries a supported WASM load when the interpreter fills its
 data translation or the operand moves to an eligible page. The 386
 interpreter remains responsible for page walks and precise faults.
-[Portable 386 data-page retry and measurements](https://github.com/CrispStrobe/bw-board/blob/e2e2d5ffd6edf012d5043b690e38d48b431c6fd7/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+[Portable 386 data-page retry and measurements](https://github.com/CrispStrobe/cw-board/blob/e2e2d5ffd6edf012d5043b690e38d48b431c6fd7/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
 
 Version 0.29 extends a previously shortened 386 WASM block when its
 trailing read becomes eligible and preceding instructions preserve the
 address registers. Refreshing a block keeps other entries in a full cache.
-[Portable 386 block recovery and measurements](https://github.com/CrispStrobe/bw-board/blob/a68b08cf7a10588383130c011a4d246d9bf6276e/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+[Portable 386 block recovery and measurements](https://github.com/CrispStrobe/cw-board/blob/a68b08cf7a10588383130c011a4d246d9bf6276e/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
 
 Version 0.30 keeps loads in the same 386 WASM block when earlier MOVs
 establish their address registers. The dispatcher selects each RAM page
 from the known MOV values, and WASM checks the address when it executes
 the load.
-[Portable 386 MOV and load benchmarks](https://github.com/CrispStrobe/bw-board/blob/073455c58f7b3f152fb88cdf49317824362a5b78/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+[Portable 386 MOV and load benchmarks](https://github.com/CrispStrobe/cw-board/blob/073455c58f7b3f152fb88cdf49317824362a5b78/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
 
 Version 0.31 also batches loads whose addresses come from scaled LEA or
 immediate ADD. WASM checks each effective address at execution. The
 decoder defers calculations that depend on values read from guest memory.
-[Portable 386 address arithmetic and measurements](https://github.com/CrispStrobe/bw-board/blob/102defbcb1226dbdc37b41b20853c862e556e310/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+[Portable 386 address arithmetic and measurements](https://github.com/CrispStrobe/cw-board/blob/102defbcb1226dbdc37b41b20853c862e556e310/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
 
 Version 0.32 projects immediate AND, OR, SHL and SHR when selecting RAM
 pages for later loads in a 386 WASM block. The dispatcher verifies the
 actual read address when the block runs.
-[Portable 386 mask and shift batching measurements](https://github.com/CrispStrobe/bw-board/blob/0b38e3ee0a80199617f7f18ca1d99f0bfbb6fc49/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+[Portable 386 mask and shift batching measurements](https://github.com/CrispStrobe/cw-board/blob/0b38e3ee0a80199617f7f18ca1d99f0bfbb6fc49/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
 
 Version 0.33 checks a shared RAM read guard once per 386 WASM batch when
 multiple loads use the same linear page and segment. Each load keeps its
 own address and width checks.
-[Portable 386 guard reuse and measurements](https://github.com/CrispStrobe/bw-board/blob/ec0cc63ee25865496af6696e712fa7bfead7b496/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+[Portable 386 guard reuse and measurements](https://github.com/CrispStrobe/cw-board/blob/ec0cc63ee25865496af6696e712fa7bfead7b496/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
 
 Version 0.34 keeps unchanged prepared instructions in the WASM buffer
 between successive 386 batches. The dispatcher still validates code and
 RAM on each batch, and a runner checks that decoded blocks belong to its
 board.
-[Portable 386 instruction residency and measurements](https://github.com/CrispStrobe/bw-board/blob/34b736e6f556f25edb8e2ddec40403e424f8df7d/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+[Portable 386 instruction residency and measurements](https://github.com/CrispStrobe/cw-board/blob/34b736e6f556f25edb8e2ddec40403e424f8df7d/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
 
 Version 0.35 keeps the 386 CPU cycle total in JavaScript and adds the
 retired instruction and REP iteration counts from each WASM batch.
 Acceleration stays available past the former 32-bit cycle cutoff.
-[Portable 386 long-running cycle accounting and measurements](https://github.com/CrispStrobe/bw-board/blob/de22e514a6c1a104cfaa6a0fb604bfc62cdd133f/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
+[Portable 386 long-running cycle accounting and measurements](https://github.com/CrispStrobe/cw-board/blob/de22e514a6c1a104cfaa6a0fb604bfc62cdd133f/docs/PORTABLE-386-PC-RUNNER.md#experimental-32-bit-wasm-dispatch)
 
 Version 0.35.1 retains newer PS/2 mouse motion and button events when
 the guest refuses a sample already in flight.
-[Portable 386 player pointer behavior](https://github.com/CrispStrobe/bw-board/blob/00ca6c7205f3c9926b3d758b79e11cfacde8a722/packages/pc-emulator/README.md#browser-player)
+[Portable 386 player pointer behavior](https://github.com/CrispStrobe/cw-board/blob/00ca6c7205f3c9926b3d758b79e11cfacde8a722/packages/pc-emulator/README.md#browser-player)
 
 Version 0.35.2 retries PS/2 pointer packets when the guest's keyboard
 controller queue is temporarily full. A quick click keeps its press
 and release in order.
-[Portable 386 player pointer behavior](https://github.com/CrispStrobe/bw-board/blob/7d2a257333872516e78b3c255ba837d5be66e96b/packages/pc-emulator/README.md#browser-player)
+[Portable 386 player pointer behavior](https://github.com/CrispStrobe/cw-board/blob/7d2a257333872516e78b3c255ba837d5be66e96b/packages/pc-emulator/README.md#browser-player)
 
 Version 0.35.3 keeps serial and mouse input queued when a previously
 scheduled display frame arrives after Pause. After Resume, the next
 frame attempts serial delivery and the mouse release before advancing
 the guest.
-[Portable 386 player pause and resume](https://github.com/CrispStrobe/bw-board/blob/9805b1004950b1e0d5aedbb74eea7cabbb1a9e93/packages/pc-emulator/README.md#browser-player)
+[Portable 386 player pause and resume](https://github.com/CrispStrobe/cw-board/blob/9805b1004950b1e0d5aedbb74eea7cabbb1a9e93/packages/pc-emulator/README.md#browser-player)
 
 Version 0.35.4 splits large pointer movements into ordered PS/2 packets.
 The remaining motion stays ahead of later button events while it fits
 in the bounded input queue.
-[Portable 386 player pointer behavior](https://github.com/CrispStrobe/bw-board/blob/07b11a49a8a2ffe9e4158a6b93227bce750cf0c9/packages/pc-emulator/README.md#browser-player)
+[Portable 386 player pointer behavior](https://github.com/CrispStrobe/cw-board/blob/07b11a49a8a2ffe9e4158a6b93227bce750cf0c9/packages/pc-emulator/README.md#browser-player)
 
 Version 0.36.0 lets guests in PS/2 Remote Mode read accumulated motion
 and current button state with the Read Data command. Pending samples
 survive a checkpoint restore or an 8042 reply queue refusal.
-[Portable 386 player pointer behavior](https://github.com/CrispStrobe/bw-board/blob/dfd11e5b7214dd3642d226f962b1f2084e95bbb5/packages/pc-emulator/README.md#browser-player)
+[Portable 386 player pointer behavior](https://github.com/CrispStrobe/cw-board/blob/dfd11e5b7214dd3642d226f962b1f2084e95bbb5/packages/pc-emulator/README.md#browser-player)
 
 Version 0.36.1 applies the guest-selected PS/2 2:1 scaling curve to
 streamed mouse movement. Read Data still returns raw mouse counts.
-[Portable 386 player pointer behavior](https://github.com/CrispStrobe/bw-board/blob/2d7a49ce6b9f26764e477089095dcc478ce20c75/packages/pc-emulator/README.md#browser-player)
+[Portable 386 player pointer behavior](https://github.com/CrispStrobe/cw-board/blob/2d7a49ce6b9f26764e477089095dcc478ce20c75/packages/pc-emulator/README.md#browser-player)
 
 Version 0.36.2 supports PS/2 Wrap Mode for guest mouse diagnostics.
 The 8042 echoes bytes through the aux port until the guest exits Wrap Mode.
-[Portable 386 player pointer behavior](https://github.com/CrispStrobe/bw-board/blob/bf4691b20d6e919984fd24410d294632d3c2dce8/packages/pc-emulator/README.md#browser-player)
+[Portable 386 player pointer behavior](https://github.com/CrispStrobe/cw-board/blob/bf4691b20d6e919984fd24410d294632d3c2dce8/packages/pc-emulator/README.md#browser-player)
 
 Version 0.36.3 preserves PS/2 mouse motion for Read Data when the guest
 disables automatic reports in Stream Mode. Re-enabling reports clears pending
 motion before the next streamed packet.
-[Portable 386 player pointer behavior](https://github.com/CrispStrobe/bw-board/blob/f37dc935a3d393e5e3800f0a24d7a83482a307f2/packages/pc-emulator/README.md#browser-player)
+[Portable 386 player pointer behavior](https://github.com/CrispStrobe/cw-board/blob/f37dc935a3d393e5e3800f0a24d7a83482a307f2/packages/pc-emulator/README.md#browser-player)
 
 Version 0.36.4 restores custom ATA geometry from the player export filename
 when the layout field is blank. The player validates the layout against the
 image size, and a manual entry takes precedence.
-[Portable 386 player ATA disks](https://github.com/CrispStrobe/bw-board/blob/25ae8e557ff463b7c102d7a9a0b0cbedf1ba6d7a/packages/pc-emulator/README.md#browser-player)
+[Portable 386 player ATA disks](https://github.com/CrispStrobe/cw-board/blob/25ae8e557ff463b7c102d7a9a0b0cbedf1ba6d7a/packages/pc-emulator/README.md#browser-player)
 
 Version 0.36.5 guards a floppy write or format before the first sector
 commits. A boot attempt preserves the running guest unless the operator
 explicitly allows discarding the active write.
-[Portable 386 player disks](https://github.com/CrispStrobe/bw-board/blob/3381291881fe558eb547f543682606efeb6bec12/packages/pc-emulator/README.md#browser-player)
+[Portable 386 player disks](https://github.com/CrispStrobe/cw-board/blob/3381291881fe558eb547f543682606efeb6bec12/packages/pc-emulator/README.md#browser-player)
 
 Version 0.36.6 restores the guest's prior run or pause state when a floppy
 or ATA export is refused. A successful export still leaves the guest paused.
-[Portable 386 player disks](https://github.com/CrispStrobe/bw-board/blob/c783832239f7eb59d446f4eb2e601e3aedcb448d/packages/pc-emulator/README.md#browser-player)
+[Portable 386 player disks](https://github.com/CrispStrobe/cw-board/blob/c783832239f7eb59d446f4eb2e601e3aedcb448d/packages/pc-emulator/README.md#browser-player)
 
 Version 0.36.7 protects active floppy and hard-disk writes when the
 operator selects Reset. Reset proceeds after the write finishes or after
 the operator explicitly allows discarding it. Committed writes survive Reset.
-[Portable 386 player disks](https://github.com/CrispStrobe/bw-board/blob/9297cbd4b6d3aaab10be61652c2efff7311f079a/packages/pc-emulator/README.md#browser-player)
+[Portable 386 player disks](https://github.com/CrispStrobe/cw-board/blob/9297cbd4b6d3aaab10be61652c2efff7311f079a/packages/pc-emulator/README.md#browser-player)
 
 Version 0.36.8 focuses the guest display when entering full screen.
 Shift+Esc returns focus to the full-screen toggle. A normal mouse click
 preserves the position used to calculate the next movement packet.
-[Portable 386 player input](https://github.com/CrispStrobe/bw-board/blob/02282840c92c542537aa20c10d4c3fb58919062d/packages/pc-emulator/README.md#browser-player)
+[Portable 386 player input](https://github.com/CrispStrobe/cw-board/blob/02282840c92c542537aa20c10d4c3fb58919062d/packages/pc-emulator/README.md#browser-player)
 
 Version 0.36.9 keeps covered controls out of the tab order in full screen.
 The controls below the display scroll independently when needed.
 Escape exits full screen when focus is on the full-screen toggle.
-[Portable 386 player input](https://github.com/CrispStrobe/bw-board/blob/7f1520ef5241373dd1053b2cbbf06edc0ccca537/packages/pc-emulator/README.md#browser-player)
+[Portable 386 player input](https://github.com/CrispStrobe/cw-board/blob/7f1520ef5241373dd1053b2cbbf06edc0ccca537/packages/pc-emulator/README.md#browser-player)
 
 Version 0.36.10 forwards Num Lock, Scroll Lock, keypad digits and keypad
 operators as PC Set 1 scan codes. The guest distinguishes the keypad from
 the dedicated cursor keys.
-[Portable 386 player input](https://github.com/CrispStrobe/bw-board/blob/bc556f6959fd17de6a8f6c4b70974e8aab8745f9/packages/pc-emulator/README.md#browser-player)
+[Portable 386 player input](https://github.com/CrispStrobe/cw-board/blob/bc556f6959fd17de6a8f6c4b70974e8aab8745f9/packages/pc-emulator/README.md#browser-player)
 
 Version 0.36.11 accepts an explicit UTC guest clock at boot in the CLI
 and Worker API. The clock advances with simulated cycles, and Reset returns
 it to the configured start time.
-[Portable 386 clock options](https://github.com/CrispStrobe/bw-board/blob/d016175137a2897f5b8d02989307a3368a1cc45e/packages/pc-emulator/README.md)
+[Portable 386 clock options](https://github.com/CrispStrobe/cw-board/blob/d016175137a2897f5b8d02989307a3368a1cc45e/packages/pc-emulator/README.md)
 
 ## Licensing and release evidence
 

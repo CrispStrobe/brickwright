@@ -6,7 +6,7 @@
 4. To try the guest compiler diagnostic, remove the second factor. The guest reports `Illegal factor` with the offending source line. Restore the factor as `8` and run to see `48`.
 5. Save the project and reopen it. The project carries the exact editor text, target, dialect, its run profile and any separate ACK dialect draft. In a new browser profile, import the ROM again before running. The Machine Manager stores this local media separately from the project.
 
-The existing [bw-board package](https://github.com/CrispStrobe/bw-board/tree/b63701e58f47b949503a0779eb8453bab3262c91/vendor/gpascal) includes the original image at `vendor/gpascal/gpascal.bin`, its notice, and its upstream reference. The editor checks its SHA-256, `757d4396a25c066d4d1356b3300666bf0fa12ec1cb86a54a66d826c9dde6b89a`, before beginning a scripted session. Existing interactive machine imports retain their custom-media path. The opt-in CP437-free supplier image has a different identity and its own [qualification](https://github.com/CrispStrobe/bw-board/pull/839).
+The existing [bw-board package](https://github.com/CrispStrobe/cw-board/tree/b63701e58f47b949503a0779eb8453bab3262c91/vendor/gpascal) includes the original image at `vendor/gpascal/gpascal.bin`, its notice, and its upstream reference. The editor checks its SHA-256, `757d4396a25c066d4d1356b3300666bf0fa12ec1cb86a54a66d826c9dde6b89a`, before beginning a scripted session. Existing interactive machine imports retain their custom-media path. The opt-in CP437-free supplier image has a different identity and its own [qualification](https://github.com/CrispStrobe/cw-board/pull/839).
 
 ## What runs
 

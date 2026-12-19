@@ -70,7 +70,7 @@ The [FreeDOS candidate review](https://github.com/CrispStrobe/brickwright-media-
 
 | Manifest | Machines handoff or work remaining |
 | --- | --- |
-| CHIP-8 Pulse Panel | Media Lab packages the MIT-licensed source, original ROM and offline Octo player. Media Lab also publishes the C-Octo WebAssembly runtime with its dependency notices. The verifiers check the 64 × 32 framebuffer, keypad, XOR, timers and reset. The Brickwright Controller integration is under review in [#2204](https://github.com/CrispStrobe/brickwright/pull/2204). [Manifest and proof](https://github.com/CrispStrobe/brickwright-media-lab/tree/0039e231063a1cb922e45253dff2bff9701b3d91/projects/chip8-octo) |
+| CHIP-8 Pulse Panel | Media Lab packages the MIT-licensed source, original ROM and offline Octo player. Media Lab also publishes the C-Octo WebAssembly runtime with its dependency notices. The verifiers check the 64 × 32 framebuffer, keypad, XOR, timers and reset. The Brickwright Controller integration is under review in [#2204](https://github.com/CrispStrobe/crispwright/pull/2204). [Manifest and proof](https://github.com/CrispStrobe/brickwright-media-lab/tree/0039e231063a1cb922e45253dff2bff9701b3d91/projects/chip8-octo) |
 | PDP-11 UNIX V7 | Code can download the hash-pinned RL02 kit after the user accepts the Caldera Ancient UNIX terms. Code runs supported ACK programs on a fresh copy. The pinned guest disk passed the C, Pascal, Modula-2 and BASIC checks at both optimization levels. **Machines → PDP-11 → UNIX V7 command console** runs shell lines in Controller and preserves writes on the session's RL02 disk. Save image exports that disk. Open RL02 disk reopens it offline. Each line boots a fresh shell on the current disk, so combine cd with the command that needs it. This product includes software developed or owned by Caldera International, Inc. [Kit manifest and notices](https://github.com/CrispStrobe/brickwright-media-lab/tree/0039e231063a1cb922e45253dff2bff9701b3d91/projects/pdp11-unix-v7) |
 | ACK | Three DOS programs under 8086. Pascal and Modula-2 print primes. C prints factorials. The media-lab copy of the BSD-3-Clause licence is linked per entry, and each COM has its own SHA-256. The ACK cross-compiler runs on the build host. The current Media Lab plan also records reproducible CP/M and DOS language qualification, including BASIC FOR-loop fixtures. [ACK plan](https://github.com/CrispStrobe/brickwright-media-lab/blob/32bd673b1e46fd767cd54f44fc70f0cdb142ce23/projects/ack/PLAN.md) |
 | Cowgol BBC Tube | The pinned DFS disk and all eight members passed archive verification. The supplier’s replay compiled Mandelbrot in three guest stages, assembled it with host tools and matched 2,440 output bytes. A Brickwright BBC Tube runtime, guest-native assembly and boot qualification remain open. [Disk, receipt and notices](https://github.com/CrispStrobe/brickwright-media-lab/tree/0039e231063a1cb922e45253dff2bff9701b3d91/projects/cowgol-bbc-tube) |
@@ -80,7 +80,7 @@ The [FreeDOS candidate review](https://github.com/CrispStrobe/brickwright-media-
 | ELKS | Machines → 8086 includes the original ELKS shell and an ELKS BASIC lesson. The latter opens a numbered listing in BAS, runs it on the pinned ELKS floppy, and accepts input in Controller. Save image exports the running floppy. Open saved floppy restores its listing and files. |
 | zForth for CP/M and CP/M-80 software | Existing Z80 entries. CP/M Sieve has an editable C route. |
 | Z80 ACIA Echo | **Run** starts the virtual Z80. **Run on circuit** opens the Z80 serial breadboard and uses its extracted MC6850 at ports $80 and $81. Both run the same bundled 28-byte ROM. Send two lines in Controller to check the echo. |
-| BBC BASIC for Z80 | The serial and VDP lessons boot CP/M 2.2. The headless Media Lab proof displayed BASIC arithmetic on the TMS9918A, then saved an edited program, booted the exported disk and verified LIST and RUN. The Controller download and reopen workflow is under review in [#2291](https://github.com/CrispStrobe/brickwright/pull/2291). [VDP and disk proof](https://github.com/CrispStrobe/brickwright-media-lab/blob/0039e231063a1cb922e45253dff2bff9701b3d91/projects/bbc-basic-z80/proof-vdp.mjs) |
+| BBC BASIC for Z80 | The serial and VDP lessons boot CP/M 2.2. The headless Media Lab proof displayed BASIC arithmetic on the TMS9918A, then saved an edited program, booted the exported disk and verified LIST and RUN. The Controller download and reopen workflow is under review in [#2291](https://github.com/CrispStrobe/crispwright/pull/2291). [VDP and disk proof](https://github.com/CrispStrobe/brickwright-media-lab/blob/0039e231063a1cb922e45253dff2bff9701b3d91/projects/bbc-basic-z80/proof-vdp.mjs) |
 | Microsoft BASIC for 6502 | One 6502 lesson offers Run and Run on circuit. Both launch the same SHA-256-checked Microsoft BASIC V1.1 ROM. The circuit action opens the Ben Eater breadboard and extracts its bus and 65C51 ACIA. Both routes accept commands in Controller. |
 | Tali Forth 2 with framebuffer | The Machines entry runs the same pinned framebuffer ROM on the virtual 65C02 and the Ben Eater circuit. The circuit route keeps its extracted VIA and ACIA and observes writes to the framebuffer in shared RAM. Switch between ACIA and Screen in Controller to define words and inspect all 2,048 pixels. |
 | Tali Forth recovery worksheet | Choose **Run recovery worksheet** in Machines to boot the functional 65C02 and execute the pinned public-domain script over its paced ACIA. Controller opens the terminal for the guest replies, including two expected diagnostics, dictionary rollback and the retained definition returning `42`. **Edit worksheet in Code** opens the same Forth source. Run and the green flag boot a fresh functional guest with the current source, including expected replies. **Run worksheet on circuit** sends the pinned exercise through the extracted breadboard ACIA. **Run on circuit** opens the same breadboard for manual input. |
@@ -159,11 +159,11 @@ For remaining candidates, review the exact source and every included dependency 
   launch route remains open. [Media Lab package](https://github.com/CrispStrobe/brickwright-media-lab/pull/134) [Cowgol BBC core integration](https://github.com/CrispStrobe/cowgol/pull/103)
 - Brickwright's compiler intake adds offline Cowgol EM22 to the CP/M routes,
   includes its 8086 signed division fix, and updates the ACK compiler package
-  to support mixed C and EM modules. [Brickwright PR #2281](https://github.com/CrispStrobe/brickwright/pull/2281)
+  to support mixed C and EM modules. [Brickwright PR #2281](https://github.com/CrispStrobe/crispwright/pull/2281)
 - CrispBASIC's current standalone SDLIDE passed 48 local package and process
   checks. Four Linux process cases skipped on macOS. All 11 compiler files
   still match Brickwright's locked hashes. Compose the downstream pin with
-  the active Code and gallery candidate before qualifying the app. [CrispBASIC source](https://github.com/CrispStrobe/crispbasic/commit/80d53fa36c5c9874c63b3a5dd7f9f99eb8e5f9cd) [Brickwright PR #2220](https://github.com/CrispStrobe/brickwright/pull/2220)
+  the active Code and gallery candidate before qualifying the app. [CrispBASIC source](https://github.com/CrispStrobe/crispbasic/commit/80d53fa36c5c9874c63b3a5dd7f9f99eb8e5f9cd) [Brickwright PR #2220](https://github.com/CrispStrobe/crispwright/pull/2220)
 
 ## Language and media expansion — 5 December 2026
 
@@ -187,7 +187,7 @@ with the CP/M disk adapter. Save the program in the guest before exporting
 `cpm-drive-a.img`. Open disk validates the 256,256-byte image and its
 CCP/BDOS system tracks before restarting the same machine at `A>`. Use
 `BBCBASIC` and `LOAD` to continue the program. The serial-only CP/M lesson
-keeps its existing launch path. [Engine API and proof](https://github.com/CrispStrobe/bw-board/pull/836)
+keeps its existing launch path. [Engine API and proof](https://github.com/CrispStrobe/cw-board/pull/836)
 
 With the CP/M disk adapter pinned, run
 `BW_VERIFY_CPM_DRIVE=1 node scripts/verify-machine-library-launch.mjs <app-url>`

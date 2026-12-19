@@ -20,7 +20,7 @@ owned freely licensed fixtures and retain each component's licence notices.
 ## Board CLI
 
 Run these commands from a checkout of
-[bw-board](https://github.com/CrispStrobe/bw-board), with Node and the selected
+[bw-board](https://github.com/CrispStrobe/cw-board), with Node and the selected
 free inputs available. Names below are relative example files.
 
 For a DOS program:
@@ -59,18 +59,18 @@ the ordinary JavaScript path; it refuses overwriting an existing output.
 `AT_CONSOLE_REPORT` selects a separate report file, not the disk export.
 `--native-blocks` and `--code16-wasm` are explicit experimental alternatives.
 
-See the Board [loading guide](https://github.com/CrispStrobe/bw-board/blob/master/docs/X86-LOADING-GUIDE.md)
+See the Board [loading guide](https://github.com/CrispStrobe/cw-board/blob/master/docs/X86-LOADING-GUIDE.md)
 for exact argument, size and hash admission rules.
 
 ## Bounded headless xv6 compatibility
 
-One [owned hosted xv6 run](https://github.com/CrispStrobe/bw-board/actions/runs/40052112356)
+One [owned hosted xv6 run](https://github.com/CrispStrobe/cw-board/actions/runs/40052112356)
 passed three headless compatibility cases: a filesystem command with 4 MiB RAM,
 a shell with 14 MiB, and `forktest` with 4 MiB. Its reviewed
-[Board head 0518babf](https://github.com/CrispStrobe/bw-board/commit/0518babf70d9c4a6563b2fd2c1bb3ab1c1a4cc1e)
+[Board head 0518babf](https://github.com/CrispStrobe/cw-board/commit/0518babf70d9c4a6563b2fd2c1bb3ab1c1a4cc1e)
 ran checkout
-[18d1b585](https://github.com/CrispStrobe/bw-board/commit/18d1b585192172581c4a66362b9b2dbc98c43529),
-with [tree f01819f5](https://github.com/CrispStrobe/bw-board/tree/f01819f567702d988eb76db3f6fc19a39440d937);
+[18d1b585](https://github.com/CrispStrobe/cw-board/commit/18d1b585192172581c4a66362b9b2dbc98c43529),
+with [tree f01819f5](https://github.com/CrispStrobe/cw-board/tree/f01819f567702d988eb76db3f6fc19a39440d937);
 all 78 reported source hashes matched that checkout. This is bounded ordinary
 compatibility with APIC/CR4.PSE extensions. It does not qualify strict 386DX,
 current Lite GUI execution, a full OS, or physical 16 MHz/RTx behavior.
@@ -105,7 +105,7 @@ is a separate pending check.
 
 ## Current GUI qualification work
 
-The [current source candidate](https://github.com/CrispStrobe/brickwright/pull/1318)
+The [current source candidate](https://github.com/CrispStrobe/crispwright/pull/1318)
 prepares a distinct finite inventory v4 bootstrap; actual GUI execution remains
 disabled. Its next acceptance sequence is:
 

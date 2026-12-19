@@ -138,13 +138,13 @@ BBCSDL migration is not a prerequisite. See the upstream
 ## Current evidence and boundaries
 
 **Historical planning baseline, 13 December 2026:**
-[`9ed0d10ac9735265ee9e749e81957660536ae216`](https://github.com/CrispStrobe/brickwright/tree/9ed0d10ac9735265ee9e749e81957660536ae216).
+[`9ed0d10ac9735265ee9e749e81957660536ae216`](https://github.com/CrispStrobe/crispwright/tree/9ed0d10ac9735265ee9e749e81957660536ae216).
 The newer compiled CrispBASIC Wasm/Arcade integration at that revision is
 useful host evidence; it does not qualify desktop or mobile app packages.
 
 ### Integration continuation — 14 December 2026
 
-[PR #2759](https://github.com/CrispStrobe/brickwright/pull/2759) owns this integration.
+[PR #2759](https://github.com/CrispStrobe/crispwright/pull/2759) owns this integration.
 The following earlier results include local continuation work under the
 [qualification repair claim](../lanes/2026-12-14-native-app-qualification-repair.md);
 they do not establish a fresh hosted verdict for the eventual integration head.
@@ -179,9 +179,9 @@ lacked the optional LabWired Wasm asset. Its checksum execution remains
 unqualified locally, with the original assertions unchanged.
 
 **Earlier follow-up:** the preceding candidate `1dceb6cf` passed the hosted
-[132-test native package run](https://github.com/CrispStrobe/brickwright/actions/runs/49217171991)
+[132-test native package run](https://github.com/CrispStrobe/crispwright/actions/runs/49217171991)
 and the compiled Electron/6502 and graphics steps in the
-[CrispBASIC run](https://github.com/CrispStrobe/brickwright/actions/runs/49217171977).
+[CrispBASIC run](https://github.com/CrispStrobe/crispwright/actions/runs/49217171977).
 Its source checks, production build and corpus also passed. Remaining
 simulation mock failures, audit report comparison and the six-route micro:bit
 matrix expectation are repaired under the

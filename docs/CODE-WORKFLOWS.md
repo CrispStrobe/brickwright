@@ -34,7 +34,7 @@ filters.
    as an `.sb3` if you also need its blocks, circuit, or artwork.
 2. Choose the destination machine and check the visible language and Run action.
    When a circuit uses the old controller, read the circuit-change prompt.
-   Depending on the available pin mapping, Brickwright can offer to rewire
+   Depending on the available pin mapping, CrispWright can offer to rewire
    mapped pins or remove the old controller and keep the rest of the circuit.
 3. Load a matching example or open source written for the destination.
    Firmware may depend on board-specific libraries, pins, and startup code.
