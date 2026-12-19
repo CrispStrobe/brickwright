@@ -1311,6 +1311,15 @@ game_continue_after_tile_move(${resume});`));
             `game_list_push(${target}, ${packListValue(field, value)}, __FILE__, __LINE__)`) + ';';
     }
 
+    function spriteIdentity (node, scope) {
+        if (ts.isParenthesizedExpression(node)) return spriteIdentity(node.expression, scope);
+        if (!ts.isIdentifier(node) && !isPlayerSpriteLookup(node)) return null;
+        const ref = managedSpriteRef(node, scope);
+        if (ref) return ref;
+        const slot = ts.isIdentifier(node) && !scope.has(node.text) ? spriteSlot(node.text) : undefined;
+        return slot === undefined ? null : `game_capture_sprite(${slot})`;
+    }
+
     function spriteArgument (node, scope) {
         if (ts.isParenthesizedExpression(node)) return spriteArgument(node.expression, scope);
         const ref = managedSpriteRef(node, scope);
@@ -1608,6 +1617,17 @@ game_continue_after_tile_move(${resume});`));
                         const code = actor.managed ? `(${actor.slot}.generation ${compare} 0)` : String(compare === '!=');
                         return {type: 'boolean', code};
                     }
+                }
+                const nodes = [form.left, form.right];
+                const refs = nodes.map(node => spriteIdentity(node, scope));
+                if (refs.some(Boolean)) {
+                    const operands = nodes.map((node, index) => refs[index] ?
+                        {type: SPRITE_REFERENCE, code: refs[index]} :
+                        {type: SPRITE_REFERENCE, code: values.requireType(node,
+                            values.expression(node, scope), SPRITE_REFERENCE)});
+                    const code = sequence(nodes, operands, ([left, right]) =>
+                        `${compare === '!=' ? '!' : ''}game_same_sprite(${left}, ${right})`);
+                    return {type: 'boolean', code};
                 }
             }
             const comparison = COUNTDOWN_COMPARISONS.get(form.operatorToken.getText(file));

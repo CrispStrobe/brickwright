@@ -263,7 +263,8 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
                     const present = `(${(left.isNull ? right : left).code}).valid`;
                     return {type: 'boolean', code: equality.get(op) === '==' ? `!${present}` : present};
                 }
-                if (left.type === SPRITE_REFERENCE) refuse(node, 'Compare Arcade Sprite parameters only with null.');
+                if (left.type === SPRITE_REFERENCE) return {type: 'boolean', code: orderedPair(([a, b]) =>
+                    `${equality.get(op) === '!=' ? '!' : ''}game_same_sprite(${a}, ${b})`)};
                 return {type: 'boolean', code: orderedPair(([a, b]) => `((${a}) ${equality.get(op)} (${b}))`)};
             }
             if (logical.has(op)) {
