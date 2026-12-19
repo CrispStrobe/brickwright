@@ -8,8 +8,8 @@ import {fileURLToPath} from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PACKAGES = Object.freeze([
-    {name: 'bw-board', license: 'MIT', heading: /^MIT License\r?\n/},
-    {name: 'bw-circuit-ui', license: 'MPL-2.0', heading: /^Mozilla Public License Version 2\.0\r?\n/}
+    {name: 'bw-board', repo: 'cw-board', license: 'MIT', heading: /^MIT License\r?\n/},
+    {name: 'bw-circuit-ui', repo: 'cw-circuit-ui', license: 'MPL-2.0', heading: /^Mozilla Public License Version 2\.0\r?\n/}
 ]);
 export const NOTICE_DIRS = Object.freeze(['overlay/scratch-gui/static/licenses', 'packages/scratch-gui/static/licenses']);
 
@@ -18,7 +18,7 @@ export function packageNotices({rootDir = ROOT, pinsFile = path.join(rootDir, 'v
     const pins = JSON.parse(readFileSync(pinsFile, 'utf8'));
     const files = new Map(), packages = [];
     // Validate all inputs before writing any output; metadata license is not authority.
-    for (const {name, license, heading} of PACKAGES) {
+    for (const {name, repo, license, heading} of PACKAGES) {
         const sha = pins[name];
         if (!/^[0-9a-f]{40}$/.test(sha || '')) throw new Error(`vendor-pins.json ${name}: expected full commit SHA`);
         const dir = path.join(installedRoot, name);
@@ -29,9 +29,9 @@ export function packageNotices({rootDir = ROOT, pinsFile = path.join(rootDir, 'v
         files.set(filename, bytes);
         packages.push({name, commit: sha, license, licenseFile: filename,
             licenseSha256: createHash('sha256').update(bytes).digest('hex'),
-            sourceTree: `https://github.com/CrispStrobe/${name}/tree/${sha}`,
-            sourceArchive: `https://github.com/CrispStrobe/${name}/archive/${sha}.tar.gz`,
-            upstreamLicense: `https://github.com/CrispStrobe/${name}/blob/${sha}/LICENSE`});
+            sourceTree: `https://github.com/CrispStrobe/${repo}/tree/${sha}`,
+            sourceArchive: `https://github.com/CrispStrobe/${repo}/archive/${sha}.tar.gz`,
+            upstreamLicense: `https://github.com/CrispStrobe/${repo}/blob/${sha}/LICENSE`});
     }
     files.set('bw-packages.sources.json', Buffer.from(JSON.stringify({schemaVersion: 1,
         provenance: 'Requires separate pinned installed-content verification; these URLs identify expected source availability, not a network availability check.', packages}, null, 2) + '\n'));

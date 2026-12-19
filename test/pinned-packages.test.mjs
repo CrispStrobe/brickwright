@@ -17,7 +17,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {spawnSync} from 'node:child_process';
-import { OWNER, PACKAGES, findings, pinnedSpecs, specFor, setPackagePin } from '../scripts/pin-packages.mjs';
+import { OWNER, PACKAGES, repoFor, findings, pinnedSpecs, specFor, setPackagePin } from '../scripts/pin-packages.mjs';
 import { githubIdentityMatches } from '../scripts/package-provenance.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -44,7 +44,7 @@ test('the integrated GUI manifest and lockfile carry the same package pins', {
         assert.equal(lock.packages?.['']?.dependencies?.[name], want[name],
             `packages/scratch-gui/package-lock.json root dependency ${name}: install from the integrated GUI directory`);
         const installed = lock.packages?.[`node_modules/${name}`];
-        assert.ok(!installed?.link && githubIdentityMatches(installed?.resolved, OWNER, name, pins[name]),
+        assert.ok(!installed?.link && githubIdentityMatches(installed?.resolved, OWNER, repoFor(name), pins[name]),
             `packages/scratch-gui/package-lock.json must resolve ${name} to ${want[name]}`);
         assert.equal(gui.dependencies?.[name], want[name],
             `packages/scratch-gui/package.json ${name}: run \`node scripts/integrate.mjs\``);
@@ -65,16 +65,16 @@ test('the derivation is checkable: a planted disagreement is named, in each file
         const good = {devDependencies: {'bw-board': specFor('bw-board', a), 'bw-circuit-ui': specFor('bw-circuit-ui', b)}};
         const goodLock = {packages: {
             '': good,
-            'node_modules/bw-board': {resolved: `git+ssh://git@github.com/CrispStrobe/bw-board.git#${a}`},
-            'node_modules/bw-circuit-ui': {resolved: `git+ssh://git@github.com/CrispStrobe/bw-circuit-ui.git#${b}`}
+            'node_modules/bw-board': {resolved: `git+ssh://git@github.com/CrispStrobe/cw-board.git#${a}`},
+            'node_modules/bw-circuit-ui': {resolved: `git+ssh://git@github.com/CrispStrobe/cw-circuit-ui.git#${b}`}
         }};
         writeFileSync(pkgFile, JSON.stringify(good)); writeFileSync(lockFile, JSON.stringify(goodLock));
         assert.deepEqual(findings({pinsFile, pkgFile, lockFile}), []);
         for (const resolved of [
-            `git+ssh://git@evil.example/CrispStrobe/bw-board.git#${a}`,
-            `git+ssh://git@github.com/SomeoneElse/bw-board.git#${a}`,
-            `git+ssh://git@github.com/CrispStrobe/not-bw-board.git#${a}`,
-            `git+ssh://git@github.com/CrispStrobe/bw-board.git#${a}suffix`,
+            `git+ssh://git@evil.example/CrispStrobe/cw-board.git#${a}`,
+            `git+ssh://git@github.com/SomeoneElse/cw-board.git#${a}`,
+            `git+ssh://git@github.com/CrispStrobe/not-cw-board.git#${a}`,
+            `git+ssh://git@github.com/CrispStrobe/cw-board.git#${a}suffix`,
             `https://evil.example/${a}`
         ]) {
             writeFileSync(lockFile, JSON.stringify({packages: {...goodLock.packages, 'node_modules/bw-board': {resolved}}}));

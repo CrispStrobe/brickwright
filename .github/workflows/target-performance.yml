@@ -39,7 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p .bench/labwired-wasm
-          gh release download labwired-wasm-fa992f35 --repo CrispStrobe/bw-board \
+          gh release download labwired-wasm-fa992f35 --repo CrispStrobe/cw-board \
             --pattern 'nodejs-*' --dir .bench/labwired-wasm
           echo 'c5bc1317e84b672987a64db7ad96f75589e86ab8106df9ad2ef5676b59ba1c7a  .bench/labwired-wasm/nodejs-labwired_wasm.js' | sha256sum --check --strict
           echo '0071c27197830e6d1fab2be32297c69ab450405cf893036f29977796aaa5648e  .bench/labwired-wasm/nodejs-labwired_wasm_bg.wasm' | sha256sum --check --strict

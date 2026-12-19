@@ -38,7 +38,7 @@ jobs:
           node-version: '22'
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          repository: CrispStrobe/bw-circuit-ui
+          repository: CrispStrobe/cw-circuit-ui
           ref: da28bb8ce9b38aa18d2e424f692c6570fc1d6d1d
           path: admitted-ui-metadata
           sparse-checkout: package.json
@@ -108,13 +108,13 @@ jobs:
           JS
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          repository: CrispStrobe/bw-board
+          repository: CrispStrobe/cw-board
           ref: c7bcbe4bcd583d2215372dd4ee1e65002e249a04
           path: admitted-sources/bw-board
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          repository: CrispStrobe/bw-circuit-ui
+          repository: CrispStrobe/cw-circuit-ui
           ref: da28bb8ce9b38aa18d2e424f692c6570fc1d6d1d
           path: admitted-sources/bw-circuit-ui
           persist-credentials: false

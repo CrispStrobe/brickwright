@@ -26,7 +26,7 @@ import {computeKey, checkManifest, verifySums, MANIFEST_ASSET, NUTTX_ASSET, PLAT
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 export function parseArgs (argv) {
-    const opts = {platform: process.platform === 'linux' ? 'linux-x64' : 'macos-arm64', repo: 'CrispStrobe/brickwright',
+    const opts = {platform: process.platform === 'linux' ? 'linux-x64' : 'macos-arm64', repo: 'CrispStrobe/crispwright',
         allowMissing: false};
     for (let i = 0; i < argv.length; i++) {
         const arg = argv[i];

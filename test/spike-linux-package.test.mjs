@@ -46,7 +46,7 @@ test('offline preparation closes resources, keeps firmware out and preserves an 
         await mkdir(join(f.runtime,'tests'));await writeFile(join(f.runtime,'tests/private-input.bin'),'must never copy');
         const output=join(f.root,'prepared');const result=run(f,output);assert.equal(result.status,0,result.stderr);
         const layout=JSON.parse(await readFile(join(output,'install-layout.json'),'utf8'));
-        assert.equal(layout.resourceDirectory,'usr/lib/Brickwright');
+        assert.equal(layout.resourceDirectory,'usr/lib/CrispWright');
         assert.equal(layout.executable,'usr/bin/brickwright-tauri');
         const native=JSON.parse(await readFile(join(output,'native-source-inputs.json'),'utf8'));
         assert.ok(native.files['apps/tauri/src-tauri/src/main.rs']);

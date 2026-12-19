@@ -710,3 +710,40 @@ with aligned significand trace, tie-to-even both down (0x4000) and up
 0x3bfe), overflow of 65504 + 65504 → +Infinity and negative overflow →
 -Infinity, plus +0/Infinity/NaN handling. bw-board ENG-37 floating-point
 stage and Brickwright LAB-23 are marked complete.
+
+
+LAB-24 completed: `bw-board` `dfd4ddc0` adds `src/mechanical-calculator.js` and
+`test/lab24-mechanical-calculator.test.mjs`. Driven decimal digit wheels trace
+every tooth advance and carry; `0099 + 1` reads `0100` through the three-wheel
+carry chain and resets to `0000`. Ordinary steps wrap only their own wheel.
+Disconnecting the tens→hundreds linkage loses the high digit (`0000`), and
+disconnecting units→tens leaves the tens wheel at `0090`; the blocked link is
+recorded in the trace and reconnecting restores `0100`. bw-board ENG-37
+mechanical stage and Brickwright LAB-24 are marked complete.
+
+
+LAB-25 completed: `bw-board` `83e1c422` adds `src/differential-solver.js` and
+`test/lab25-differential-solver.test.mjs`. `Integrator` integrates its input
+with explicit Euler and clamps at a supply limit, reporting saturation count
+and first saturation time; `FirstOrderSolver` closes the feedback wire
+`(input - output) / timeConstant`. The test matches `exp(-t/tau)` at one and
+two time constants for tau=1 and tau=2, repeats at half the timestep and shows
+the Euler error shrinks, identifies saturation when a 2 V input reaches a 1 V
+limit while a 10 V limit stays linear, and verifies reset and bad-input
+refusals. bw-board ENG-35 first-order stage and Brickwright LAB-25 are marked
+complete.
+
+
+CI/main-red follow-up: Brickwright refreshed the Linux crate inventory lock
+hash after the 0.1.38 Cargo.lock bump (`1ede3fe6ba`) and merged PR #2870
+(SPIKE inventory regeneration, CI census, pin-move chain and gate-shape
+triage) plus PR #2871 (SPICE MCP tools and non-JIT Esp32SimBridge). The
+queued `bw-board` CI run on `fc6c2437` reported one test failure in
+`terminal-current-contract.test.mjs`: its OP/live boundary proof omitted the
+new `vdmos` kind admitted by #905. `bw-board` `1c91da0c` adds a driven VDMOS
+branch to that proof and is pushed with LAB-24 `dfd4ddc0` and LAB-25
+`83e1c422`. `sb3-creator` `514c95da`/`73acb16c` fixes the remaining main CI
+failures (Z80 `AT PORT CHIP` refusal cases, MUSIC-05 sibling guard,
+headless `machine`/`z80` extension registration and regenerated example
+enrolment) and pins siblings at `bw-board` `fc6c2437` and `bw-circuit-ui`
+`dc55f11` with all 331 EXPECTED.md provenance stamps refreshed.
