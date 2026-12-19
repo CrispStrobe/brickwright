@@ -229,7 +229,7 @@ try {
     await settingsMenu.click();
     await Promise.all([
         page.waitForURL(/bw-hard-reload=/),
-        page.getByText(/^Reload BrickWright$/i).first().click()
+        page.getByText(/^Reload CrispWright$/i).first().click()
     ]);
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     await source.waitFor();
