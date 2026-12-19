@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PACKAGES = Object.freeze([
-    {name: 'bw-board', repo: 'cw-board', license: 'MIT', heading: /^MIT License\r?\n/},
+    {name: 'bw-board', repo: 'cw-board', license: 'MPL-2.0', heading: /^Mozilla Public License Version 2\.0\r?\n/},
     {name: 'bw-circuit-ui', repo: 'cw-circuit-ui', license: 'MPL-2.0', heading: /^Mozilla Public License Version 2\.0\r?\n/}
 ]);
 export const NOTICE_DIRS = Object.freeze(['overlay/scratch-gui/static/licenses', 'packages/scratch-gui/static/licenses']);
