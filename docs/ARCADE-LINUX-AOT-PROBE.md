@@ -2128,6 +2128,47 @@ The full audit covered 1,199 archived projects with verified inputs. Native six-
   selectors. The unchanged Bigger Tilemaps archive compiles in pinned PXT
   and now reaches its first namespace class at `state.ts:2:5`.
 
+### Linux Arcade legacy tilemaps, buffers, and screen drawing
+
+The full audit covered 1,199 archived projects with verified inputs. Native
+six-frame smoke passed for 403, including 5 new passes. All 398 previous
+passes retained their frame hashes. Offline pinned PXT compiled each new
+native pass.
+
+- The bundled `color-coded-tilemap` dependency now lowers map image and
+  tileset operations. Map images and exact-size tile art remain live.
+  Size-adjusted art retains the pinned renderer's cache behavior. Numeric
+  colors supply the default art, tile definitions survive map clears and
+  replacements, and collision flags apply to all cells of the defined
+  color. Indexed wall callbacks run before general wall callbacks.
+- Color-coded tile searches can place a sprite on a random match or
+  iterate a column-major snapshot using `for…of` and `scene.place`.
+  Standalone legacy `tiles.Tile` objects and the full mutable `Tile[]`
+  interface remain outside this subset.
+- Modern tile locations retain fractional columns and rows. Consumers
+  distinguish raw coordinates, bounds tests, and conversion to signed
+  pixel positions. Older image-only companions may supply validated
+  direct `myTiles` members without an `assets.tile` lookup factory.
+  The original Summoner archive compiles offline and reaches native smoke.
+- `Buffer[]` reuses managed list storage. The replay covers aliases,
+  byte access, list replacement and capture across a wait. Namespaces
+  accept private packed image constants and interface declarations
+  whose uses require no emitted code. The exact Duckie archive compiles
+  in pinned MakeCode and reaches its first unsupported class,
+  `LightSource` at line 47, during native lowering.
+- `game.onPaint` and `game.onShade` can draw with the active `screen`
+  image. Filled rectangles clip to the framebuffer. Normal-font text
+  accepts dynamic strings and the default color. The paint replay
+  checks callback order, scene depth, clipping, and refusal of screen
+  writes outside render callbacks. The original fighting-game archive
+  fails pinned MakeCode compilation at six calls to absent
+  `screen.printString` and `screen.clearScreen` APIs. A temporary copy
+  using supported paint and screen APIs compiles and runs the smoke schedule.
+- Newly exported Linux archives include every C include needed to
+  rebuild their generated program outside the repository. The compiler
+  receipt includes the motion-value lowerer, and the verifier still
+  recognizes earlier archive layouts.
+
 ### Next Linux Arcade capabilities
 
 - **Versioned package gaps.** Rank the exact dependency and version groups
@@ -2138,32 +2179,28 @@ The full audit covered 1,199 archived projects with verified inputs. Native six-
   fixtures for the supported API. Keep other versions outside the
   allowlist. Re-audit the projects that use the version and confirm PXT
   compilation for each new Linux pass.
-- **Duckie lighting buffers.** Start at `lighting.bandPalettes` in
-  `BioShrimpCoding/duckie`. Qualify typed `Buffer[]` storage, bounded
-  allocation with `control.createBuffer`, and indexed byte reads and writes.
-  Compare initially empty arrays, zero-filled storage, byte truncation,
-  indexing at either end of a buffer, and aliasing against pinned PXT.
-  Cover storage captured by a callback and report invalid lengths at the
-  authored location. Re-audit the original source and record whether
-  `LightSource` classes or a graphics API are the next blocker.
+- **Duckie lighting classes and framebuffer reads.** Start at
+  `LightSource` in the hash-verified Duckie archive. Qualify construction,
+  independent instance state and the callbacks that use it, then measure
+  the first lighting-frame difference or next unsupported operation.
+  Repeat the unchanged archive audit. Preserve Buffer array byte and
+  alias parity through any common class support.
 - **Suspending tile contacts during wall replacement motion.** Use a
   fixture in which a wall callback places a replacement on a tile whose
   handler waits. Preserve the original collision and movement state
   through the nested continuation. Compare the placement, delay, next
   wall handler, and first physics step after resume in pinned MakeCode.
-- **Fighting-game callback operations.** Trace the first unsupported
-  callback operation after the attacker identity check in
-  `lithawk007/fighting-game`. Resolve whether the unchanged snapshot can
-  compile with the pinned MakeCode bundle, then compare attack hit, miss,
-  and knockback in a playable replay. Record compile and native outcomes
-  separately for the archive.
-- **Fractional tile location inputs.** Trace `tiles.getTileLocation` and
-  its consumers in pinned PXT before changing the coordinate contract.
-  Use `joe-mills/makecode-summoner` where the column comes from
-  `summoner.x`. Compare positive and negative fractional inputs, tile
-  location readback, image queries and placement at nonintegral columns.
-  Preserve integer indexing and out-of-map behavior. Re-audit the archive
-  after the explicit parity checks.
+- **Fighting-game interaction qualification.** Preserve the archive
+  unchanged and use the explicit supported-screen migration for local
+  replay. Compare attack hit, miss, knockback, and changing health over
+  time against pinned MakeCode. Verify that paint ordering and frame
+  ownership remain correct during button and physics events.
+- **Legacy tile handles.** Add a distinct `tiles.Tile` value type for
+  `scene.getTile` with originating-map identity and `x`, `y`, and
+  `tileSet` reads. Compare saved handles across a map replacement and
+  scale change, null values, and placement. Extend `scene.getTilesByType`
+  beyond direct iteration only after those semantics pass. Re-audit
+  the unchanged archives that declare `tiles.Tile` values.
 - **Suspending procedures that return values.** Use the Python measurement
   converter's `game.ask_for_number` call as a first case. Compare successful
   entry and dismissal, with the result observed by the caller after resume.
