@@ -1710,7 +1710,26 @@ The unchanged `J-Han69/adventure-Nickle` passes a native smoke run.
 An extended native replay confirmed the startup question and entered
 the name before moving the player.
 
+The full audit increased from 363 to 380 native smoke passes out of
+1,199 archived snapshots. All prior frame hashes matched. The two
+targeted replays matched 29 sampled RGB frames against pinned PXT.
+`RandyCHS/arrays-challenge-1-demo` advanced from a lowering failure
+to the native coordinate guard at a division by zero. Pinned PXT
+continued to animate the original sprite. The audit and replay
+evidence is at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-inferred-list-qualification/`.
+
 ### Next Linux Arcade capabilities
+
+- **Sprite coordinate and image index edge cases.** Trace
+  `RandyCHS/arrays-challenge-1-demo` in pinned PXT from
+  `setPosition(0, scene.screenHeight() / 0)` through its image list's
+  upper-bound iteration. Compare valid, nonfinite and out-of-range
+  coordinates with the same starting position. Compare an indexed
+  image at `length - 1` and `length`, including the previous image
+  and sprite position. Match the observed behavior for supported
+  sprite operations while preserving guards for unsupported uses.
+  Add differential coverage and re-audit the unchanged project.
 
 - **Per-iteration and suspending frame callback captures.** Extend the setup
   closure to bindings declared inside loops and to setup procedures
