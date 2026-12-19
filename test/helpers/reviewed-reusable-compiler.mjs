@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {workflowBeforeDraftGuard} from './reviewed-draft-guard.mjs';
+import {workflowBeforeCwRepoSlugs} from './reviewed-cw-repo-slugs.mjs';
 import {hddBeforeConfControl} from './reviewed-i80386-conf-control.mjs';
 import {hddBeforeForwardConfControl} from './reviewed-i80386-forward-conf-control.mjs';
 
@@ -14,6 +15,7 @@ const callFollowers = Object.freeze({crispbasic: 'push', 'ack-z80-cpm': 'workflo
 // inverts the later reviewed draft-guard hunks of any reviewed workflow.
 export const compilerWorkflowBeforeReusableGroup = (name, source) => {
     source = workflowBeforeDraftGuard(name, source);
+    source = workflowBeforeCwRepoSlugs(name, source);
     if (!reusableCompilerNames.includes(name)) return source;
     const before = 'concurrency:\n  group: ${{ github.workflow }}';
     const after = `concurrency:\n  group: ${name}-` + '${{ github.workflow }}';
