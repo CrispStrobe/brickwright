@@ -68,7 +68,9 @@ export async function createGameplayReplay (script, {captureMusic = false, obser
             const actual = await readFile(join(build.work, 'frame-' + frame.frame + '.rgb'));
             const originalPoses = sample.sprites.map(({x, y}) => [x, y]);
             const bounds = frame.dialogBounds;
-            if (bounds && frame.dialog !== 'number') {
+            const entryPrompt = frame.dialog === 'number' || frame.dialog === 'string';
+            const confirmation = frame.dialog === 'confirm';
+            if (bounds && !entryPrompt && !confirmation) {
                 // The built-in dialog is the first sprite. Authored sprites
                 // created in this scene follow it in creation order.
                 assert.equal(sample.sprites.length, 1 + frame.dialogSprites.length, `${name} modal scene at ${sample.t} ms`);
@@ -77,8 +79,8 @@ export async function createGameplayReplay (script, {captureMusic = false, obser
                     `${name} modal dimensions at ${sample.t} ms`);
             }
             // The ending scene displays a captured framebuffer and no live sprites.
-            const nativePoses = frame.gameOver ? [] : bounds ?
-                (frame.dialog === 'number' ? frame.dialogSprites :
+            const nativePoses = frame.gameOver ? [] : bounds && !confirmation ?
+                (entryPrompt ? frame.dialogSprites :
                     [[bounds.x + bounds.width / 2, bounds.y + bounds.height / 2], ...frame.dialogSprites]) :
                 frame.sprites.map(({x, y}) => [x, y]);
             if (!actual.equals(expected) || JSON.stringify(originalPoses) !== JSON.stringify(nativePoses)) {

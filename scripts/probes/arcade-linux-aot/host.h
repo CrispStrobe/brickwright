@@ -421,6 +421,9 @@ void game_track_fiber_lists(struct arcade_fiber *fiber, const size_t *offsets, s
 unsigned game_fiber_step(const struct arcade_fiber *fiber);
 bool game_fiber_wait_for_dialog(struct arcade_fiber *fiber, unsigned step);
 void game_dialog_number(const char16_t *message, int32_t length, bool on_screen_keyboard);
+void game_dialog_confirm(const char16_t *title, const char16_t *subtitle);
+void game_dialog_string(const char16_t *message, int32_t length, bool on_screen_keyboard);
+struct arcade_text_value game_fiber_text_answer(const struct arcade_fiber *fiber);
 double game_fiber_number_answer(const struct arcade_fiber *fiber);
 int32_t game_fiber_integer_answer(const struct arcade_fiber *fiber, const char *source, int line);
 bool game_fiber_wait_for_tile(struct arcade_fiber *fiber, unsigned step);

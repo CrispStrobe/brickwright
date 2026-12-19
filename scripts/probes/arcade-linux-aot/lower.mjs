@@ -389,7 +389,7 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
     const isMusicRest = node => ts.isCallExpression(node) && name(node.expression) === 'music.rest';
     const blocksOnMusic = node => ts.isCallExpression(node) &&
         (isLegacyTone(node) || isMusicRest(node) || music.waits(node));
-    const waitsInTileHandler = node => isNumberPrompt(node) || isDialog(node) || isPause(node) || isPauseUntil(node) || blocksOnMusic(node);
+    const waitsInTileHandler = node => isEntryPrompt(node) || isDialog(node) || isPause(node) || isPauseUntil(node) || blocksOnMusic(node);
     const procedureBodies = new Map();
     const procedureDeclarations = new WeakMap();
     const namespacePrivate = new WeakMap();
@@ -518,7 +518,7 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         }
         if (!ts.isExpressionStatement(statement)) return false;
         const form = statement.expression;
-        return Boolean(promptAssignment(form) || promptCall(form)) ||
+        return Boolean(promptAssignment(form) || promptCall(form) || speechPromptProcedure(form)) ||
             (afterTileRegistration(statement) && startupMotion(form)) || (ts.isCallExpression(form) &&
             (music.preparesBackgroundSong(form) || startupWait(form)));
     });
@@ -1443,7 +1443,13 @@ game_continue_after_tile_move(${resume});`));
     }
 
     function arcadeExpression (form, scope, expectedType) {
-        if (isNumberPrompt(form)) refuse(form, 'Use an Arcade number prompt directly in a numeric declaration, assignment or statement.');
+        if (isEntryPrompt(form)) {
+            refuse(form, {
+                'game.askForNumber': 'Use an Arcade number prompt directly in a numeric declaration, assignment or statement.',
+                'game.askForString': 'Use an Arcade string prompt directly in a string declaration, assignment or statement.',
+                'game.ask': 'Use an Arcade confirmation directly in a Boolean declaration, assignment or statement.'
+            }[name(form.expression)]);
+        }
         if (LIST_ELEMENTS.has(expectedType) && ts.isArrayLiteralExpression(form)) {
             const {type, field} = LIST_ELEMENTS.get(expectedType);
             const entries = form.elements.map(node => listValue(node, scope, type));
@@ -2477,25 +2483,7 @@ game_continue_after_tile_move(${resume});`));
             return orderedIntegers([speed, turn], scope,
                 args => `game_follow_sprite(${target.slot}, ${slot}, ${args.join(', ')})`, [100, 400]) + ';';
         }
-        if (target?.member === 'sayText') {
-            const [value, duration, animated, foreground, background] = call(form, Math.max(1, Math.min(5, form.arguments.length)));
-            const text = value.kind === ts.SyntaxKind.NullKeyword ? {code: 'u""'} :
-                dialogArgument(value, scope, 'speech', true, 128, false, textSpriteLiteral);
-            let invoke;
-            if (animated && animated.kind !== ts.SyntaxKind.FalseKeyword) {
-                invoke = sequence([duration, animated, foreground, background], [
-                    {type: 'number', code: duration ? integerExpression(duration, scope) : -1},
-                    {type: 'boolean', code: booleanCondition(animated, scope)},
-                    {type: 'number', code: foreground ? integerExpression(foreground, scope) : 15},
-                    {type: 'number', code: background ? integerExpression(background, scope) : 1}
-                ], args => `game_sprite_say_text_with_animation(${target.slot}, ${text.code}, ${args.join(', ')})`);
-            } else {
-                invoke = orderedIntegers([duration, foreground, background], scope,
-                    args => `game_sprite_say_text(${target.slot}, ${text.code}, ${args.join(', ')})`, [-1, 15, 1]);
-            }
-            const operation = invoke + ';';
-            return text.setup ? body([text.setup, operation]) : operation;
-        }
+        if (target?.member === 'sayText') return speechCall(form, target, scope);
         if (target?.member === 'setKind') {
             const [kind] = call(form, 1);
             return 'game_set_sprite_kind(' + target.slot + ', ' + integerExpression(kind, scope) + ');';
@@ -2657,8 +2645,9 @@ game_continue_after_tile_move(${resume});`));
         if (ts.isVariableStatement(statement)) {
             const [declaration] = statement.declarationList.declarations;
             const initializer = declaration.initializer;
-            if (initializer && promptCall(initializer)) {
-                const value = values.declaration(statement, globals, {type: 'number', code: '0'});
+            const prompt = initializer && promptCall(initializer);
+            if (prompt) {
+                const value = values.declaration(statement, globals, promptInitializer(prompt));
                 startupScript(statement, value);
                 continue;
             }
@@ -2763,7 +2752,7 @@ game_continue_after_tile_move(${resume});`));
             continue;
         }
         const form = expression(statement);
-        if (promptAssignment(form) || promptCall(form)) {
+        if (promptAssignment(form) || promptCall(form) || speechPromptProcedure(form)) {
             startupScript(statement);
             continue;
         }
@@ -2959,7 +2948,7 @@ game_continue_after_tile_move(${resume});`));
         });
     }
 
-    function procedureArguments (form, procedure, scope) {
+    function procedureArguments (form, procedure, scope, prepare = null) {
         if (procedure.privateScope &&
             (!ts.isIdentifier(form.expression) || namespaceDeclaration(form) !== procedure.privateScope)) {
             refuse(form, 'Call a private Arcade procedure only inside its namespace.');
@@ -2982,12 +2971,17 @@ game_continue_after_tile_move(${resume});`));
         }
         const args = nodes.map((node, index) => {
             const type = types[index];
-            if (type === SPRITE_REFERENCE) return {type, code: spriteArgument(node, scope)};
-            if (type === NUMBER_PAIR_HANDLER) return {type, code: handlerValue(node, scope)};
-            if (type === BACKGROUND_WORKER) return {type, code: workerValue(node, scope)};
-            return {type, code: values.requireType(node, values.expression(node, scope, type), type)};
+            const lower = () => procedureArgument(node, type, scope);
+            return prepare ? prepare(node, type, lower, index) : lower();
         });
         return {nodes, args};
+    }
+
+    function procedureArgument (node, type, scope) {
+        if (type === SPRITE_REFERENCE) return {type, code: spriteArgument(node, scope)};
+        if (type === NUMBER_PAIR_HANDLER) return {type, code: handlerValue(node, scope)};
+        if (type === BACKGROUND_WORKER) return {type, code: workerValue(node, scope)};
+        return {type, code: values.requireType(node, values.expression(node, scope, type), type)};
     }
 
     function unwrapHandler (node) {
@@ -3307,13 +3301,13 @@ ${symbol}_start(${repeat}, interval_context);`;
         return predicate(node) || Boolean(ts.forEachChild(node, child => containsOperation(child, predicate) || undefined));
     }
 
-    function isNumberPrompt (node) {
-        return ts.isCallExpression(node) && name(node.expression) === 'game.askForNumber';
+    function isEntryPrompt (node) {
+        return ts.isCallExpression(node) && ['game.askForNumber', 'game.askForString', 'game.ask'].includes(name(node.expression));
     }
 
     function promptCall (node) {
         while (ts.isParenthesizedExpression(node)) node = node.expression;
-        return isNumberPrompt(node) ? node : null;
+        return isEntryPrompt(node) ? node : null;
     }
 
     function promptAssignment (node) {
@@ -3321,29 +3315,110 @@ ${symbol}_start(${repeat}, interval_context);`;
             promptCall(node.right) : null;
     }
 
-    function numberPromptEffect (form, scope, fiber, binding) {
-        if (!fiber || functions.has('game.askForNumber') || scope.has('game')) {
-            refuse(form, 'Ask for a number from an Arcade script that can suspend.');
+    function promptInitializer (form) {
+        const api = name(form.expression);
+        if (api === 'game.askForString') return {type: 'text', code: '(struct arcade_text_value){0}'};
+        if (api === 'game.ask') return {type: 'boolean', code: 'false'};
+        return {type: 'number', code: '0'};
+    }
+
+    function confirmPromptEffect (form, scope, fiber, binding) {
+        if (binding && binding.type !== 'boolean') refuse(form, 'Store an Arcade confirmation in a Boolean binding.');
+        if (form.arguments.length < 1 || form.arguments.length > 2) {
+            refuse(form, 'Use an Arcade confirmation title and an optional subtitle.');
         }
-        if (binding && !['number', 'real'].includes(binding.type)) {
-            refuse(form, 'Store an Arcade number prompt answer in a numeric binding.');
+        const [title, subtitle] = call(form, form.arguments.length);
+        const first = dialogArgument(title, scope, 'confirm_title', false, 160);
+        const second = subtitle ? dialogArgument(subtitle, scope, 'confirm_subtitle', false, 160, true) : {code: 'NULL'};
+        const open = body([first.setup, second.setup, `game_dialog_confirm(${first.code}, ${second.code});`].filter(Boolean));
+        const wait = waitCheckpoint(open, fiber, 'game_fiber_wait_for_dialog');
+        return binding ? wait + '\n' + values.writeBinding(binding, '(game_fiber_number_answer(fiber) != 0)') : wait;
+    }
+
+    function entryPromptEffect (form, scope, fiber, binding) {
+        const api = name(form.expression);
+        const textAnswer = api === 'game.askForString';
+        const kind = api === 'game.ask' ? 'confirmation' : textAnswer ? 'string' : 'number';
+        if (!fiber || functions.has(api) || scope.has('game')) {
+            refuse(form, `Ask for a ${kind} from an Arcade script that can suspend.`);
+        }
+        if (api === 'game.ask') return confirmPromptEffect(form, scope, fiber, binding);
+        const types = textAnswer ? ['text'] : ['number', 'real'];
+        if (binding && !types.includes(binding.type)) {
+            refuse(form, textAnswer ? 'Store an Arcade string prompt answer in a string binding.' :
+                'Store an Arcade number prompt answer in a numeric binding.');
         }
         if (form.arguments.length < 1 || form.arguments.length > 3) {
-            refuse(form, 'Use an Arcade number prompt message, optional length and optional keyboard flag.');
+            refuse(form, `Use an Arcade ${kind} prompt message, optional length and optional keyboard flag.`);
         }
         const [message, length, keyboard] = call(form, form.arguments.length);
         const text = dialogArgument(message, scope, 'prompt', true, 160);
-        const cells = length ? integerExpression(length, scope) : 6;
+        const cells = length ? integerExpression(length, scope) : textAnswer ? 12 : 6;
         const onScreen = keyboard ? booleanCondition(keyboard, scope) : 'false';
         const start = sequence([length, keyboard], [
             {type: 'number', code: cells}, {type: 'boolean', code: onScreen}
-        ], ([size, flag]) => `game_dialog_number(${text.code}, ${size}, ${flag})`) + ';';
+        ], ([size, flag]) => `game_dialog_${kind}(${text.code}, ${size}, ${flag})`) + ';';
         const open = text.setup ? body([text.setup, start]) : start;
         const wait = waitCheckpoint(open, fiber, 'game_fiber_wait_for_dialog');
         if (!binding) return wait;
-        const answer = binding.type === 'real' ? 'game_fiber_number_answer(fiber)' :
-            'game_fiber_integer_answer(fiber, __FILE__, __LINE__)';
+        const answer = textAnswer ? 'game_fiber_text_answer(fiber)' :
+            binding.type === 'real' ? 'game_fiber_number_answer(fiber)' :
+                'game_fiber_integer_answer(fiber, __FILE__, __LINE__)';
         return wait + '\n' + values.writeBinding(binding, answer);
+    }
+
+    function speechCall (form, target, scope, prepared = null) {
+        const [value, duration, animated, foreground, background] = call(form, Math.max(1, Math.min(5, form.arguments.length)));
+        const text = prepared || (value.kind === ts.SyntaxKind.NullKeyword ? {code: 'u""'} :
+            dialogArgument(value, scope, 'speech', true, 128, false, textSpriteLiteral));
+        let invoke;
+        if (animated && animated.kind !== ts.SyntaxKind.FalseKeyword) {
+            invoke = sequence([duration, animated, foreground, background], [
+                {type: 'number', code: duration ? integerExpression(duration, scope) : -1},
+                {type: 'boolean', code: booleanCondition(animated, scope)},
+                {type: 'number', code: foreground ? integerExpression(foreground, scope) : 15},
+                {type: 'number', code: background ? integerExpression(background, scope) : 1}
+            ], args => `game_sprite_say_text_with_animation(${target.slot}, ${text.code}, ${args.join(', ')})`);
+        } else {
+            invoke = orderedIntegers([duration, foreground, background], scope,
+                args => `game_sprite_say_text(${target.slot}, ${text.code}, ${args.join(', ')})`, [-1, 15, 1]);
+        }
+        const operation = invoke + ';';
+        return text.setup ? body([text.setup, operation]) : operation;
+    }
+
+    function speechPromptProcedure (form) {
+        if (!ts.isCallExpression(form) || !ts.isPropertyAccessExpression(form.expression) ||
+            form.expression.name.text !== 'sayText' || !form.arguments.length) return null;
+        const argument = unwrapHandler(form.arguments[0]);
+        return ts.isCallExpression(argument) && argument.arguments.some(promptCall) ? argument : null;
+    }
+
+    function speechAfterPrompts (form, callWithPrompts, scope, fiber) {
+        const target = spriteMember(form.expression, scope);
+        const procedure = functions.get(procedureId(callWithPrompts));
+        if (!target || !fiber || procedure?.resultType !== 'text') {
+            refuse(form, 'Use prompt arguments in a synchronous string procedure passed to Arcade sayText.');
+        }
+        checkResultEffects(callWithPrompts, procedure);
+        const site = procedureCallCount++;
+        const receiver = {symbol: 'arcade_speech_receiver_' + site, type: SPRITE_REFERENCE};
+        persistFiberValue(fiber, receiver);
+        const setup = [`${receiver.symbol} = game_capture_sprite(${target.slot});`];
+        const {args} = procedureArguments(callWithPrompts, procedure, scope, (node, type, lower, index) => {
+            const binding = {type, symbol: `arcade_speech_argument_${site}_${index}`};
+            persistFiberValue(fiber, binding);
+            const prompt = promptCall(node);
+            setup.push(prompt ? entryPromptEffect(prompt, scope, fiber, binding) :
+                `${binding.symbol} = ${lower().code};`);
+            return {type, code: binding.symbol};
+        });
+        const message = 'arcade_speech_message_' + site;
+        return body([
+            ...setup,
+            `const struct arcade_text_value ${message} = ${procedure.symbol}(${args.map(arg => arg.code).join(', ')});`,
+            speechCall(form, {slot: resolveSprite(receiver.symbol)}, scope, {code: message + '.data'})
+        ]);
     }
 
     function isDialog (node) {
@@ -3717,9 +3792,9 @@ if (game_has_ended()) goto arcade_script_end;`;
                 const prompt = bar.initializer && promptCall(bar.initializer);
                 if (prompt) {
                     const promptScope = new Map(scope);
-                    const value = values.declaration(statement, scope, {type: 'number', code: '0'});
+                    const value = values.declaration(statement, scope, promptInitializer(prompt));
                     if (fiber) persistFiberValue(fiber, value);
-                    return located(statement, numberPromptEffect(prompt, promptScope, fiber, value));
+                    return located(statement, entryPromptEffect(prompt, promptScope, fiber, value));
                 }
                 if (isPlayerSelector(bar.initializer)) {
                     declarePlayer(statement, scope);
@@ -3782,8 +3857,10 @@ if (game_has_ended()) goto arcade_script_end;`;
             const operation = expression(statement);
             const prompt = promptAssignment(operation);
             if (prompt) return located(statement,
-                numberPromptEffect(prompt, scope, fiber, values.mutableValue(operation.left, scope)));
-            if (promptCall(operation)) return located(statement, numberPromptEffect(promptCall(operation), scope, fiber));
+                entryPromptEffect(prompt, scope, fiber, values.mutableValue(operation.left, scope)));
+            if (promptCall(operation)) return located(statement, entryPromptEffect(promptCall(operation), scope, fiber));
+            const speechProcedure = speechPromptProcedure(operation);
+            if (speechProcedure) return located(statement, speechAfterPrompts(operation, speechProcedure, scope, fiber));
             const update = listAssignment(operation, scope) ?? assignWorldmapList(operation) ?? assignHandler(operation, scope) ?? values.assignNamespace(operation, scope) ?? values.update(operation, scope);
             if (update) return located(statement, update);
             if (ts.isBinaryExpression(operation)) {
@@ -3955,7 +4032,7 @@ arcade_resume_${step}:;`);
 
     const frameBlocks = [...frameRegistrations.values()].map(({block}) => block);
     const frameCanSuspend = frameBlocks.some(block =>
-        containsOperation(block, node => isNumberPrompt(node) || isDialog(node) || blocksOnMusic(node) ||
+        containsOperation(block, node => isEntryPrompt(node) || isDialog(node) || blocksOnMusic(node) ||
             nestedProcedureWait(node) || (tileWaits && maySuspendOnMotion(node))));
     const frameFiber = frameCanSuspend ? {fields: [], steps: 0, frame: true,
         musicUnderDialog: canResumeMusicUnderDialog(frameBlocks)} : null;
@@ -4110,7 +4187,7 @@ arcade_resume_${step}:;`);
             Number(finalCall.arguments[0].text) >= 100 && Number(finalCall.arguments[0].text) <= 4000 &&
             Number(finalCall.arguments[1].text) >= 1 && Number(finalCall.arguments[1].text) <= 200 ? finalCall : null;
         const explicitMotion = tileWaits && containsOperation(handler.block, maySuspendOnMotion);
-        if (containsPause(handler.block) || containsOperation(handler.block, isNumberPrompt) || explicitMotion ||
+        if (containsPause(handler.block) || containsOperation(handler.block, isEntryPrompt) || explicitMotion ||
             containsOperation(handler.block, node => (node !== terminalTone && blocksOnMusic(node)) || nestedProcedureWait(node))) {
             const internal = symbol + '_fiber';
             return [...lowerFiber(handler.block, internal, true, scope), functionCode(symbol, [
@@ -4177,7 +4254,7 @@ arcade_resume_${step}:;`);
     const controllerTable = playerRows.length ? `{\n${playerRows.join(',\n')}\n}` : '{0}';
     const spriteCallback = (definition, symbol, deferred = false, status = false) => {
         const resumes = deferred && containsOperation(definition.body, node =>
-            isPause(node) || isNumberPrompt(node) || isDialog(node) || blocksOnMusic(node) ||
+            isPause(node) || isEntryPrompt(node) || isDialog(node) || blocksOnMusic(node) ||
             nestedProcedureWait(node) || (tileWaits && maySuspendOnMotion(node)));
         const fiber = resumes ? {fields: [], steps: 0, musicUnderDialog: canResumeMusicUnderDialog([definition.body])} : null;
         const slots = definition.parameters.map((parameter, index) => {
@@ -4294,7 +4371,7 @@ arcade_resume_${step}:;`);
             const continueUnderDialog = startupContinuationSafety.get(statement);
             const fiber = {fields: [], steps: 0, startup: true, symbol, predicates: [],
                 musicUnderDialog: canResumeMusicUnderDialog([statement])};
-            const effects = binding ? [located(statement, numberPromptEffect(
+            const effects = binding ? [located(statement, entryPromptEffect(
                 promptCall(statement.declarationList.declarations[0].initializer), scope, fiber, binding))] :
                 statements({statements: [statement]}, scope, true, false, false, fiber);
             const locals = `${symbol}_locals`;

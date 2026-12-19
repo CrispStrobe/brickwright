@@ -2889,6 +2889,34 @@ test('Arcade resumes numeric prompt assignments inside a retry loop', () => {
         /Use an Arcade number prompt directly/);
 });
 
+test('Arcade resumes confirmation and string prompts with the typed result', () => {
+    const source = [
+        'let accept = game.ask("Start?", "Choose A or B")',
+        'let text: string = game.askForString("Name", 3, true)',
+        'if (accept) game.splash(text)'
+    ].join('\n');
+    const code = lowerArcadeProbe(source, 'prompt-results.ts');
+    assert.match(code, /game_dialog_confirm\(u"Start\\\?", u"Choose A or B"\)/);
+    assert.match(code, /game_dialog_string\(u"Name", 3, true\)/);
+    assert.match(code, /game_fiber_number_answer\(fiber\) != 0/);
+    assert.match(code, /game_fiber_text_answer\(fiber\)/);
+});
+
+test('Arcade retains the speech receiver and evaluates prompt arguments in order', () => {
+    const source = [
+        'let speaker = sprites.create(img`7`, SpriteKind.Player)',
+        'let n = 0',
+        'function next() { n++; return n }',
+        'function caption(first: number, decision: boolean, text: string, last: number) { return "" + first + decision + text + last }',
+        'speaker.sayText(caption(next(), game.ask("Start?"), game.askForString("Name"), next()))'
+    ].join('\n');
+    const code = lowerArcadeProbe(source, 'prompt-speech.ts');
+    assert.match(code, /game_track_fiber_sprites\(fiber, sprite_offsets, 1\)/);
+    assert.match(code, /game_capture_sprite\(0\)[\s\S]+arcade_procedure_0\(\)[\s\S]+game_dialog_confirm[\s\S]+game_dialog_string[\s\S]+arcade_procedure_0\(\)[\s\S]+game_sprite_say_text\(game_resolve_sprite\(locals->arcade_speech_receiver_/);
+    assert.throws(() => lowerArcadeProbe(source.replace('game.ask("Start?")', 'game.askForString("Start?")')),
+        /Store an Arcade string prompt answer in a string binding/);
+});
+
 test('Arcade gives typed list iterators a separate lexical binding and tests indexed numbers for truth', () => {
     const source = [
         'let colors: number[] = [0, 3]',

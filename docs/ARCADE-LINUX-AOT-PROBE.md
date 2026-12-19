@@ -1660,17 +1660,36 @@ The change adds 184,000 bytes of zero-initialized storage to the Linux
 host object for tile contacts. VPS evidence is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-18-arcade-named-sprite-qualification/`.
 
+### Confirmation and text prompts
+
+Linux Arcade accepts `game.ask` in Boolean declarations, assignments
+and standalone statements. A confirms and B cancels after the lockout.
+A held button must be released before its next press can answer.
+`game.askForString` accepts up to 24 characters. Its on-screen keyboard
+provides movement, case switching, deletion and confirmation. SDL also
+accepts ASCII keyboard entry, Backspace and Enter. Escape switches to
+on-screen entry.
+
+A synchronous string procedure used by `sprite.sayText` can now take a
+direct confirmation, string or number prompt as an argument. The
+compiler captures the receiver once, evaluates arguments in source
+order, and stores each result in the current continuation across waits.
+An observed startup presentation offset in PXT limits the confirmation
+frame comparisons to samples after the first screen flush.
+
+The unchanged `J-Han69/adventure-Nickle` source advances past its two
+prompts to the unannotated image array at line 598.
+
 ### Next Linux Arcade capabilities
 
-- **Confirmation and text prompts in expressions.** Use the exact
-  `host.sayText(intro(game.ask(...), game.askForString(...)))` call in
-  `J-Han69/adventure-Nickle` to drive the work. Compare `ask.ts` and
-  `prompt.ts` in the pinned PXT game package against the numeric-prompt
-  continuation. Preserve left-to-right argument evaluation and the sprite
-  receiver across both waits. Replay accept, cancel, held buttons, text
-  editing and continuation after dismissal against PXT. Compare the chosen
-  Boolean and string, dialog frames and final speech. Re-audit the
-  unchanged archived project and record its next blocker or smoke pass.
+- **Infer lists of image literals.** Resolve the declaration at line 598
+  of `J-Han69/adventure-Nickle`. Infer a nonempty array of supported
+  image values as `Image[]` and pass it through the typed list runtime.
+  Preserve author order, mutable image identity, empty and mixed-list
+  diagnostics, and const image lists already used as animation frames.
+  Compare PXT replay of a list declaration, indexed access, mutation and
+  image retention after a wait. Re-audit the unchanged project and
+  report its new blocker or smoke result.
 
 - **Per-iteration and suspending frame callback captures.** Extend the setup
   closure to bindings declared inside loops and to setup procedures
