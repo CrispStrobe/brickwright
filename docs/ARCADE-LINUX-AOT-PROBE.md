@@ -2063,6 +2063,29 @@ MakeCode frames. The 1,199-snapshot corpus audit found
 3 new passes. VPS evidence is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-buffer-inventory-gallery-sprint/`.
 
+### Scoped graphics routines, fractional follow and wall replacements
+
+Nested scalar declarations in a procedure can shadow an outer local of
+the same scalar family while retaining distinct storage across loop
+iterations and callback resumption. Compound conditions short-circuit
+numeric operands against zero and NaN. `Quarequin/snes-mode7` compiles
+with pinned MakeCode and its native lowering reaches two local
+coordinate functions with an optional parameter.
+
+`Sprite.follow` now preserves fractional speed and turn rates. Inventory
+passes that step and reaches its `setTimeout` closure. A wall callback
+can position and launch a replacement while later wall callbacks still
+see the original participant. The runtime guards aliases to an active
+collision sprite. Synchronous placement remains guarded when a tile
+callback can suspend. The unchanged `cioffstix/bloby-bloblob-lobby` passed
+native smoke and compiled under pinned MakeCode.
+
+The project loader accepts root `tsconfig.json` as MakeCode metadata.
+Member dispatch respects a Sprite parameter shadowing an authored
+namespace. Both larger legacy-gallery projects compile with pinned
+MakeCode. Circle reaches a class-valued result. Bigger Tilemaps reaches
+a result switch whose five enum cases lack a fallback path.
+
 ### Next Linux Arcade capabilities
 
 - **Versioned package gaps.** Rank the exact dependency and version groups
@@ -2073,13 +2096,12 @@ MakeCode frames. The 1,199-snapshot corpus audit found
   fixtures for the supported API. Keep other versions outside the
   allowlist. Re-audit the projects that use the version and confirm PXT
   compilation for each new Linux pass.
-- **Inventory fractional follow speed and timed pickup.** Use
-  `darzu/arcade-inventory` to compare fractional follow speeds in pinned
-  PXT, including the default turn rate and settling at the target. Then
-  trace `setTimeout` with a fractional delay. Verify that pickup retains
-  the correct sprite and timer when a target is removed, and add visible
-  hit and miss cases. Re-audit the unchanged project and record its
-  remaining first diagnostic.
+- **Inventory timed pickup.** Trace base MakeCode's one-shot
+  `setTimeout` scheduling for fractional, zero and negative delays.
+  Retain each `Sprite[].forEach` iteration's item and outer source
+  parameter through the timer. Verify simultaneous pickups, removal
+  before firing, and the ordering of visible hit and miss outcomes.
+  Re-audit the unchanged `darzu/arcade-inventory` project.
 - **Duckie lighting buffers.** Start at `lighting.bandPalettes` in
   `BioShrimpCoding/duckie`. Qualify typed `Buffer[]` storage, bounded
   allocation with `control.createBuffer`, and indexed byte reads and writes.
@@ -2088,21 +2110,17 @@ MakeCode frames. The 1,199-snapshot corpus audit found
   Cover storage captured by a callback and report invalid lengths at the
   authored location. Re-audit the original source and record whether
   `LightSource` classes or a graphics API are the next blocker.
-- **Position and velocity after a wall replacement.** Use
-  `cioffstix/bloby-bloblob-lobby`, which creates a replacement projectile
-  and calls `tiles.placeOnTile` and `setVelocity` from a wall callback.
-  Trace the pinned physics order for the struck projectile and the new
-  one. Match movement and collision effects in the same frame and after
-  the next physics step. Include a tile handler that waits to verify
-  that its continuation keeps the original contact and pending move.
-  Re-audit the unchanged project after those checks.
-- **Mode 7 block-local shadowing.** In `Quarequin/snes-mode7`, a nested
-  block declares `color` while the procedure owns an outer binding of
-  that name. Verify distinct storage, that assignment updates the
-  nearest binding, and that leaving the block restores the outer value.
-  Check capture across repeated iterations if a continuation can
-  retain the local. Compile the unchanged library and qualify its
-  rendering with a MakeCode fixture.
+- **Suspending tile contacts during wall replacement motion.** Use a
+  fixture in which a wall callback places a replacement on a tile whose
+  handler waits. Preserve the original collision and movement state
+  through the nested continuation. Compare the placement, delay, next
+  wall handler, and first physics step after resume in pinned MakeCode.
+- **Mode 7 local coordinate closures and polygon fills.** Revisit the
+  coordinate closures at `Quarequin/snes-mode7` lines 109–110 with omitted
+  and explicit Boolean arguments. Verify per-loop captures and negative
+  coordinates before adding the `helpers.imageFillPolygon4` operation.
+  Compare transparent pixels, clipped polygon edges, and pixel output
+  from an authored distortion replay. Recompile the unchanged library.
 - **Fighting-game callback operations.** Trace the first unsupported
   callback operation after the attacker identity check in
   `lithawk007/fighting-game`. Resolve whether the unchanged snapshot can
@@ -2129,12 +2147,12 @@ MakeCode frames. The 1,199-snapshot corpus audit found
   missing entries and false. Compare at least two generation swaps and a
   reset against PXT, including a callback that writes the active buffer.
   Re-audit Conway's and record the next blocker.
-- **Legacy gallery projects with additional code or manifests.** Revisit
-  Circle's method call currently diagnosed as recursion, and trace
-  pinned compilation of Bigger Tilemaps with `tsconfig.json` present.
-  Add a fixture for each newly supported path and re-audit the original
-  snapshots. Keep the missing Bomberman resource tied to the exact
-  upstream package diagnostic.
+- **Circle and Bigger Tilemaps library types.** Qualify Circle's
+  class-valued result with constructor, alias and image-method calls.
+  For Bigger Tilemaps, verify `TileMapData` properties and exhaustive enum
+  return paths, including how PXT handles a number outside the enum.
+  Re-audit both unchanged snapshots. The Bomberman archive still lacks
+  the resource named in its pinned MakeCode diagnostic.
 
 ## Backend decision
 
