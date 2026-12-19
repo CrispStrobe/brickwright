@@ -1464,6 +1464,27 @@ test('Arcade projects honor the active editor when both Python and TypeScript ar
     assert.doesNotMatch(lowerArcadeProbe(blank['main.ts'], 'main.ts', blank), /game_background\(8\)/);
 });
 
+test('Arcade parameters can shadow procedure names without rebinding the outer procedure', () => {
+    const source = `
+function value(): number { return 7 }
+function adjust(value: number): number {
+    value += 2
+    return value
+}
+scene.setBackgroundColor(adjust(value()))
+`;
+    const c = lowerArcadeProbe(source, 'parameter-shadow.ts');
+    assert.match(c, /arcade_procedure_1\(arcade_procedure_0\(\)\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('return value\n}', 'return value()\n}'), 'parameter-shadow.ts'),
+        /parameter-shadow\.ts:5:\d+ Call an Arcade procedure without shadowing its name/);
+    const handler = `
+function named(n: number) { scene.setBackgroundColor(n + 1) }
+function forward(named: (n: number) => void) { named(5) }
+forward(named)
+`;
+    assert.match(lowerArcadeProbe(handler), /chosen\(argument_0\);/);
+});
+
 test('Arcade project maps use the pinned gallery names and generate fresh inline loads', async () => {
     const manifest = fileURLToPath(new URL('../scripts/probes/arcade-linux-aot/project-tilemaps/pxt.json', import.meta.url));
     const files = await readArcadeProbeProject(manifest);

@@ -528,10 +528,10 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             enumName && numericEnums.has(enumName) ? 'number' : declaredType(node.type, node);
     }
 
-    function parameter (node, scope, type, globals) {
+    function parameter (node, scope, type, globals, shadowsProcedure = false) {
         const namedImg = type === IMAGE_REFERENCE && node.name.text === 'img';
         if (namedImg) checkImageTag(node.parent);
-        const value = {...binding(node.name, scope, globals.get(node.name.text), namedImg), type, mutable: true};
+        const value = {...binding(node.name, scope, globals.get(node.name.text), namedImg || shadowsProcedure), type, mutable: true};
         scope.set(value.name, value);
         return value;
     }

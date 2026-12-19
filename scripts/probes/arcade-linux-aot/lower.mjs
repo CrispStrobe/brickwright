@@ -429,7 +429,18 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         }
     }
     function procedureId (operation) {
-        return procedureReference(operation.expression);
+        const target = operation.expression;
+        const id = procedureReference(target);
+        if (!functions.has(id) || !ts.isIdentifier(target)) return id;
+        for (let parent = operation.parent; parent; parent = parent.parent) {
+            if (!ts.isFunctionLike(parent)) continue;
+            const parameter = parent.parameters.find(candidate =>
+                ts.isIdentifier(candidate.name) && candidate.name.text === target.text);
+            if (!parameter) continue;
+            if (parameter.type && ts.isFunctionTypeNode(parameter.type)) return null;
+            refuse(target, 'Call an Arcade procedure without shadowing its name.');
+        }
+        return id;
     }
     function procedureReference (node) {
         const api = name(node);
@@ -3013,7 +3024,8 @@ game_continue_after_tile_move(${resume});`));
         procedure.scope = new Map(globals);
         const types = procedureParameterTypes(procedure);
         procedure.parameters = procedure.definition.parameters.map((node, index) =>
-            values.parameter(node, procedure.scope, types[index], globals));
+            values.parameter(node, procedure.scope, types[index], globals,
+                ts.isIdentifier(node.name) && functions.has(node.name.text)));
         procedure.moves = tileWaits && procedureEffect.get(id).moves;
         procedure.waits = procedureEffect.get(id).waits;
     }
