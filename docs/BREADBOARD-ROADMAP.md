@@ -222,9 +222,11 @@ completed breadboard circuit lab. The classification and evidence live in
 `cw-board/docs/BREADBOARD-ROADMAP.md` (BB-LAB): `cw-board` PR #910
 (`603ff8d5`, branch `feat/real-board-labs`) adds exported real `BoardImpl`
 circuit benches for LAB-16, LAB-25, LAB-26, LAB-29, LAB-31 and LAB-32;
-standalone pure-JS LAB-19, LAB-22..24, LAB-27, LAB-28 and LAB-30 remain
-demoted to behavioral-only/pending circuit integration, and the standalone
-oracles for the six bench labs are no longer counted as circuit completion.
+PR #911 (`1e4a4505`, branch `feat/real-labs-28-30-and-spice-noise`) adds
+real benches for LAB-28 and LAB-30. Standalone pure-JS LAB-19, LAB-22..24
+and LAB-27 remain demoted to behavioral-only/pending circuit integration,
+and standalone oracles for the bench labs are no longer counted as circuit
+completion.
 
 ## BB-FPGA
 
