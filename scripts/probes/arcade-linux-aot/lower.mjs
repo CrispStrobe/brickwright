@@ -624,7 +624,9 @@ game_continue_after_tile_move(${resume});`));
         return ts.isPropertyAccessExpression(node) && !node.questionDotToken &&
             node.name.text === 'image' && name(node.expression) !== 'assets';
     }
-    const usesSpriteImages = containsOperation(file, isSpriteImageMember);
+    const usesLegacyTileImages = projectDependencies?.['color-coded-tilemap'] === '*';
+    const usesMutableImageAssets = containsOperation(file, node => isSpriteImageMember(node) ||
+        usesLegacyTileImages && ts.isCallExpression(node) && ['scene.setTileMap', 'scene.setTile'].includes(name(node.expression)));
     let projectAssets;
     const isProjectImage = node => node && ts.isTaggedTemplateExpression(node) &&
         ['assets.image', 'assets.tile'].includes(name(node.tag));
@@ -863,7 +865,7 @@ game_continue_after_tile_move(${resume});`));
         const backdrop = runtime === 'game_backdrop' || runtime === 'game_parallax';
         const maxWidth = backdrop ? 160 : MAX_SPRITE_IMAGE;
         const maxHeight = runtime === 'game_parallax' ? 120 : maxWidth;
-        const sourceArt = (usesSpriteImages || isEmptyImageTemplate(image)) && constantImage(image, scope);
+        const sourceArt = (usesMutableImageAssets || isEmptyImageTemplate(image)) && constantImage(image, scope);
         if (sourceArt || hasImageValue(image, scope) && !constantImage(image, scope)) {
             const receiver = runtime === 'game_image';
             const args = slot === undefined ? [] : [receiver ? resolveSprite('image_target') : 'image_target'];
@@ -1568,7 +1570,7 @@ game_continue_after_tile_move(${resume});`));
     const authoredImageValue = (node, materialize = false) => {
         if (isEmptyImageTemplate(node)) return '&arcade_null_image';
         const seed = imageReference(node, MAX_SPRITE_IMAGE);
-        if (!usesSpriteImages && !materialize) return seed;
+        if (!usesMutableImageAssets && !materialize) return seed;
         const key = imageAssetName(node);
         const namespace = ts.isIdentifier(node) && namespaceOf(node);
         const scopedKey = namespace && namespace + '.' + key;
@@ -2565,7 +2567,7 @@ game_continue_after_tile_move(${resume});`));
             if (!writer) return `(void)(${arcadeExpression(form, scope).code});`;
             if (member.questionDotToken) refuse(member, 'Update an Arcade image directly.');
             const image = member.expression;
-            if (!usesSpriteImages && constantImage(image, scope)) refuse(image, 'Clone the read-only Arcade image before changing its pixels.');
+            if (!usesMutableImageAssets && constantImage(image, scope)) refuse(image, 'Clone the read-only Arcade image before changing its pixels.');
             const [method, arity, ...options] = writer;
             const args = call(form, arity);
             const art = values.requireType(image, values.expression(image, scope), IMAGE_REFERENCE);
@@ -2580,7 +2582,7 @@ game_continue_after_tile_move(${resume});`));
         if (api === 'helpers.imageFillPolygon4' && !scope.has('helpers') && !functions.has(api)) {
             const nodes = call(form, 10);
             const [image, ...coordinates] = nodes;
-            if (!usesSpriteImages && constantImage(image, scope)) refuse(image, 'Clone the read-only Arcade image before changing its pixels.');
+            if (!usesMutableImageAssets && constantImage(image, scope)) refuse(image, 'Clone the read-only Arcade image before changing its pixels.');
             const operands = [{type: IMAGE_REFERENCE, code: checkedImage(image, scope)},
                 ...coordinates.map(node => ({type: 'number', code: coordinateOperand(node, scope) ?
                     `game_to_int32(${coordinateExpression(node, scope)})` : integerExpression(node, scope)}))];
@@ -2671,6 +2673,40 @@ game_continue_after_tile_move(${resume});`));
                 refuse(image, 'Use a square dialog frame with a width divisible by three.');
             }
             return `game_set_dialog_art(${frame}, ${imageRowsReference(rows)});`;
+        }
+        if (['scene.setTileMap', 'scene.setTile', 'scene.placeOnRandomTile'].includes(api) &&
+                !scope.has('scene') && !functions.has(api)) {
+            if (!usesLegacyTileImages) refuse(form, 'Enable the bundled color-coded-tilemap dependency for legacy tile operations.');
+            if (contact?.kind === 'wall') {
+                refuse(form, 'Place sprites and edit color-coded tiles outside suspending tile contact paths.');
+            }
+            const args = call(form, form.arguments.length);
+            if (api === 'scene.setTileMap') {
+                const [image, scale] = args;
+                if (!image || args.length > 2) refuse(form, 'Use scene.setTileMap(image, optional TileScale).');
+                const sizes = {'TileScale.Four': 4, 'TileScale.Eight': 8, 'TileScale.Sixteen': 16, 'TileScale.ThirtyTwo': 32};
+                const size = scale ? sizes[name(scale)] : 16;
+                if (!size) refuse(scale, 'Use TileScale.Four, Eight, Sixteen or ThirtyTwo.');
+                const art = image.kind === ts.SyntaxKind.NullKeyword ? 'NULL' : checkedImage(image, scope, 256);
+                return `game_set_legacy_tilemap(${art}, ${size}, __FILE__, __LINE__);`;
+            }
+            if (api === 'scene.setTile') {
+                const [index, image, wall] = args;
+                if (!image || args.length > 3) refuse(form, 'Use scene.setTile(color, image, optional wall flag).');
+                const operands = [
+                    {type: 'number', code: integerExpression(index, scope)},
+                    {type: IMAGE_REFERENCE, code: checkedImage(image, scope)},
+                    {type: 'boolean', code: wall ? booleanCondition(wall, scope) : 'false'}
+                ];
+                return sequence([index, image, wall], operands,
+                    ordered => `game_define_legacy_tile(${ordered.join(', ')})`) + ';';
+            }
+            const [sprite, index] = call(form, 2);
+            const slot = sprite.kind === ts.SyntaxKind.NullKeyword ? -1 :
+                namedSprite(sprite, 'Expected a sprite or null for a color-coded tile placement.', true, scope);
+            return sequence([sprite, index], [{type: 'number', code: slot},
+                {type: 'number', code: integerExpression(index, scope)}],
+                ordered => `game_place_on_legacy_color(${ordered.join(', ')})`) + ';';
         }
         if (api === 'tiles.setCurrentTilemap' || api === 'tiles.setTilemap') {
             if (contact?.kind === 'wall') refuse(form, 'Switch the tilemap outside the synchronous wall callback.');
@@ -3861,7 +3897,7 @@ game_continue_after_tile_move(${resume});`));
         }
         if (!ts.isCallExpression(node)) return false;
         const api = name(node.expression);
-        return api === 'tiles.placeOnTile' || api === 'tiles.placeOnRandomTile' ||
+        return api === 'tiles.placeOnTile' || api === 'tiles.placeOnRandomTile' || api === 'scene.placeOnRandomTile' ||
             (ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'setPosition');
     }
 

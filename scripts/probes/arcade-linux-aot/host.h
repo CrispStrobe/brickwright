@@ -83,6 +83,9 @@ typedef void (*arcade_location_callback)(unsigned slot, int32_t column, int32_t 
 void game_register_wall_hit(int32_t kind, arcade_location_callback callback);
 int game_require_other_wall_sprite(int slot, const char *source, int line);
 void game_set_tilemap(struct arcade_tilemap *map);
+void game_set_legacy_tilemap(const struct arcade_image *image, int32_t size, const char *source, int line);
+void game_define_legacy_tile(int32_t index, const struct arcade_image *image, bool wall);
+void game_place_on_legacy_color(int32_t slot, int32_t index);
 int32_t game_tilemap_data_scale(const struct arcade_tilemap *map);
 int32_t game_tilemap_dimension(bool columns);
 int32_t game_tilemap_width(void);

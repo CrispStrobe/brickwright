@@ -228,6 +228,16 @@ static struct arcade_camera *current_camera(void);
 static unsigned current_dialog_depth(void);
 static void keep_camera_target_before_reuse(unsigned slot);
 static struct arcade_tilemap *tilemap;
+static struct arcade_tilemap legacy_tilemap;
+static bool legacy_map_enabled;
+static const struct arcade_image *legacy_map_image;
+static struct legacy_tile_definition {
+    const struct arcade_image *original;
+    bool wall;
+    int solid_size, cached_size;
+    unsigned char pixels[32 * 32];
+    struct arcade_image cached_image;
+} legacy_tiles[16];
 static uint64_t tilemap_generation;
 enum { MAX_LOCATION_HANDLERS = 16 };
 _Static_assert(ARCADE_MAX_TILE_OVERLAP_HANDLERS <= 64, "Tile contacts use one 64-bit callback mask");
@@ -613,8 +623,51 @@ int32_t game_tilemap_data_scale(const struct arcade_tilemap *map) {
     return map->size == 4 ? 2 : map->size == 8 ? 3 : map->size == 16 ? 4 : 5;
 }
 
-void game_set_tilemap(struct arcade_tilemap *map) {
+static void ensure_tilemap_generation(void) {
     if (!tilemap_generation) tilemap_generation = ++sprite_generation;
+}
+
+static void end_legacy_tilemap(void) {
+    if (!legacy_map_enabled) return;
+    legacy_map_enabled = false;
+    legacy_map_image = NULL;
+    memset(legacy_tiles, 0, sizeof(legacy_tiles));
+}
+
+static void begin_legacy_tilemap(void) {
+    if (legacy_map_enabled) return;
+    legacy_map_enabled = true;
+    legacy_tilemap = (struct arcade_tilemap){.size = 16};
+    tilemap = NULL;
+    current_tile_size = 16;
+    ensure_tilemap_generation();
+}
+
+void game_set_legacy_tilemap(const struct arcade_image *image, int32_t size, const char *source, int line) {
+    if (image && ((size_t)image->width * (size_t)image->height > ARCADE_TILEMAP_CELLS ||
+            image->width > 256 || image->height > 256)) {
+        fprintf(stderr, "%s:%d: Use up to 256 color-coded tiles per axis and 16384 cells.\n", source, line);
+        exit(EXIT_FAILURE);
+    }
+    begin_legacy_tilemap();
+    legacy_map_image = image;
+    legacy_tilemap.width = image ? image->width : 0;
+    legacy_tilemap.height = image ? image->height : 0;
+    legacy_tilemap.size = size;
+    current_tile_size = size;
+    tilemap = image ? &legacy_tilemap : NULL;
+}
+
+void game_define_legacy_tile(int32_t index, const struct arcade_image *image, bool wall) {
+    begin_legacy_tilemap();
+    if (index >= 0 && index < 16) {
+        legacy_tiles[index] = (struct legacy_tile_definition){.original = image, .wall = wall};
+    }
+}
+
+void game_set_tilemap(struct arcade_tilemap *map) {
+    end_legacy_tilemap();
+    ensure_tilemap_generation();
     tilemap = map;
     if (map) current_tile_size = map->size;
 }
@@ -1468,11 +1521,39 @@ static bool outside_tilemap(const struct arcade_tilemap *map, int64_t column, in
 }
 
 static unsigned map_tile_index(const struct arcade_tilemap *map, int64_t column, int64_t row) {
-    return outside_tilemap(map, column, row) ? 0 : map->cells[row * map->width + column];
+    if (outside_tilemap(map, column, row)) return 0;
+    const size_t index = (size_t)row * map->width + column;
+    return map == &legacy_tilemap ? legacy_map_image->pixels[index] : map->cells[index];
 }
 
 static bool map_wall(const struct arcade_tilemap *map, int64_t column, int64_t row) {
-    return outside_tilemap(map, column, row) || map->walls[row * map->width + column];
+    if (outside_tilemap(map, column, row)) return true;
+    if (map == &legacy_tilemap) return legacy_tiles[map_tile_index(map, column, row)].wall;
+    return map->walls[row * map->width + column];
+}
+
+static const struct arcade_image *map_tile_art(const struct arcade_tilemap *map, unsigned index) {
+    if (map != &legacy_tilemap) return &map->images[index];
+    struct legacy_tile_definition *tile = &legacy_tiles[index];
+    const struct arcade_image *art = tile->original;
+    const int size = map->size;
+    if (art && art->width == size && art->height == size) {
+        tile->cached_size = 0;
+        return art;
+    }
+    if (tile->cached_size != size) {
+        if (!art && !tile->solid_size) tile->solid_size = size;
+        memset(tile->pixels, 0, (size_t)size * size);
+        const int rows = (int)smaller64(size, art ? art->height : tile->solid_size);
+        const int columns = (int)smaller64(size, art ? art->width : tile->solid_size);
+        for (int row = 0; row < rows; row++) {
+            if (art) memcpy(tile->pixels + row * size, art->pixels + row * art->width, columns);
+            else memset(tile->pixels + row * size, index, columns);
+        }
+        tile->cached_size = size;
+        tile->cached_image = (struct arcade_image){size, size, tile->pixels};
+    }
+    return &tile->cached_image;
 }
 
 static bool tile_images_equal(const struct arcade_image *a, const struct arcade_image *b) {
@@ -1481,6 +1562,7 @@ static bool tile_images_equal(const struct arcade_image *a, const struct arcade_
 }
 
 static int tile_image_index(struct arcade_tilemap *map, const struct arcade_image *image) {
+    if (map == &legacy_tilemap) return -1;
     for (int i = 0; i < map->image_count; i++) {
         const struct arcade_image *candidate = &map->images[i];
         if (tile_images_equal(candidate, image)) return i;
@@ -1509,7 +1591,7 @@ void game_set_tile(struct arcade_tile_location location, const struct arcade_ima
 }
 
 void game_set_wall(struct arcade_tile_location location, bool on) {
-    if (!location.valid || !tilemap || current_dialog_depth()) return;
+    if (!location.valid || !tilemap || tilemap == &legacy_tilemap || current_dialog_depth()) return;
     const int64_t x = tile_write_coordinate(location.column, tilemap->size);
     const int64_t y = tile_write_coordinate(location.row, tilemap->size);
     if (!outside_tilemap(tilemap, x, y)) tilemap->walls[y * tilemap->width + x] = on;
@@ -1532,6 +1614,31 @@ struct arcade_tile_location game_random_tile(const struct arcade_image *image) {
         }
     }
     return selected;
+}
+
+void game_place_on_legacy_color(int32_t slot, int32_t index) {
+    if (slot < 0 || slot >= MAX_SPRITES || !sprites[slot].alive || !tilemap) return;
+    if (tilemap != &legacy_tilemap) {
+        begin_legacy_tilemap();
+        return;
+    }
+    if (index < 0 || index >= 16) return;
+    unsigned count = 0;
+    for (int32_t column = 0; column < tilemap->width; column++) {
+        for (int32_t row = 0; row < tilemap->height; row++) {
+            if (map_tile_index(tilemap, column, row) == (unsigned)index) count++;
+        }
+    }
+    if (!count) return;
+    unsigned choice = (unsigned)(arcade_random() * count);
+    for (int32_t column = 0; column < tilemap->width; column++) {
+        for (int32_t row = 0; row < tilemap->height; row++) {
+            if (map_tile_index(tilemap, column, row) == (unsigned)index && choice-- == 0) {
+                game_place_on_tile((unsigned)slot, game_tile_location(column, row));
+                return;
+            }
+        }
+    }
 }
 
 void game_place_on_random_tile(unsigned slot, const struct arcade_image *image) {
@@ -1586,7 +1693,7 @@ bool game_sprite_tile_kind_at(unsigned slot, int dx, int dy, const struct arcade
     if (!tilemap) return false;
     const struct arcade_tile_location location = game_sprite_tile(slot);
     const unsigned index = map_tile_index(tilemap, location.column + dx, location.row + dy);
-    const struct arcade_image *tile = &tilemap->images[index];
+    const struct arcade_image *tile = map_tile_art(tilemap, index);
     if (image->width != tilemap->size || image->height != tilemap->size) return false;
     // The pinned renderer pads or crops a tileset image to the map tile size.
     for (int y = 0; y < image->height; y++) {
@@ -1771,7 +1878,7 @@ static void run_tile_handlers(uint64_t handlers, unsigned slot, int32_t column, 
 static void dispatch_tile_overlaps(unsigned slot, int32_t column, int32_t row) {
     if (!tilemap) return;
     // PXT Location retains the TileMap object, whose data can change.
-    const struct arcade_image *tile = &tilemap->images[map_tile_index(tilemap, column, row)];
+    const struct arcade_image *tile = map_tile_art(tilemap, map_tile_index(tilemap, column, row));
     uint64_t matches = 0;
     for (unsigned index = 0; index < tile_overlap_count; index++) {
         const struct tile_overlap_handler *handler = &tile_overlap_handlers[index];
@@ -2875,7 +2982,7 @@ static void draw_tilemap(SDL_Renderer *renderer) {
         for (int64_t y = first_y; y <= last_y; y++) {
             // Arcade draws tile zero when it samples the row or column just outside the map.
             const unsigned index = map_tile_index(tilemap, x, y);
-            const struct arcade_image *image = &tilemap->images[index];
+            const struct arcade_image *image = map_tile_art(tilemap, index);
             draw_image(renderer, image->width, image->height, image->pixels,
                 (x - first_x) * size - residual_x, (y - first_y) * size - residual_y, true);
         }
