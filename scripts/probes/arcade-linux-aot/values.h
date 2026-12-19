@@ -114,6 +114,15 @@ static inline int32_t arcade_abs(int32_t value, const char *source, int line) {
     return arcade_checked_number(value < 0 ? -(int64_t)value : value, source, line);
 }
 
+// Pinned MakeCode uses ordered comparisons, including a tie or NaN.
+static inline double arcade_real_min(double a, double b) {
+    return a <= b ? a : b;
+}
+
+static inline double arcade_real_max(double a, double b) {
+    return a >= b ? a : b;
+}
+
 static inline int32_t arcade_min(int32_t a, int32_t b) {
     return a < b ? a : b;
 }
