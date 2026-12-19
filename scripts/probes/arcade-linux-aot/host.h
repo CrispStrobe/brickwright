@@ -108,6 +108,8 @@ struct arcade_tile_selection {
 };
 
 void game_select_tiles(struct arcade_tile_selection *selection, const struct arcade_image *image);
+void game_select_legacy_tiles(struct arcade_tile_selection *selection, int32_t color);
+void game_place_on_legacy_tile(int32_t slot, struct arcade_tile_location location, const char *source, int line);
 struct arcade_tile_location game_next_selected_tile(struct arcade_tile_selection *selection);
 bool game_sprite_tile_kind_at(unsigned slot, int dx, int dy, const struct arcade_image *image);
 struct arcade_tile_location game_tile_location(double column, double row);

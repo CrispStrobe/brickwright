@@ -2,7 +2,7 @@
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
-import {arcadeValues, BACKGROUND_WORKER, BUFFER_LIST, BUFFER_REFERENCE, IMAGE_LIST, IMAGE_REFERENCE, LIST_ELEMENTS, NUMBER_LIST, SCENE_KIND_INDEX, SPRITE_LIST, SPRITE_REFERENCE, TILE_LOCATION, TILEMAP_DATA} from './lower-values.mjs';
+import {arcadeValues, BACKGROUND_WORKER, BUFFER_LIST, BUFFER_REFERENCE, IMAGE_LIST, IMAGE_REFERENCE, LIST_ELEMENTS, NUMBER_LIST, SCENE_KIND_INDEX, SPRITE_LIST, SPRITE_REFERENCE, LEGACY_TILE_LOCATION, TILE_LOCATION, TILEMAP_DATA} from './lower-values.mjs';
 import {arcadeMusic} from './lower-music.mjs';
 import {decodePackedArcadeImage} from '../../../overlay/scratch-gui/src/lib/bw-makecode/arcade-assets.js';
 import {MOTION_MATH, motionValueDeclarations} from './lower-motion-values.mjs';
@@ -1970,6 +1970,7 @@ game_continue_after_tile_move(${resume});`));
             }
             return null;
         }
+        if (!ts.isCallExpression(form)) return null;
         const api = name(form.expression);
         const member = form.expression;
         if (api.startsWith('sprites.') && scope.has('sprites')) {
@@ -2700,6 +2701,16 @@ game_continue_after_tile_move(${resume});`));
                 refuse(image, 'Use a square dialog frame with a width divisible by three.');
             }
             return `game_set_dialog_art(${frame}, ${imageRowsReference(rows)});`;
+        }
+        if (api === 'scene.place' && !scope.has('scene') && !functions.has(api)) {
+            const [location, sprite] = call(form, 2);
+            const binding = ts.isIdentifier(location) && scope.get(location.text);
+            if (!binding || binding.type !== LEGACY_TILE_LOCATION) {
+                refuse(location, 'Place a sprite on a tile from a color-coded tile selection loop.');
+            }
+            const slot = sprite.kind === ts.SyntaxKind.NullKeyword ? -1 :
+                namedSprite(sprite, 'Expected a sprite or null for a color-coded tile placement.', true, scope);
+            return `game_place_on_legacy_tile(${wallMotionSlot(slot, form)}, ${binding.symbol}, __FILE__, __LINE__);`;
         }
         if (['scene.setTileMap', 'scene.setTile', 'scene.placeOnRandomTile'].includes(api) &&
                 !scope.has('scene') && !functions.has(api)) {
@@ -3935,7 +3946,7 @@ game_continue_after_tile_move(${resume});`));
         }
         if (!ts.isCallExpression(node)) return false;
         const api = name(node.expression);
-        return api === 'tiles.placeOnTile' || api === 'tiles.placeOnRandomTile' || api === 'scene.placeOnRandomTile' ||
+        return api === 'tiles.placeOnTile' || api === 'tiles.placeOnRandomTile' || api === 'scene.placeOnRandomTile' || api === 'scene.place' ||
             (ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'setPosition');
     }
 
@@ -4372,15 +4383,21 @@ ${located(statement.expression, `while (${test});`)}`);
 
     function tileForOf (statement, scope, callback, fiber, region) {
         const {initializer, expression: source, statement: block} = statement;
+        const api = ts.isCallExpression(source) && name(source.expression);
+        const legacy = usesColorCodedTilemap && api === 'scene.getTilesByType' &&
+            !scope.has('scene') && !functions.has(api);
         if (statement.awaitModifier || !ts.isVariableDeclarationList(initializer) ||
-            !ts.isCallExpression(source) || name(source.expression) !== 'tiles.getTilesByType') {
+            (!legacy && api !== 'tiles.getTilesByType')) {
             refuse(statement, 'Use for…of with tiles.getTilesByType and a declared location.');
         }
-        const [image] = call(source, 1);
+        const [tile] = call(source, 1);
         const selection = {symbol: 'arcade_tile_selection_' + tileLoopCount++};
-        const location = values.iteratorBinding(initializer, scope, TILE_LOCATION, 'tiles.Location');
+        const type = legacy ? LEGACY_TILE_LOCATION : TILE_LOCATION;
+        const location = values.iteratorBinding(initializer, scope, type, legacy ? 'tiles.Tile' : 'tiles.Location');
         const selectionType = 'struct arcade_tile_selection';
-        const locationType = values.cType(TILE_LOCATION);
+        const locationType = values.cType(type);
+        const selector = legacy ? 'game_select_legacy_tiles' : 'game_select_tiles';
+        const selectionArgument = legacy ? integerExpression(tile, scope) : imageReference(tile);
         const locals = fiber ? [] : [`${selectionType} ${selection.symbol};`, `${locationType} ${location.symbol};`];
         if (fiber) {
             persistFiberValue(fiber, selection, selectionType);
@@ -4393,7 +4410,7 @@ ${located(statement.expression, `while (${test});`)}`);
         return located(statement, body([
             ...locals,
             ...intervalStorage(region),
-            `game_select_tiles(&${selection.symbol}, ${imageReference(image)});`,
+            `${selector}(&${selection.symbol}, ${selectionArgument});`,
             `while ((${location.symbol} = game_next_selected_tile(&${selection.symbol})).valid) ${loop}`,
             ...(fiber ? resetInterval(region) : [])
         ]));

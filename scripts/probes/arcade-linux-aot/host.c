@@ -1659,16 +1659,14 @@ unsigned game_tile_count(const struct arcade_image *image) {
     return count;
 }
 
-void game_select_tiles(struct arcade_tile_selection *selection, const struct arcade_image *image) {
+static void select_tile_indices(struct arcade_tile_selection *selection, int tile) {
     *selection = (struct arcade_tile_selection){0};
-    if (!tilemap) return;
+    if (!tilemap || tile < 0) return;
     const uint32_t cells = (uint32_t)tilemap->width * (uint32_t)tilemap->height;
     if (cells > ARCADE_TILEMAP_CELLS) {
         SDL_SetError("Arcade tile map exceeds the snapshot limit");
         fail("Select Arcade tiles");
     }
-    const int tile = tile_image_index(tilemap, image);
-    if (tile < 0) return;
     selection->rows = (uint32_t)tilemap->height;
     selection->cells = cells;
     // PXT evaluates the array before running the loop body and visits each column in order.
@@ -1680,6 +1678,24 @@ void game_select_tiles(struct arcade_tile_selection *selection, const struct arc
             }
         }
     }
+}
+
+void game_select_tiles(struct arcade_tile_selection *selection, const struct arcade_image *image) {
+    select_tile_indices(selection, tilemap ? tile_image_index(tilemap, image) : -1);
+}
+
+void game_select_legacy_tiles(struct arcade_tile_selection *selection, int32_t color) {
+    begin_legacy_tilemap();
+    select_tile_indices(selection, color >= 0 && color < 16 ? color : -1);
+}
+
+void game_place_on_legacy_tile(int32_t slot, struct arcade_tile_location location, const char *source, int line) {
+    if (slot < 0 || !location.valid) return;
+    if (!legacy_map_enabled) {
+        fprintf(stderr, "%s:%d: Place a selected color-coded tile while its legacy map is active.\n", source, line);
+        exit(EXIT_FAILURE);
+    }
+    game_place_on_tile((unsigned)slot, location);
 }
 
 struct arcade_tile_location game_next_selected_tile(struct arcade_tile_selection *selection) {

@@ -30,6 +30,11 @@ controller.A.onEvent(ControllerButtonEvent.Pressed, () => {
     small.fill(10)
     level.setPixel(4, 1, 1)
     scene.placeOnRandomTile(player, 12)
+    level.setPixel(4, 2, 4)
+    for (const tile of scene.getTilesByType(4)) {
+        level.setPixel(4, 2, 0)
+        scene.place(tile, player)
+    }
 })
 controller.B.onEvent(ControllerButtonEvent.Pressed, () => {
     scene.setTileMap(null)
