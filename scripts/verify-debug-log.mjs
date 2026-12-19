@@ -79,7 +79,13 @@ try {
     await page.waitForFunction(() => document.querySelector('[data-testid="bw-device-select"]')?.value === 'pico');
     await page.getByTestId('bw-code-examples-trigger').click();
     const examples = page.getByTestId('bw-code-examples-picker');
-    await examples.getByRole('button', {name: 'Automatic night light', exact: true}).click();
+    // 563ca2860b: an example offered on several boards is one card with a machine
+    // chooser; the selected Pico is preselected, and its variant loads 03-night-light.
+    const nightLight = examples.getByTestId('bw-catalog-card')
+        .filter({has: page.getByText('Automatic night light', {exact: true})});
+    await nightLight.getByTestId('bw-catalog-item').click();
+    assert.equal(await nightLight.getByTestId('bw-catalog-variant-machine').inputValue(), 'pico');
+    await nightLight.getByTestId('bw-catalog-variant').and(examples.getByTitle('03-night-light', {exact: true})).click();
     await page.waitForFunction(() => window.__bwExampleBench?.exampleId === '03-night-light');
     await page.waitForFunction(() => sessionStorage.getItem('bw-diagnostic-session-v1')?.includes('handoff settled'));
     await page.reload({waitUntil: 'domcontentloaded'});

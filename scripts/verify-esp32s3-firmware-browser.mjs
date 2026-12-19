@@ -308,7 +308,9 @@ async function positive (panel, fw, journey) {
         markers: fw.markers, provenance: fw.provenance || null};
     journey.serialSha256 = sha256(first);
     await capture(`${fw.id}-first-boot`, panel);
-    const stop = panel.getByRole('button', {name: 'Stop', exact: true});
+    // The machine's own transport row: Code's source stepper also renders a
+    // Stop into this pane's Code slot (f6312ef707), so the panel alone is ambiguous.
+    const stop = panel.locator('[data-debug-transport]').getByRole('button', {name: 'Stop', exact: true});
     await stop.click();
     await page.waitForFunction(() => document.querySelector('[data-debug-panel]')?.dataset.debugPhase === 'idle');
     const stopped = await serialText(panel);

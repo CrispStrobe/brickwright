@@ -77,10 +77,23 @@ const CONTROL = new Set([
     'delay', 'blockDelay', 'blockingDelay', 'now', 'print', 'printNumber', 'printText',
     'printPieces', 'ask', 'chipTemp', 'numericLists', 'random', 'table', 'devices', 'timer'
 ]);
+// Machine-bus primitives are not part verbs either. sb3-creator 04bfa317 gave the
+// breadboard computers `machine_*` blocks that read and write a DECLARED machine
+// chip on the CPU bus (DEVICE EATER6502 VIA/VDP/AY, DEVICE Z80 memory, 6850 ACIA,
+// 6845 CRTC and the IN buffer). They exist only on that one core, refuse every
+// other core by name (a `_core !== 'F'` guard, which the attribution rule above
+// does not read), and drive a machine chip, not a programmable part, so the
+// verb×family matrix has no honest cell for them. They are catalogued here
+// instead; the conformance gate requires each to still be an emitter flag.
+export const MACHINE_BUS = Object.freeze([
+    'viaRead', 'viaWrite', 'vdpWrite', 'ayWrite',
+    'memoryRead', 'memoryWrite', 'z80Acia', 'z80Crtc', 'z80Input'
+]);
+const NOT_PART = new Set([...CONTROL, ...MACHINE_BUS]);
 // A branch that warns or emits a "no <thing> on this machine" stub is a refusal,
 // not an implementation.
 const REFUSE = /cWarn\(|\/\* no |not modelled|no such|unsupported/;
-const usesOf = (s) => [...s.matchAll(/this\._cUses\.([a-zA-Z]+)/g)].map((m) => m[1]);
+export const usesOf = (s) => [...s.matchAll(/this\._cUses\.([a-zA-Z][a-zA-Z0-9]*)/g)].map((m) => m[1]);
 
 /**
  * The third clause of the refusal rule: a NO-OP body drives no hardware, so it
@@ -154,7 +167,7 @@ export function stubbed8051 (src) {
     const re = /this\._cUses\.(\w+)\s*&&\s*this\._core === '8051'|this\._core === '8051'\s*&&\s*this\._cUses\.(\w+)/g;
     for (const m of src.matchAll(re)) {
         const v = m[1] ?? m[2];
-        if (CONTROL.has(v)) continue;
+        if (NOT_PART.has(v)) continue;
         const cons = consequentFrom(src, m.index);
         if (!emitsFn(cons)) continue;                 // collision/setup block, not a driver
         (noOp(cons) ? stub : real).add(v);
@@ -213,7 +226,7 @@ export function deriveVerbFamilies (src) {
     // Signal 1 — co-gated branches (either order), one logical line at a time.
     let off = 0;
     for (const line of src.split('\n')) {
-        const us = usesOf(line).filter((v) => !CONTROL.has(v));
+        const us = usesOf(line).filter((v) => !NOT_PART.has(v));
         if (us.length) { const cs = coresImpl(line, off); if (cs.size) for (const v of us) for (const f of cs) add(v, f); }
         off += line.length + 1;
     }
@@ -229,7 +242,7 @@ export function deriveVerbFamilies (src) {
     };
     for (const m of src.matchAll(/case '[a-z0-9_]+': \{/g)) {
         const {text, at} = braceBodyAt(src.indexOf('{', m.index));
-        const specific = [...new Set(usesOf(text).filter((v) => !CONTROL.has(v)))];
+        const specific = [...new Set(usesOf(text).filter((v) => !NOT_PART.has(v)))];
         if (specific.length === 1) for (const f of coresImpl(text, at)) add(specific[0], f);
     }
 
@@ -246,7 +259,7 @@ export function deriveVerbFamilies (src) {
     fams.pin = new Set(['8051', ...coresImpl(setPin.text, setPin.at), ...coresImpl(pinRead.text, pinRead.at)]);
 
     // Every hardware verb the emitter names appears (8051-only if no other signal).
-    for (const v of new Set(usesOf(src))) if (!CONTROL.has(v)) fams[v] ??= new Set(['8051']);
+    for (const v of new Set(usesOf(src))) if (!NOT_PART.has(v)) fams[v] ??= new Set(['8051']);
 
     // 8051 override: the base-dialect default is an assertion the emitter can
     // contradict. A verb whose only 8051 branch is a stub is NOT implemented on

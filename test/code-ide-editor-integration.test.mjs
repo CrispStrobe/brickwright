@@ -470,16 +470,26 @@ test('actual unmount cleanup unsubscribes and ignores late cursor/editor callbac
 test('the stepper follows the visible pane when Controller and Debugger switch without remounting', () => {
     const {editor} = fixture();
     const observers = [];
-    const saved = globalThis.IntersectionObserver;
+    const saved = globalThis.IntersectionObserver, savedDocument = globalThis.document;
     globalThis.IntersectionObserver = class {
         constructor (callback) { this.callback = callback; this.nodes = new Set(); observers.push(this); }
         observe (node) { this.nodes.add(node); }
         unobserve (node) { this.nodes.delete(node); }
         disconnect () { this.nodes.clear(); }
     };
+    // The Debugger pane's slot also hosts the Electron debugger (data-bw-code-debugger-slot);
+    // the stepper must still follow visibility, while that host stays in the Debugger slot.
+    const element = attributes => ({
+        isConnected: true, offsetParent: null, dataset: {}, parentNode: null, children: [],
+        hasAttribute: name => attributes.includes(name),
+        appendChild (child) { child.parentNode = this; this.children.push(child); return child; },
+        remove () { this.parentNode = null; }
+    });
+    globalThis.document = {createElement: () => element([])};
     try {
-        const slot = visible => ({isConnected: true, offsetParent: visible ? {} : null, hasAttribute: () => false});
-        const debuggerSlot = slot(false);   // mounted first, while hidden
+        const slot = (visible, attributes = ['data-bw-code-debug-slot']) =>
+            Object.assign(element(attributes), {offsetParent: visible ? {} : null});
+        const debuggerSlot = slot(false, ['data-bw-code-debug-slot', 'data-bw-code-debugger-slot']);   // mounted first, while hidden
         const controllerSlot = slot(true);
         const announce = (node, mounted = true) => editor.onCodeDebugSlot({detail: {node, mounted}});
         announce(debuggerSlot);
@@ -487,6 +497,7 @@ test('the stepper follows the visible pane when Controller and Debugger switch w
         assert.equal(editor.state.ideDebugSlot, controllerSlot);
         const [observer] = observers;
         assert.deepEqual([...observer.nodes], [debuggerSlot, controllerSlot]);
+        assert.equal(editor.codeDebuggerHost().parentNode, debuggerSlot);
 
         // Open debugger: the panes swap visibility and nothing remounts.
         controllerSlot.offsetParent = null;
@@ -496,8 +507,10 @@ test('the stepper follows the visible pane when Controller and Debugger switch w
 
         announce(controllerSlot, false);
         assert.deepEqual([...observer.nodes], [debuggerSlot]);
+        assert.equal(editor.codeDebuggerHost().parentNode, debuggerSlot);
     } finally {
         globalThis.IntersectionObserver = saved;
+        globalThis.document = savedDocument;
     }
 });
 

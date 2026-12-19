@@ -417,7 +417,7 @@ async function runPersistenceGui () {
         await send(first, 'type c:\\bwkeep.txt');
         await stable(first, state => response(state.text, 'type c:\\bwkeep.txt', true));
         actions.push({action:'pause',page:1});
-        await first.locator('[data-debug-panel]').getByRole('button',{name:/Pause|⏸/}).click();
+        await first.locator('[data-debug-panel] [data-debug-transport]').getByRole('button',{name:/Pause|⏸/}).click();
         await first.locator('[data-debug-panel][data-debug-phase="paused"]').waitFor();
         const pausedBoundary = await observe(first);
         assert.ok(Number.isSafeInteger(pausedBoundary.machineCycles) && pausedBoundary.machineCycles >= 0);
