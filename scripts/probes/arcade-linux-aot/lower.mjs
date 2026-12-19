@@ -4795,15 +4795,17 @@ arcade_resume_${step}:;`);
         ...cleanup(lines),
         restoreLoopBudget
     ];
-    const functionSignature = (name, parameters, resultType) =>
-        `${resultType ? values.cType(resultType) : 'void'} ${name}(${parameters.map(value => values.cType(value.type) + ' ' + value.symbol).join(', ') || 'void'})`;
+    const functionSignature = (name, parameters, resultType, declaration = false) => {
+        const types = parameters.map(({type, symbol}) => declaration ? values.cType(type) : `${values.cType(type)} ${symbol}`);
+        return `${resultType ? values.cType(resultType) : 'void'} ${name}(${types.join(', ') || 'void'})`;
+    };
     const functionCode = (name, lines, parameters = [], resultType = null) =>
         `${functionSignature(name, parameters, resultType)} ${body(lines)}`;
     const declared = [...globals.values()].filter(value => value.type !== 'player')
         .map(value => `static ${values.cType(value.type)} ${value.symbol};`);
     const synchronousProcedures = [...procedureEffect.keys()].map(id => functions.get(id)).filter(procedure => !procedure.waits);
     const procedureSignatures = synchronousProcedures.map(({symbol, parameters, resultType}) =>
-        `${functionSignature(symbol, parameters, resultType)};`);
+        `${functionSignature(symbol, parameters, resultType, true)};`);
     const procedures = synchronousProcedures.map(procedure => {
         const effects = procedureStatements(procedure, new Map(procedure.scope));
         const end = cleanup(effects);
