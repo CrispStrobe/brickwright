@@ -480,8 +480,8 @@ const ABOUT_GROUPS = [
             {
                 name: 'bw-board (simulation engine)',
                 url: 'https://github.com/CrispStrobe/cw-board',
-                license: 'MIT',
-                licenseUrl: 'static/licenses/bw-board.MIT.txt',
+                license: 'MPL-2.0',
+                licenseUrl: 'static/licenses/bw-board.MPL-2.0.txt',
                 role: 'Netlist inference, MNA solver, device drivers, emulator adapters'
             },
             {
