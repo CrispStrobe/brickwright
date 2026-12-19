@@ -2093,6 +2093,41 @@ MakeCode frames. The 1,199-snapshot corpus audit found
 2 new passes. VPS evidence is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-scope-motion-gallery-followup/`.
 
+### Linux Arcade raster, timer, and tilemap support
+
+The full audit covered 1,199 archived projects with verified inputs. Native six-frame smoke passed for 398, including 1 new passes. All 397 previous passes retained their frame hashes. Offline pinned PXT compiled each new native pass.
+
+- Local numeric coordinate helpers can use expression-bodied `const` arrows,
+  typed parameters, literal defaults, and an omitted Boolean tested as a
+  condition. Calls observe the lexical bindings, including the current loop
+  coordinates, and evaluate arguments once in source order. The Mode 7 archive
+  compiles as a library and the authored replay invokes its unchanged normal,
+  perspective, and distortion methods. All 15 frames match pinned MakeCode.
+- `helpers.imageFillPolygon4` writes palette pixels into a mutable image.
+  Clipping, integer conversion, degenerate edges, color-zero writes, and
+  updates to sprites using that image agree with MakeCode in the 12-frame
+  polygon replay. The 48-shape fixture and input-triggered writes include
+  effectful coordinate calls and a transparent cut.
+- `setTimeout` registers one asynchronous callback per call. Stable Sprite
+  parameters, including `Sprite[].forEach` items, retain their generation
+  identity. The focused replay exercises distinct pickups and destroyed
+  items, and checks negative, zero, and fractional delays at sampled frames.
+  In nine replay frames using the unchanged Inventory extension, two items
+  enter pickup range and disappear separately while a third stays outside.
+  The original Inventory snapshot passes native smoke. Its inventory-test
+  companion compiles in pinned PXT and yields an empty native program.
+- Synchronous procedures have typed C forward declarations. Calls inside
+  inline sprite iteration participate in effect and recursion checks. This
+  allows the Inventory helper to compile while keeping unbounded recursive
+  paths outside the supported subset.
+- `tiles.TileMapData` parameters, results, aliases and `width`, `height`,
+  and `scale` reads work on active and inactive maps. Numeric procedures can
+  return from a sole switch that covers every value in the annotated enum
+  parameter. Out-of-enum values get a source-located native diagnostic.
+  The fixture matches 12 frames and checks incomplete switches and invalid
+  selectors. The unchanged Bigger Tilemaps archive compiles in pinned PXT
+  and now reaches its first namespace class at `state.ts:2:5`.
+
 ### Next Linux Arcade capabilities
 
 - **Versioned package gaps.** Rank the exact dependency and version groups
@@ -2103,12 +2138,6 @@ MakeCode frames. The 1,199-snapshot corpus audit found
   fixtures for the supported API. Keep other versions outside the
   allowlist. Re-audit the projects that use the version and confirm PXT
   compilation for each new Linux pass.
-- **Inventory timed pickup.** Trace base MakeCode's one-shot
-  `setTimeout` scheduling for fractional, zero and negative delays.
-  Retain each `Sprite[].forEach` iteration's item and outer source
-  parameter through the timer. Verify simultaneous pickups, removal
-  before firing, and the ordering of visible hit and miss outcomes.
-  Re-audit the unchanged `darzu/arcade-inventory` project.
 - **Duckie lighting buffers.** Start at `lighting.bandPalettes` in
   `BioShrimpCoding/duckie`. Qualify typed `Buffer[]` storage, bounded
   allocation with `control.createBuffer`, and indexed byte reads and writes.
@@ -2122,12 +2151,6 @@ MakeCode frames. The 1,199-snapshot corpus audit found
   handler waits. Preserve the original collision and movement state
   through the nested continuation. Compare the placement, delay, next
   wall handler, and first physics step after resume in pinned MakeCode.
-- **Mode 7 local coordinate closures and polygon fills.** Revisit the
-  coordinate closures at `Quarequin/snes-mode7` lines 109–110 with omitted
-  and explicit Boolean arguments. Verify per-loop captures and negative
-  coordinates before adding the `helpers.imageFillPolygon4` operation.
-  Compare transparent pixels, clipped polygon edges, and pixel output
-  from an authored distortion replay. Recompile the unchanged library.
 - **Fighting-game callback operations.** Trace the first unsupported
   callback operation after the attacker identity check in
   `lithawk007/fighting-game`. Resolve whether the unchanged snapshot can
@@ -2154,12 +2177,19 @@ MakeCode frames. The 1,199-snapshot corpus audit found
   missing entries and false. Compare at least two generation swaps and a
   reset against PXT, including a callback that writes the active buffer.
   Re-audit Conway's and record the next blocker.
-- **Circle and Bigger Tilemaps library types.** Qualify Circle's
-  class-valued result with constructor, alias and image-method calls.
-  For Bigger Tilemaps, verify `TileMapData` properties and exhaustive enum
-  return paths, including how PXT handles a number outside the enum.
-  Re-audit both unchanged snapshots. The Bomberman archive still lacks
-  the resource named in its pinned MakeCode diagnostic.
+- **Circle and Bigger Tilemaps classes.** Qualify namespace class
+  construction, class-valued call results and instance aliases. Use Circle
+  to compare constructor state and image-method calls. Use Bigger Tilemaps
+  to compare two independent map states, map connections, and the rendering
+  callback order against pinned PXT. Re-audit both unchanged archives and
+  record the first remaining blocker. Bomberman still lacks the resource
+  named in its pinned MakeCode diagnostic.
+- **Timer captures and scheduler boundaries.** Qualify mutable lexical
+  captures before admitting them. Compare exact before, at, and after
+  samples for fractional delays and equal-deadline workers, including a
+  callback that schedules another timer. Preserve shared binding semantics
+  and require deterministic observations from both runtimes.
+
 
 ## Backend decision
 
