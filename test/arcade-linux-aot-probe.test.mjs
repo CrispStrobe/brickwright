@@ -2800,6 +2800,27 @@ test('named intervals register where a procedure runs, with separate runtime ent
     assert.match(captured, /game_frame_callback_locals\(frame_cursor\)/);
 });
 
+test('Arcade loop captures keep body bindings and link them to the shared initializer scope', () => {
+    const source = `
+let total = 0
+function install() {
+    let shared = 1
+    for (let counter = 0; counter < 2; counter++) {
+        let local = counter + 1
+        game.onUpdateInterval(80, () => { total += shared + counter + local })
+        local += 1
+    }
+}
+install()
+`;
+    const c = lowerArcadeProbe(source, 'loop-capture.ts');
+    assert.match(c, /for \(interval_context->value_\d+ = 0;/);
+    assert.match(c, /interval_loop_storage_1 = \(struct arcade_interval_context_arcade_procedure_0_loop_1\)\{0\};/);
+    assert.match(c, /interval_loop_context_1->parent = interval_context/);
+    assert.match(c, /\.has_parent = true/);
+    assert.match(c, /struct arcade_interval_context_arcade_procedure_0 \*\)interval_context_1->parent/);
+});
+
 test('named periodic scripts preserve the registry cursor across frame suspension', () => {
     const c = lowerArcadeProbe([
         'function ring() { music.playTone(300, 60); scene.setBackgroundColor(8) }',

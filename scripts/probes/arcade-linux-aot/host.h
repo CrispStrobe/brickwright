@@ -378,6 +378,7 @@ struct arcade_worker {
 struct arcade_callback_roots {
     const size_t *sprite_offsets, *image_offsets, *list_offsets, *worker_offsets;
     size_t sprite_count, image_count, list_count, worker_count;
+    bool has_parent;
 };
 void game_register_interval(double period, unsigned site, const char *source, int line);
 void *game_register_interval_context(double period, unsigned site, void *locals, bool promote, size_t size,

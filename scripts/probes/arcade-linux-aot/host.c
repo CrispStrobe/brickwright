@@ -5156,6 +5156,8 @@ static void collect_callback_contexts(void) {
     while (pending_callback_marks) {
         struct arcade_callback_context *context = pending_callback_marks;
         pending_callback_marks = context->mark_next;
+        // A loop context stores its promoted parent in its first field.
+        if (context->roots->has_parent) mark_callback_locals(*(void *const *)context->locals);
         mark_worker_bindings(context->locals, context->roots->worker_offsets, context->roots->worker_count);
     }
     for (struct arcade_callback_context **link = &callback_contexts; *link;) {

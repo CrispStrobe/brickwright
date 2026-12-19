@@ -3082,17 +3082,23 @@ game_continue_after_tile_move(${resume});`));
         return ts.isIdentifier(node) && !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node);
     }
 
-    function intervalBinding (value, declaration) {
-        if (!intervalActivation?.candidates.has(value.name) ||
+    function intervalBinding (value, region = intervalActivation?.region) {
+        if (!region || !intervalActivation.candidates.has(value.name) ||
             !(['number', 'real', 'boolean', 'text', SPRITE_REFERENCE, IMAGE_REFERENCE, BACKGROUND_WORKER].includes(value.type) || LIST_ELEMENTS.has(value.type))) return false;
-        // A loop's let bindings belong to individual iterations.
-        for (let node = declaration.parent; node && node !== intervalActivation.procedure; node = node.parent) {
-            if (isLoop(node)) return false;
-        }
         value.intervalMember = value.symbol;
-        intervalActivation.fields.push({type: value.type, storage: storageType(value), member: value.intervalMember});
-        value.symbol = 'interval_context->' + value.intervalMember;
+        value.intervalRegion = region;
+        region.fields.push({type: value.type, storage: storageType(value), member: value.intervalMember});
+        value.symbol = `${region.context}->${value.intervalMember}`;
         return true;
+    }
+
+    function capturePromotion (capture) {
+        const chain = [];
+        for (let region = capture.region; region; region = region.parent) chain.unshift(region);
+        return '(' + chain.flatMap(({parent, context, storage, type}) => [
+            ...(parent ? [`(${context}->parent = ${parent.context})`] : []),
+            `(${context} == &${storage} ? (${context} = game_promote_callback_locals(${context}, sizeof(*${context}), &${type}_roots)) : ${context})`
+        ]).join(', ') + ')';
     }
 
     function isBackgroundRegistration (api) {
@@ -3105,15 +3111,17 @@ game_continue_after_tile_move(${resume});`));
             if (!isIntervalIdentifier(child)) return false;
             const value = scope.get(child.text);
             if (callbackSprites.has(child.text) || contact?.name === child.text ||
-                value && value !== globals.get(child.text) && (!intervalActivation || !value.intervalMember)) {
+                value && value !== globals.get(child.text) && (!intervalActivation || !value.intervalRegion)) {
                 refuse(child, 'Capture a number, Boolean, Sprite, Image or typed list local from a synchronous Arcade setup procedure.');
             }
             if (value && value !== globals.get(child.text)) bindings.set(child.text, value);
             return false;
         });
         if (!bindings.size) return null;
-        intervalActivation.registers = true;
-        return {type: intervalActivation.type, bindings};
+        const capturedRegions = new Set([...bindings.values()].map(value => value.intervalRegion));
+        const region = intervalActivation.regions.findLast(candidate => capturedRegions.has(candidate));
+        for (let ancestor = region; ancestor; ancestor = ancestor.parent) ancestor.retained = true;
+        return {region, type: region.type, bindings};
     }
 
     function declareBackground (key, block, capture, procedure = null, asValue = false) {
@@ -3141,10 +3149,7 @@ game_continue_after_tile_move(${resume});`));
         if (syncCallback(node, 0, true)) {
             const capture = captureCallback(node, scope);
             const symbol = declareBackground(node, workerBlock(node), capture, null, true);
-            const context = capture ?
-                `(interval_context == &interval_storage ? (interval_context = game_promote_callback_locals(
-                    interval_context, sizeof(*interval_context), &${capture.type}_roots)) : interval_context)` :
-                'NULL';
+            const context = capture ? capturePromotion(capture) : 'NULL';
             return `${symbol}_worker(${context})`;
         }
         const procedure = functions.get(procedureReference(node));
@@ -3169,14 +3174,16 @@ game_continue_after_tile_move(${resume});`));
         const capture = captureCallback(callback, scope);
         const symbol = declareBackground(form, workerBlock(callback), capture);
         if (!capture) return `${symbol}_start(${repeat}, false);`;
-        return `if (interval_context == &interval_storage) interval_context = game_promote_callback_locals(
-            interval_context, sizeof(*interval_context), &${capture.type}_roots);
-${symbol}_start(${repeat}, interval_context);`;
+        return `(void)${capturePromotion(capture)};\n${symbol}_start(${repeat}, ${capture.region.context});`;
     }
 
     function installCapturedBindings (scope, capture, storage) {
         for (const [name, value] of capture.bindings) {
-            scope.set(name, {...value, symbol: `${storage}->${value.intervalMember}`});
+            let access = storage;
+            for (let region = capture.region; region !== value.intervalRegion; region = region.parent) {
+                access = `((struct ${region.parent.type} *)${access}->parent)`;
+            }
+            scope.set(name, {...value, symbol: `${access}->${value.intervalMember}`});
         }
     }
 
@@ -3195,10 +3202,18 @@ ${symbol}_start(${repeat}, interval_context);`;
             coordinateExpression(period, scope) : integerExpression(period, scope), site] : [site];
         const start = args.join(', ');
         if (!capture) return `${api}(${start}, __FILE__, __LINE__);`;
-        const {type} = capture;
+        const {type, region} = capture;
         registration.capture = capture;
-        return `interval_context = ${api}_context(${start}, interval_context,
+        if (!region.parent) {
+            return `interval_context = ${api}_context(${start}, interval_context,
         interval_context == &interval_storage, sizeof(struct ${type}), &${type}_roots, __FILE__, __LINE__);`;
+        }
+        const registrationArgs = `${site}, ${capturePromotion(capture)}, false, 0, NULL, __FILE__, __LINE__`;
+        if (!period) return `game_register_frame_context(${registrationArgs});`;
+        return body([
+            `const double arcade_interval_period = ${args[0]};`,
+            `if (!(arcade_interval_period < 0)) game_register_interval_context(arcade_interval_period, ${registrationArgs});`
+        ]);
     }
 
     function handlerBinding (node, scope) {
@@ -3693,17 +3708,49 @@ ${symbol}_start(${repeat}, interval_context);`;
     }
 
     function loopStatement (statement, parentScope, callback, fiber) {
+        const parent = intervalActivation?.region;
+        const index = intervalActivation?.regions.length;
+        const region = parent && {parent, type: `${parent.type}_loop_${index}`,
+            context: `interval_loop_context_${index}`, storage: `interval_loop_storage_${index}`, fields: []};
+        if (region) {
+            intervalActivation.regions.push(region);
+            intervalActivation.region = region;
+        }
+        try {
+            return lowerLoop(statement, parentScope, callback, fiber, region);
+        } finally {
+            if (region) intervalActivation.region = parent;
+        }
+    }
+
+    function intervalStorage (region) {
+        if (!region || (!region.fields.length && !region.retained)) return [];
+        const {type, storage, context} = region;
+        return [`struct ${type} ${storage} = {0};`, `struct ${type} *${context} = &${storage};`];
+    }
+
+    function loopIteration (region, effects) {
+        const reset = intervalStorage(region).length ? [
+            `${region.storage} = (struct ${region.type}){0};`,
+            `${region.context} = &${region.storage};`
+        ] : [];
+        return body([...reset, ...effects]);
+    }
+
+    function lowerLoop (statement, parentScope, callback, fiber, region) {
         const scope = new Map(parentScope);
         const block = statement.statement;
         if (!ts.isBlock(block)) refuse(block, 'Use braces for Arcade loop bodies.');
         if (ts.isForOfStatement(statement)) {
             const list = listExpression(statement.expression, scope);
-            return list ? listForOf(statement, list, scope, callback, fiber) : tileForOf(statement, scope, callback, fiber);
+            return list ? listForOf(statement, list, scope, callback, fiber, region) :
+                tileForOf(statement, scope, callback, fiber, region);
         }
-        const loopBody = () => body([
-            located(statement, loopStep),
-            ...statements(block, new Map(scope), callback, false, true, fiber)
-        ]);
+        const effects = () => [located(statement, loopStep), ...statements(block, new Map(scope), callback, false, true, fiber)];
+        const withStorage = loop => {
+            const storage = intervalStorage(region);
+            return located(statement, storage.length ? body([...storage, loop]) : loop);
+        };
         if (ts.isForStatement(statement)) {
             const {initializer, condition, incrementor} = statement;
             if (!initializer || !ts.isVariableDeclarationList(initializer) || !condition || !incrementor) {
@@ -3711,23 +3758,27 @@ ${symbol}_start(${repeat}, interval_context);`;
             }
             const value = values.declare(initializer, scope);
             if (value.type !== 'number') refuse(initializer, 'Use an integer for-loop counter.');
+            // MakeCode shares the initializer binding throughout a classic for loop.
+            const captured = intervalBinding(value, region?.parent);
             if (fiber) persistFiberValue(fiber, value);
             const test = booleanCondition(condition, scope);
             const update = values.update(incrementor, scope) ||
                 (ts.isBinaryExpression(incrementor) && ts.isIdentifier(incrementor.left) ?
                     values.assignment(incrementor, scope) : null);
             if (!update) refuse(incrementor, 'Update a named Arcade integer in the for loop.');
-            return located(statement, `for (${fiber ? '' : 'int32_t '}${value.symbol} = ${value.initializer}; ${test}; ${update.slice(0, -1)}) ${loopBody()}`);
+            const declaration = fiber || captured ? '' : 'int32_t ';
+            return withStorage(`for (${declaration}${value.symbol} = ${value.initializer}; ${test}; ${update.slice(0, -1)}) ${loopIteration(region, effects())}`);
         }
         const test = booleanCondition(statement.expression, scope);
+        const loopBody = loopIteration(region, effects());
         if (ts.isDoStatement(statement)) {
-            return located(statement, `do ${loopBody()}
+            return withStorage(`do ${loopBody}
 ${located(statement.expression, `while (${test});`)}`);
         }
-        return located(statement, `while (${test}) ${loopBody()}`);
+        return withStorage(`while (${test}) ${loopBody}`);
     }
 
-    function listForOf (statement, list, scope, callback, fiber) {
+    function listForOf (statement, list, scope, callback, fiber, region) {
         const {initializer, statement: block} = statement;
         if (statement.awaitModifier || !ts.isVariableDeclarationList(initializer)) {
             refuse(statement, 'Use for…of with a declared value and an Arcade list.');
@@ -3737,22 +3788,22 @@ ${located(statement.expression, `while (${test});`)}`);
         const sequenceId = spriteLocalCount++;
         const source = {type: list.type, symbol: 'arcade_list_' + sequenceId};
         const index = {type: 'number', symbol: 'arcade_list_index_' + sequenceId};
-        const bindings = [source, index, item];
+        const bindings = intervalBinding(item) ? [source, index] : [source, index, item];
         const locals = fiber ? [] : bindings.map(binding => `${values.cType(binding.type)} ${binding.symbol};`);
         if (fiber) for (const binding of bindings) persistFiberValue(fiber, binding);
-        const loop = body([
-            located(statement, loopStep),
-            `${item.symbol} = game_list_get(${source.symbol}, ${index.symbol}, __FILE__, __LINE__).${field}; (void)${item.symbol};`,
-            ...statements(block, scope, callback, false, true, fiber)
+        const load = `${item.symbol} = game_list_get(${source.symbol}, ${index.symbol}, __FILE__, __LINE__).${field}; (void)${item.symbol};`;
+        const loop = loopIteration(region, [
+            located(statement, loopStep), load, ...statements(block, scope, callback, false, true, fiber)
         ]);
         return located(statement, body([
             ...locals,
+            ...intervalStorage(region),
             `${source.symbol} = ${list.code};`,
             `for (${index.symbol} = 0; ${index.symbol} < game_list_length(${source.symbol}); ${index.symbol}++) ${loop}`
         ]));
     }
 
-    function tileForOf (statement, scope, callback, fiber) {
+    function tileForOf (statement, scope, callback, fiber, region) {
         const {initializer, expression: source, statement: block} = statement;
         if (statement.awaitModifier || !ts.isVariableDeclarationList(initializer) ||
             !ts.isCallExpression(source) || name(source.expression) !== 'tiles.getTilesByType') {
@@ -3768,12 +3819,13 @@ ${located(statement.expression, `while (${test});`)}`);
             persistFiberValue(fiber, selection, selectionType);
             persistFiberValue(fiber, location);
         }
-        const loop = body([
+        const loop = loopIteration(region, [
             located(statement, loopStep),
             ...statements(block, scope, callback, false, true, fiber)
         ]);
         return located(statement, body([
             ...locals,
+            ...intervalStorage(region),
             `game_select_tiles(&${selection.symbol}, ${imageReference(image)});`,
             `while ((${location.symbol} = game_next_selected_tile(&${selection.symbol})).valid) ${loop}`
         ]));
@@ -3806,17 +3858,40 @@ if (game_has_ended()) goto arcade_script_end;`;
 
     let procedureCallCount = 0;
     let procedureReturn;
+    function declareIntervalRegion (region) {
+        const {type, fields, parent, retained} = region;
+        if (!fields.length && !retained) return;
+        // The host follows the first field of a promoted child during collection.
+        const members = [...(parent ? ['void *parent;'] : []), ...fields.map(field => `${field.storage} ${field.member};`)];
+        intervalDeclarations.push(`struct ${type} ${body(members.length ? members : ['unsigned char reserved;'])};`);
+        if (!retained) return;
+        const roots = parent ? ['.has_parent = true,'] : [];
+        for (const [kind, matches] of [
+            ['sprite', type => type === SPRITE_REFERENCE], ['image', type => type === IMAGE_REFERENCE],
+            ['list', type => LIST_ELEMENTS.has(type)], ['worker', type => type === BACKGROUND_WORKER]
+        ]) {
+            const members = fields.filter(field => matches(field.type));
+            if (!members.length) continue;
+            const array = `${type}_${kind}_offsets`;
+            const offsets = members.map(({member}) => `offsetof(struct ${type}, ${member})`).join(', ');
+            intervalDeclarations.push(`static const size_t ${array}[] = {${offsets}};`);
+            roots.push(`.${kind}_offsets = ${array}, .${kind}_count = ${members.length},`);
+        }
+        intervalDeclarations.push(`static const struct arcade_callback_roots ${type}_roots ${roots.length ?
+            '= ' + body(roots) + ';' : '= {0};'}`);
+    }
+
     function procedureStatements (procedure, scope, fiber, end) {
         const previous = procedureReturn, callerActivation = intervalActivation;
         const candidates = intervalOwners.get(procedure.definition);
         const type = `arcade_interval_context_${procedure.symbol}`;
-        intervalActivation = candidates && !fiber && !end ?
-            {procedure: procedure.definition, type, candidates, fields: []} : null;
+        const root = {type, context: 'interval_context', storage: 'interval_storage', fields: []};
+        intervalActivation = candidates && !fiber && !end ? {candidates, region: root, regions: [root]} : null;
         const copyParameters = [];
         if (intervalActivation) {
-            for (const [index, parameter] of procedure.parameters.entries()) {
+            for (const parameter of procedure.parameters) {
                 const binding = {...parameter};
-                if (intervalBinding(binding, procedure.definition.parameters[index])) {
+                if (intervalBinding(binding)) {
                     scope.set(binding.name, binding);
                     copyParameters.push(`${binding.symbol} = ${parameter.symbol};`);
                 }
@@ -3834,31 +3909,9 @@ if (game_has_ended()) goto arcade_script_end;`;
         try {
             const lines = statements(procedure.definition.body, scope, false, false, false, fiber);
             if (lines.some(line => line.includes('arcade_begin_number_handler('))) procedure.dispatchesHandler = true;
-            const fields = intervalActivation?.fields;
-            if (!fields?.length) return lines;
-            intervalDeclarations.push(`struct ${type} ${body(fields.map(field => `${field.storage} ${field.member};`))};`);
-            // A setup may use fields only for ordinary code if all its registrations were unreachable.
-            if (intervalActivation.registers) {
-                const roots = [];
-                for (const [kind, matches] of [
-                    ['sprite', type => type === SPRITE_REFERENCE], ['image', type => type === IMAGE_REFERENCE],
-                    ['list', type => LIST_ELEMENTS.has(type)], ['worker', type => type === BACKGROUND_WORKER]
-                ]) {
-                    const members = fields.filter(field => matches(field.type));
-                    if (!members.length) continue;
-                    const array = `${type}_${kind}_offsets`;
-                    const offsets = members.map(({member}) => `offsetof(struct ${type}, ${member})`).join(', ');
-                    intervalDeclarations.push(`static const size_t ${array}[] = {${offsets}};`);
-                    roots.push(`.${kind}_offsets = ${array}, .${kind}_count = ${members.length},`);
-                }
-                intervalDeclarations.push(`static const struct arcade_callback_roots ${type}_roots ${roots.length ?
-                    '= ' + body(roots) + ';' : '= {0};'}`);
-            }
-            return [
-                `struct ${type} interval_storage = {0};`,
-                `struct ${type} *interval_context = &interval_storage;`,
-                ...copyParameters, ...lines
-            ];
+            if (!intervalActivation) return lines;
+            for (const region of intervalActivation.regions) declareIntervalRegion(region);
+            return [...intervalStorage(root), ...copyParameters, ...lines];
         } finally {
             intervalActivation = callerActivation;
             procedureReturn = previous;
@@ -3911,7 +3964,7 @@ if (game_has_ended()) goto arcade_script_end;`;
             }
             const storage = {name: bar.name.text, type: SPRITE_REFERENCE, mutable: false,
                 symbol: (status ? 'arcade_local_status_' : 'arcade_local_sprite_') + spriteLocalCount++};
-            const captured = !status && intervalBinding(storage, statement);
+            const captured = !status && intervalBinding(storage);
             if (fiber) persistFiberValue(fiber, storage, 'struct arcade_sprite_ref');
             const id = storage.symbol;
             const lookup = playerLookup || isStatusLookup(bar.initializer);
@@ -3928,7 +3981,7 @@ if (game_has_ended()) goto arcade_script_end;`;
         }
         const value = values.declareBinding(bar, scope, undefined, true);
         const type = storageType(value);
-        const captured = intervalBinding(value, statement);
+        const captured = intervalBinding(value);
         if (fiber) persistFiberValue(fiber, value);
         return located(source, `${fiber || captured ? '' : type + ' '}${value.symbol} = ${value.initializer}; (void)${value.symbol};`);
     }

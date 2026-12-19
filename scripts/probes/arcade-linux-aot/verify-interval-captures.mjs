@@ -65,12 +65,93 @@ const suspended = await replay('periodic-captured-continuation', [
     'controller.A.onEvent(ControllerButtonEvent.Pressed, () => { armed = true })'
 ].join('\n'), 25, {4: '+a', 5: '-a'}, [0, 3, 5, 6, 8, 18, 19, 21, 24]);
 
+const loopShared = await replay('periodic-iteration-and-shared-state', [
+    'let marker = sprites.create(img`77`, SpriteKind.Player)',
+    'marker.setPosition(20, 35)',
+    'function install() {',
+    '    let shared = 0',
+    '    for (let index = 0; index < 2; index++) {',
+    '        let turn = index',
+    '        let step = index * 3 + 1',
+    '        game.onUpdateInterval(80, () => {',
+    '            shared += 1',
+    '            step += 1',
+    '            marker.x += step + turn + index',
+    '        })',
+    '        game.onUpdateInterval(80, () => { marker.y = 35 + shared + step })',
+    '        step += 3',
+    '        if (index === 0) continue',
+    '        step += 1',
+    '    }',
+    '}',
+    'install()'
+].join('\n'), 16);
+
+const nested = await replay('periodic-nested-list-iteration-captures', [
+    'let first = sprites.create(img`77`, SpriteKind.Food)',
+    'let second = sprites.create(img`88`, SpriteKind.Food)',
+    'first.setPosition(20, 35)',
+    'second.setPosition(25, 75)',
+    'function install() {',
+    '    let shared = 0',
+    '    for (const actor of sprites.allOfKind(SpriteKind.Food)) {',
+    '        let step = 1',
+    '        for (let index = 0; index < 2; index++) {',
+    '            game.onUpdateInterval(100, () => {',
+    '                step += 1',
+    '                shared += 1',
+    '                actor.x += step + index + shared',
+    '            })',
+    '        }',
+    '    }',
+    '}',
+    'install()',
+    'controller.A.onEvent(ControllerButtonEvent.Pressed, () => {',
+    '    first.destroy()',
+    '    let replacement = sprites.create(img`99`, SpriteKind.Enemy)',
+    '    replacement.setPosition(138, 50)',
+    '})'
+].join('\n'), 20, {7: '+a', 8: '-a'});
+
+const workers = await replay('background-loop-iteration-captures', [
+    'let marker = sprites.create(img`77`, SpriteKind.Player)',
+    'marker.setPosition(20, 45)',
+    'function install() {',
+    '    let shared = 0',
+    '    for (let index = 0; index < 2; index++) {',
+    '        let stride = index + 1',
+    '        const ink: Image[] = [marker.image.clone()]',
+    '        control.runInParallel(() => {',
+    '            pause(75 * stride)',
+    '            shared += 1',
+    '            ink[0].setPixel(1, 0, stride + 3)',
+    '            marker.setImage(ink[0])',
+    '            marker.x += shared + stride',
+    '        })',
+    '        stride += 1',
+    '    }',
+    '}',
+    'install()'
+].join('\n'), 20, {}, [0, 3, 5, 6, 9, 10, 13, 16, 19]);
+
+const workerExit = join(output, 'loop-worker-collection');
+await mkdir(workerExit);
+const workerFrames = execFileSync(join(output, workers.name, 'arcade-probe'), ['--probe', workerExit, 'wait=500'], {
+    env: {...process.env, SDL_VIDEODRIVER: 'dummy', SDL_AUDIODRIVER: 'dummy'}, encoding: 'utf8', timeout: 5000
+}).trim().split('\n').map(line => JSON.parse(line));
+const workerCollection = workerFrames.at(-1).callbackContexts;
+assert.deepEqual(workerCollection, {allocated: 3, live: 0});
+console.log('Reclaimed both loop worker contexts and their shared parent.');
+
 const restartSource = [
     'let marker = sprites.create(img`77`, SpriteKind.Player)',
     'marker.setPosition(20, 40)',
     'function install(actor: Sprite) {',
     '    let count = 0',
-    '    game.onUpdateInterval(60, () => { count += 1; actor.x += count })',
+    '    for (let index = 0; index < 2; index++) {',
+    '        let turn = index',
+    '        game.onUpdateInterval(60, () => { count += 1; actor.x += count + turn })',
+    '    }',
     '}',
     'install(marker)',
     'controller.A.onEvent(ControllerButtonEvent.Pressed, () => { game.gameOver(true) })'
@@ -90,4 +171,4 @@ assert.deepEqual(restart, positions(frames.slice(0, 4)));
 assert.ok(restart.at(-1)[1][0] > restart[0][1][0]);
 console.log('Periodic closure state resets across an in-app restart.');
 
-await writeFile(join(output, 'receipt.json'), JSON.stringify({shared, retained, suspended, restart}, null, 2) + '\n');
+await writeFile(join(output, 'receipt.json'), JSON.stringify({shared, retained, suspended, loopShared, nested, workers, workerCollection, restart}, null, 2) + '\n');
