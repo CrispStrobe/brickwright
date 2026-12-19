@@ -175,6 +175,67 @@ void game_fill_image_rect(const struct arcade_image *image, int32_t x, int32_t y
     if (fill_image_region(item, x, y, width, height, color, source, line)) refresh_image_sprites(item);
 }
 
+struct polygon_point { int32_t x, y; };
+
+static void polygon_edge_span(struct polygon_point a, struct polygon_point b, int32_t x,
+        int32_t *top, int32_t *bottom) {
+    if (a.x > b.x) {
+        const struct polygon_point swap = a;
+        a = b;
+        b = swap;
+    }
+    if (x < a.x || x > b.x) return;
+    const int64_t dx = b.x - a.x;
+    const int64_t dy = llabs((int64_t)b.y - a.y);
+    const int direction = b.y < a.y ? -1 : 1;
+    const int64_t column = x - a.x;
+    int64_t first = 0, last = dy;
+    // The pinned rasterizer's Bresenham edges advance on a strict midpoint
+    // comparison. Invert that comparison for steep edges so clipped columns
+    // and offscreen rows can be skipped without changing the boundary pixels.
+    if (dx > dy) {
+        first = last = (2 * column * dy + dx - 1) / (2 * dx);
+    } else if (dx) {
+        const int64_t divisor = 2 * dx;
+        const int64_t lower = 2 * column * dy - dy + 1;
+        const int64_t upper = 2 * (column + 1) * dy - dy;
+        first = lower <= 0 ? 0 : (lower + divisor - 1) / divisor;
+        last = smaller64(dy, upper / divisor);
+    }
+    const int32_t start = a.y + direction * (direction > 0 ? first : last);
+    const int32_t end = a.y + direction * (direction > 0 ? last : first);
+    if (start < *top) *top = start;
+    if (end > *bottom) *bottom = end;
+}
+
+void game_fill_image_polygon4(const struct arcade_image *image, const int32_t points[8], int32_t color,
+        const char *source, int line) {
+    struct owned_image *target = writable_image(image, source, line);
+    struct polygon_point vertices[4];
+    int32_t left = image->width, right = -1;
+    for (unsigned index = 0; index < 4; index++) {
+        const int32_t x = points[index * 2], y = points[index * 2 + 1];
+        if (x < -POSITION_LIMIT || x > POSITION_LIMIT || y < -POSITION_LIMIT || y > POSITION_LIMIT) {
+            SDL_SetError("%s:%d: Arcade polygon vertices are outside the guarded coordinate range", source, line);
+            fail("Fill Arcade polygon");
+        }
+        vertices[index] = (struct polygon_point){x, y};
+        if (x < left) left = x;
+        if (x > right) right = x;
+    }
+    if (left < 0) left = 0;
+    if (right >= image->width) right = image->width - 1;
+    bool changed = false;
+    for (int32_t x = left; x <= right; x++) {
+        int32_t top = image->height, bottom = -1;
+        for (unsigned edge = 0; edge < 4; edge++) {
+            polygon_edge_span(vertices[edge], vertices[(edge + 1) % 4], x, &top, &bottom);
+        }
+        changed |= fill_image_region(target, x, top, 1, bottom - top + 1, color, source, line);
+    }
+    if (changed) refresh_image_sprites(target);
+}
+
 void game_draw_image_rect(const struct arcade_image *image, int32_t x, int32_t y, int32_t width,
         int32_t height, int32_t color, const char *source, int line) {
     struct owned_image *item = writable_image(image, source, line);

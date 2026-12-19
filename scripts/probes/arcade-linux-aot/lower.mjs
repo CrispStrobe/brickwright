@@ -2503,6 +2503,16 @@ game_continue_after_tile_move(${resume});`));
                 `${method}(${[...ordered, ...options].join(', ')}, __FILE__, __LINE__)`) + ';';
         }
         const api = name(form.expression);
+        if (api === 'helpers.imageFillPolygon4' && !scope.has('helpers') && !functions.has(api)) {
+            const nodes = call(form, 10);
+            const [image, ...coordinates] = nodes;
+            if (!usesSpriteImages && constantImage(image, scope)) refuse(image, 'Clone the read-only Arcade image before changing its pixels.');
+            const operands = [{type: IMAGE_REFERENCE, code: checkedImage(image, scope)},
+                ...coordinates.map(node => ({type: 'number', code: coordinateOperand(node, scope) ?
+                    `game_to_int32(${coordinateExpression(node, scope)})` : integerExpression(node, scope)}))];
+            return sequence(nodes, operands, ([target, ...points]) =>
+                `game_fill_image_polygon4(${target}, (int32_t[8]){${points.slice(0, -1).join(', ')}}, ${points.at(-1)}, __FILE__, __LINE__);`);
+        }
         if (frameRegistrations.has(form)) return registerFrameCallback(form, scope);
         if (isBackgroundRegistration(api)) return registerBackground(form, scope);
         const timer = timerCall(form, scope, api);
