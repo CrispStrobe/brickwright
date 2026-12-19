@@ -5603,6 +5603,19 @@ static struct arcade_fiber *new_timer(void (*run)(struct arcade_fiber *), size_t
     return fiber;
 }
 
+void game_schedule_timeout(void (*run)(struct arcade_fiber *), size_t local_size, double delay,
+        void *captures, size_t capture_size, const struct arcade_callback_roots *roots) {
+    if (hud.game_over || !(delay >= 0)) return;
+    if (!isfinite(delay) || delay > INT32_MAX) {
+        SDL_SetError("Arcade timeout is outside the guarded millisecond range");
+        fail("Schedule Arcade timeout");
+    }
+    struct arcade_fiber *fiber = new_timer(run, local_size);
+    if (capture_size) fiber->callback_locals = game_promote_callback_locals(captures, capture_size, roots);
+    // A zero timeout runs asynchronously, but may still update the next draw.
+    schedule_fiber(fiber, clock_millis + (uint32_t)ceil(delay), false);
+}
+
 void game_schedule_timer(void (*run)(struct arcade_fiber *), size_t size, int32_t delay,
         struct arcade_fiber **pending) {
     if (hud.game_over) return;
