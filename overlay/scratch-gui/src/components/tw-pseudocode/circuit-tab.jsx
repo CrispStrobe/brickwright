@@ -868,7 +868,7 @@ class CircuitTab extends React.Component {
         }
         // The receiver can remount while its component module stays cached.
         this._replayCircuitFile();
-        // TitledHOC resets the title to “BrickWright Project” when the
+        // TitledHOC resets the title to “CrispWright Project” when the
         // load/create state settles. Publish an example's name after that
         // transition, rather than racing it immediately after vm.loadProject.
         if (this.state.pendingExampleTitle && prevProps.isProjectCreating &&
