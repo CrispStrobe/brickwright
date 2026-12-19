@@ -2814,11 +2814,33 @@ function install() {
 install()
 `;
     const c = lowerArcadeProbe(source, 'loop-capture.ts');
-    assert.match(c, /for \(interval_context->value_\d+ = 0;/);
-    assert.match(c, /interval_loop_storage_1 = \(struct arcade_interval_context_arcade_procedure_0_loop_1\)\{0\};/);
-    assert.match(c, /interval_loop_context_1->parent = interval_context/);
+    assert.match(c, /for \(interval_context->field_\d+ = 0;/);
+    assert.match(c, /interval_loop_1_storage = \(struct arcade_interval_context_arcade_procedure_0_loop_1\)\{0\};/);
+    assert.match(c, /interval_loop_1_context->parent = interval_context/);
     assert.match(c, /\.has_parent = true/);
     assert.match(c, /struct arcade_interval_context_arcade_procedure_0 \*\)interval_context_1->parent/);
+});
+
+test('Arcade suspending setups share a callback layout and trace isolated fiber storage', () => {
+    const source = `
+let total = 0
+function install(value: number) {
+    const colors: number[] = [value]
+    pause(40)
+    game.onUpdateInterval(80, () => { total += colors[0] })
+    pause(80)
+    colors[0] = 2
+}
+install(1)
+install(2)
+`;
+    const c = lowerArcadeProbe(source, 'suspending-setup.ts');
+    assert.equal(c.match(/struct arcade_interval_context_arcade_procedure_0 \{/g)?.length, 1);
+    assert.equal(c.match(/game_register_interval_context\(arcade_interval_period, 1,/g)?.length, 2);
+    assert.match(c, /offsetof\(struct arcade_startup_script_0_locals, interval_storage_arcade_procedure_return_\d+\.field_\d+\)/);
+    assert.match(c, /game_track_fiber_contexts\(fiber, context_offsets, 1\)/);
+    assert.match(c, /interval_promoted_arcade_procedure_return_\d+ = NULL;/);
+    assert.match(c, /case 1: \{[\s\S]*game_frame_callback_locals\(frame_cursor\)/);
 });
 
 test('named periodic scripts preserve the registry cursor across frame suspension', () => {
@@ -3082,7 +3104,7 @@ test('Arcade forwards background workers through waiting procedures and concise 
     ].join('\n');
     const code = lowerArcadeProbe(source, 'forwarded-workers.ts');
     assert.match(code, /game_track_fiber_workers\(fiber, worker_offsets, 1\)/);
-    assert.match(code, /offsetof\(struct [^,]+, value_\d+\)/);
+    assert.match(code, /offsetof\(struct [^,]+, field_\d+\)/);
     assert.match(code, /game_start_worker\(locals->value_\d+_call_\d+, false,/);
     assert.equal((code.match(/arcade_background_\d+_worker\(NULL\)/g) || []).length, 2);
     assert.equal(new Set(code.match(/arcade_background_\d+_worker\(NULL\)/g)).size, 1);

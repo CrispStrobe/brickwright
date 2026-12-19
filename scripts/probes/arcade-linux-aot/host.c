@@ -4911,6 +4911,8 @@ struct arcade_fiber {
     struct arcade_text_value text_answer;
     const size_t *sprite_offsets, *image_offsets, *list_offsets, *worker_offsets;
     size_t sprite_offset_count, image_offset_count, list_offset_count, worker_offset_count;
+    const size_t *context_offsets;
+    size_t context_offset_count;
     uint64_t due, order, timeout;
     unsigned step;
     struct arcade_button_queue queue;
@@ -5142,17 +5144,22 @@ static void mark_worker_bindings(const void *storage, const size_t *offsets, siz
     }
 }
 
-static void mark_fiber_workers(const struct arcade_fiber *fiber) {
+static void mark_fiber_callbacks(const struct arcade_fiber *fiber) {
     mark_callback_locals(fiber->callback_locals);
     mark_worker_bindings(fiber->locals, fiber->worker_offsets, fiber->worker_offset_count);
+    const unsigned char *locals = fiber->locals;
+    for (size_t field = 0; field < fiber->context_offset_count; field++) {
+        void *const *context = (const void *)(locals + fiber->context_offsets[field]);
+        mark_callback_locals(*context);
+    }
 }
 
 static void collect_callback_contexts(void) {
     if (!callback_contexts) return;
     for (unsigned index = 0; index < frame_callback_count; index++) mark_callback_locals(frame_callbacks[index].locals);
-    for (unsigned index = 0; index < MAX_FIBERS; index++) mark_fiber_workers(&fibers[index]);
-    mark_fiber_workers(&startup_script);
-    mark_fiber_workers(&frame_script);
+    for (unsigned index = 0; index < MAX_FIBERS; index++) mark_fiber_callbacks(&fibers[index]);
+    mark_fiber_callbacks(&startup_script);
+    mark_fiber_callbacks(&frame_script);
     while (pending_callback_marks) {
         struct arcade_callback_context *context = pending_callback_marks;
         pending_callback_marks = context->mark_next;
@@ -5322,6 +5329,11 @@ void game_start_worker(struct arcade_worker worker, bool repeat, const char *sou
 void game_track_fiber_workers(struct arcade_fiber *fiber, const size_t *offsets, size_t count) {
     fiber->worker_offsets = offsets;
     fiber->worker_offset_count = count;
+}
+
+void game_track_fiber_contexts(struct arcade_fiber *fiber, const size_t *offsets, size_t count) {
+    fiber->context_offsets = offsets;
+    fiber->context_offset_count = count;
 }
 
 static struct arcade_fiber *new_timer(void (*run)(struct arcade_fiber *), size_t size) {

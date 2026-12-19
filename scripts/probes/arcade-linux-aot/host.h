@@ -397,6 +397,7 @@ void game_start_captured_fiber(void (*run)(struct arcade_fiber *), size_t local_
 void *game_fiber_callback_locals(const struct arcade_fiber *fiber);
 void game_start_worker(struct arcade_worker worker, bool repeat, const char *source, int line);
 void game_track_fiber_workers(struct arcade_fiber *fiber, const size_t *offsets, size_t count);
+void game_track_fiber_contexts(struct arcade_fiber *fiber, const size_t *offsets, size_t count);
 void game_schedule_timer(void (*run)(struct arcade_fiber *), size_t size, int32_t delay,
     struct arcade_fiber **pending);
 void game_throttle_timer(void (*run)(struct arcade_fiber *), size_t size, int32_t delay, uint64_t *until);
