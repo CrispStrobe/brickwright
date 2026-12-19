@@ -277,8 +277,11 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
 
     function inferResult (definition, callType, imageSource, realSource) {
         const empty = Symbol('empty image branch');
+        const emptyList = Symbol('empty list branch');
         function combine (left, right) {
             if (left === right) return left;
+            if (left === emptyList && LIST_ELEMENTS.has(right)) return right;
+            if (right === emptyList && LIST_ELEMENTS.has(left)) return left;
             if ((left === 'number' && right === 'real') || (left === 'real' && right === 'number')) return 'real';
             if ((left === empty && right === IMAGE_REFERENCE) || (right === empty && left === IMAGE_REFERENCE)) return IMAGE_REFERENCE;
             return null;
@@ -290,6 +293,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             const annotation = node.type?.getText(file);
             let type = null;
             if (annotation === 'Image') type = IMAGE_REFERENCE;
+            else if (annotation === 'Sprite') type = SPRITE_REFERENCE;
             else if (node.type?.kind === kinds.BooleanKeyword) type = 'boolean';
             else if (node.type?.kind === kinds.NumberKeyword || numericEnums.has(annotation)) type = 'number';
             else if (node.type?.kind === kinds.StringKeyword) type = 'text';
@@ -332,7 +336,8 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             if (node.kind === kinds.NullKeyword) return empty;
             if (ts.isIdentifier(node)) return identifierType(node) ?? (node.text === 'undefined' ? empty : null);
             if (imageSource(node)) return IMAGE_REFERENCE;
-            if (ts.isArrayLiteralExpression(node) && node.elements.length) {
+            if (ts.isArrayLiteralExpression(node)) {
+                if (!node.elements.length) return emptyList;
                 const element = infer(node.elements[0]);
                 for (const [type, item] of LIST_ELEMENTS) {
                     if (item.type === element && node.elements.every(entry => infer(entry) === element)) return type;
@@ -354,6 +359,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
                     if (target.name.text === 'shift' || target.name.text === '_pickRandom') {
                         return LIST_ELEMENTS.get(receiver)?.type ?? null;
                     }
+                    if (receiver === SPRITE_LIST && target.name.text === 'filter') return SPRITE_LIST;
                     if (receiver === NUMBER_LIST && target.name.text === 'indexOf') return 'number';
                 }
                 return callType(node);
@@ -390,14 +396,14 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             if (ts.isFunctionLike(node) || unsupported) return;
             if (ts.isReturnStatement(node) && node.expression) {
                 const returned = infer(node.expression);
-                if (returned === empty) emptyReturn ??= node.expression;
+                if (returned === empty || returned === emptyList) emptyReturn ??= node.expression;
                 if (returned) type = type ? combine(type, returned) : returned;
                 if (!returned || !type) unsupported = node.expression;
             }
             ts.forEachChild(node, visit);
         }
         visit(definition.body);
-        if (type === empty) unsupported = emptyReturn;
+        if (type === empty || type === emptyList) unsupported = emptyReturn;
         return {type: unsupported ? null : type, unsupported};
     }
 

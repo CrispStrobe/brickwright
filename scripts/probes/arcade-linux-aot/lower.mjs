@@ -263,6 +263,7 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
     const frameRegistrations = new Map();
     const intervalOwners = new Map();
     const intervalDeclarations = [];
+    const spriteFilters = [];
     const intervalLayouts = new Map();
     let intervalActivation = null;
     const backgroundFibers = new Map();
@@ -317,7 +318,7 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         isSpriteImageMember(node) ||
         (ts.isCallExpression(node) && (functions.get(procedureId(node))?.resultType ||
             name(node.expression) === 'image.create' ||
-            ts.isPropertyAccessExpression(node.expression) && ['clone', 'shift', '_pickRandom'].includes(node.expression.name.text))) ||
+            ts.isPropertyAccessExpression(node.expression) && ['clone', 'shift', '_pickRandom', 'filter'].includes(node.expression.name.text))) ||
         Boolean(ts.forEachChild(node, child => hasEvaluationEffect(child) || undefined));
     const temporary = type => {
         const slot = 'arcade_argument_' + sequenceSlots.length;
@@ -652,6 +653,7 @@ game_continue_after_tile_move(${resume});`));
             if (callee) return callee.resultType;
             const api = name(operation.expression);
             if (api === 'image.create') return IMAGE_REFERENCE;
+            if (api === 'sprites.allOfKind') return SPRITE_LIST;
             const member = operation.expression;
             if (ts.isPropertyAccessExpression(member) && ts.isIdentifier(member.expression) &&
                 actionAnimationNames.has(member.expression.text)) {
@@ -1125,6 +1127,11 @@ game_continue_after_tile_move(${resume});`));
         if (binding && LIST_ELEMENTS.has(binding.type)) return {type: binding.type, code: binding.symbol};
         const row = listItem(node, scope, NUMBER_LIST);
         if (row) return row;
+        if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) &&
+            node.expression.name.text === 'filter' && !node.expression.questionDotToken) {
+            const list = listExpression(node.expression.expression, scope);
+            if (list?.type === SPRITE_LIST) return spriteListFilter(node, list, scope);
+        }
         if (ts.isCallExpression(node)) {
             const procedure = functions.get(procedureId(node));
             if (procedure && LIST_ELEMENTS.has(procedure.resultType)) {
@@ -1224,6 +1231,62 @@ game_continue_after_tile_move(${resume});`));
         const code = sequence(nodes, args, ([receiver, value, start = '0']) =>
             `game_list_number_index_of(${receiver}, ${value}, ${start}, __FILE__, __LINE__)`);
         return {type: 'number', code};
+    }
+
+    function spriteListFilter (form, list, scope) {
+        const [predicate] = call(form, 1);
+        const callback = unwrapHandler(predicate);
+        if (!ts.isArrowFunction(callback) || ts.isBlock(callback.body) || callback.parameters.length !== 1 ||
+            callback.modifiers || callback.typeParameters) {
+            refuse(callback, 'Use an Arcade Sprite filter with one parameter and a Boolean expression.');
+        }
+        const parameter = callback.parameters[0];
+        if (!ts.isIdentifier(parameter.name) || parameter.dotDotDotToken || parameter.initializer ||
+            parameter.questionToken || parameter.type && name(parameter.type) !== 'Sprite') {
+            refuse(parameter, 'Use a Sprite parameter for the Arcade list filter.');
+        }
+        const filterScope = new Map(globals);
+        const item = parameter.name.text;
+        filterScope.set(item, {name: item, type: SPRITE_REFERENCE, symbol: 'item.sprite', mutable: false});
+        const nodes = [form.expression.expression], args = [list];
+        const fields = ['struct arcade_list *source'];
+        const captures = new Set([item]);
+        containsOperation(callback.body, node => {
+            if (!isIntervalIdentifier(node) || captures.has(node.text)) return false;
+            if (callbackSprites.has(node.text) || contact?.name === node.text) {
+                refuse(node, 'Pass collision participants through a named Arcade procedure before filtering.');
+            }
+            const value = scope.get(node.text);
+            if (!value || value === globals.get(node.text)) return false;
+            captures.add(node.text);
+            const symbol = 'captured_' + fields.length;
+            const type = value.type === 'sprite' ? SPRITE_REFERENCE : value.type;
+            if (!values.cType(type)) refuse(node, 'Capture a typed Arcade value in the Sprite list filter.');
+            nodes.push(node);
+            args.push(listValue(node, scope, type));
+            fields.push(`${values.cType(type)} ${symbol}`);
+            filterScope.set(node.text, {...value, type, symbol, state: false, mutable: false});
+            return false;
+        });
+        const symbol = 'arcade_sprite_filter_' + spriteFilters.length;
+        const entry = {prototype: `static struct arcade_list *${symbol}(${fields.join(', ')});`};
+        spriteFilters.push(entry);
+        const keep = booleanCondition(callback.body, filterScope);
+        entry.definition = `static struct arcade_list *${symbol}(${fields.join(', ')}) {
+    if (!source) {
+        fprintf(stderr, "%s:%d: Filter an initialized Arcade Sprite list.\\n", __FILE__, __LINE__);
+        exit(EXIT_FAILURE);
+    }
+    struct arcade_list *result = game_create_list(ARCADE_LIST_SPRITE, 0, NULL, __FILE__, __LINE__);
+    const int32_t length = game_list_length(source);
+    for (int32_t index = 0; index < length && index < game_list_length(source); index++) {
+        arcade_loop_step(arcade_loop_budget, arcade_loop_budget == &arcade_startup_loop_budget, __FILE__, __LINE__);
+        const struct arcade_list_item item = game_list_get(source, index, __FILE__, __LINE__);
+        if (${keep}) game_list_push(result, item, __FILE__, __LINE__);
+    }
+    return result;
+}`;
+        return {type: SPRITE_LIST, code: sequence(nodes, args, ordered => `${symbol}(${ordered.join(', ')})`)};
     }
 
     function listMethod (form, scope) {
@@ -4784,11 +4847,12 @@ arcade_resume_${step}:;`);
         ...worldmapInitializers, ...[...emittedImages.values()].flatMap(image => image.declarations),
         ...[...sourceImageBindings.values()].map(symbol => `static const struct arcade_image *${symbol};`),
         ...animationFrames, ...movementPaths, ...music.declarations, ...registrationFlags, ...intervalDeclarations,
+        ...spriteFilters.map(filter => filter.prototype),
         'static unsigned *arcade_loop_budget, arcade_startup_loop_budget;'
     ];
     const definitions = [
         ...spriteBindings, ...declared, ...namespaceStates, ...handlerDeclarations, ...lifecycleDeclarations,
-        ...timerKeys, ...timerDeclarations, ...backgroundDeclarations, ...procedures, ...compiledHandlers.values(), ...hudHandlers,
+        ...timerKeys, ...timerDeclarations, ...backgroundDeclarations, ...procedures, ...spriteFilters.map(filter => filter.definition), ...compiledHandlers.values(), ...hudHandlers,
         ...lifecycleHandlers, ...statusHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers,
         ...generatedBackground, ...startupPredicates, ...startup, ...frameCode, ...timerCode, ...controllerHandlers,
         `const struct arcade_player_input arcade_player_inputs[ARCADE_PLAYERS] = ${controllerTable};`
