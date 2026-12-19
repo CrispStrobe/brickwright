@@ -319,7 +319,8 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         }
         return randomness.get(node);
     };
-    const hasEvaluationEffect = node => values.isUpdate(node) ||
+    const coordinateCalls = new WeakSet();
+    const hasEvaluationEffect = node => coordinateCalls.has(node) || values.isUpdate(node) ||
         isSpriteImageMember(node) ||
         (ts.isCallExpression(node) && (functions.get(procedureId(node))?.resultType ||
             name(node.expression) === 'image.create' || BUFFER_CONSTRUCTORS.has(name(node.expression)) ||
@@ -1751,6 +1752,13 @@ game_continue_after_tile_move(${resume});`));
     }
 
     function arcadeExpression (form, scope, expectedType) {
+        if (ts.isIdentifier(form) && scope.get(form.text)?.coordinateClosure) {
+            refuse(form, 'Call this local Arcade coordinate function directly.');
+        }
+        if (ts.isCallExpression(form) && ts.isIdentifier(form.expression)) {
+            const closure = scope.get(form.expression.text)?.coordinateClosure;
+            if (closure) return callCoordinateClosure(form, closure, scope);
+        }
         if (isSceneKindIndex(form)) return {type: SCENE_KIND_INDEX, code: 'game_scene_kind_index()'};
         if (expectedType === 'boolean') {
             const present = indexedSpriteSet(form, scope, false);
@@ -4365,7 +4373,90 @@ if (game_has_ended()) goto arcade_script_end;`;
         return body([...bindings, ...effects]);
     }
 
+    function coordinateClosureOwner (node) {
+        while (node.parent && !ts.isFunctionLike(node)) node = node.parent;
+        return node;
+    }
+
+    function declareCoordinateClosure (bar, arrow, scope) {
+        if (!(bar.parent.flags & ts.NodeFlags.Const) || !ts.isIdentifier(bar.name) || bar.type ||
+            scope.has(bar.name.text) || reserved.has(bar.name.text) || arrow.modifiers?.length ||
+            arrow.typeParameters?.length || arrow.type && arrow.type.kind !== ts.SyntaxKind.NumberKeyword) {
+            refuse(bar, 'Declare an Arcade coordinate arrow as a uniquely named local const.');
+        }
+        const names = new Set([bar.name.text]);
+        const parameters = arrow.parameters.map(parameter => {
+            const type = parameter.type?.kind === ts.SyntaxKind.NumberKeyword ? 'number' :
+                parameter.type?.kind === ts.SyntaxKind.BooleanKeyword ? 'boolean' : null;
+            if (!type || !ts.isIdentifier(parameter.name) || names.has(parameter.name.text) ||
+                reserved.has(parameter.name.text) || parameter.dotDotDotToken || parameter.modifiers?.length ||
+                parameter.questionToken && (type !== 'boolean' || parameter.initializer)) {
+                refuse(parameter, 'Give Arcade coordinate arrows named number or Boolean parameters.');
+            }
+            const fallback = parameter.initializer;
+            if (fallback && (type === 'number' ? !ts.isNumericLiteral(fallback) :
+                ![ts.SyntaxKind.TrueKeyword, ts.SyntaxKind.FalseKeyword].includes(fallback.kind))) {
+                refuse(fallback, 'Use a number or Boolean literal for an Arcade coordinate default.');
+            }
+            const key = parameter.name.text;
+            names.add(key);
+            return {key, type, optional: Boolean(parameter.questionToken), fallback};
+        });
+        const optional = new Set(parameters.filter(parameter => parameter.optional).map(parameter => parameter.key));
+        function check (node) {
+            if (ts.isFunctionLike(node) || values.isUpdate(node) || ts.isBinaryExpression(node) &&
+                node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && node.operatorToken.kind <= ts.SyntaxKind.LastAssignment) {
+                refuse(node, 'Use a read-only expression in an Arcade coordinate arrow.');
+            }
+            if (ts.isCallExpression(node) && !(INTEGER_MATH.has(name(node.expression)) ||
+                MOTION_MATH.has(name(node.expression)) || CENTER_ROUNDING.has(name(node.expression)))) {
+                refuse(node, 'Use a supported numeric Math operation in an Arcade coordinate arrow.');
+            }
+            if (ts.isIdentifier(node) && optional.has(node.text)) {
+                let condition = node;
+                while (ts.isParenthesizedExpression(condition.parent)) condition = condition.parent;
+                if (!ts.isConditionalExpression(condition.parent) || condition.parent.condition !== condition) {
+                    refuse(node, 'Use an optional Arcade Boolean only as a conditional expression test.');
+                }
+            }
+            ts.forEachChild(node, check);
+        }
+        check(arrow.body);
+        const capture = new Map(scope);
+        const owner = coordinateClosureOwner(bar);
+        scope.set(bar.name.text, {name: bar.name.text, coordinateClosure: {arrow, parameters, capture, owner}});
+        return '';
+    }
+
+    function callCoordinateClosure (form, closure, scope) {
+        const {arrow, parameters, capture, owner} = closure;
+        if (coordinateClosureOwner(form) !== owner) {
+            refuse(form, 'Call this Arcade coordinate function within its declaring procedure or callback.');
+        }
+        const required = parameters.findLastIndex(parameter => !parameter.optional && !parameter.fallback) + 1;
+        if (form.questionDotToken || form.typeArguments || form.arguments.length < required ||
+            form.arguments.length > parameters.length) {
+            refuse(form, `Expected an Arcade coordinate call with ${required} to ${parameters.length} arguments.`);
+        }
+        const local = new Map(capture);
+        const bindings = parameters.map(({key, type, fallback}, index) => {
+            const source = form.arguments[index];
+            const code = source ? procedureArgument(source, type, scope).code :
+                fallback ? procedureArgument(fallback, type, capture).code : 'false';
+            const symbol = temporary(type);
+            local.set(key, {name: key, type, symbol, mutable: false});
+            return `(${symbol} = (${code}))`;
+        });
+        const result = values.requireType(arrow.body, values.expression(arrow.body, local), 'number');
+        coordinateCalls.add(form);
+        return {type: 'number', code: `(${[...bindings, result].join(', ')})`};
+    }
+
     function localDeclaration (bar, statement, scope, fiber) {
+        const arrow = bar.initializer && unwrapHandler(bar.initializer);
+        if (arrow && ts.isArrowFunction(arrow) && !ts.isBlock(arrow.body)) {
+            return declareCoordinateClosure(bar, arrow, scope);
+        }
         const source = statement.declarationList.declarations.length === 1 ? statement : bar;
         const prompt = bar.initializer && promptCall(bar.initializer);
         if (prompt) {
