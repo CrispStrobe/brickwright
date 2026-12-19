@@ -1871,22 +1871,38 @@ preserved all 381 native smoke passes and their frame hashes.
 `datetime` was the only changed diagnostic. VPS evidence is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-compact-list-qualification/`.
 
-### Next Linux Arcade capabilities
+### Bounded startup for large Arcade tables
 
-- **Bounded initialization of large Arcade tables.** Reproduce the
-  startup loop diagnostic on the unchanged `datetime` snapshot.
-  The three loop bodies in `setup(1, 5000)` account for 1,891,250
-  iterations by source inspection. Measure where the standalone
-  loop budget is consumed and choose a bounded startup execution
-  policy. Cover the regular callback watchdog with tests. Verify
-  initialization order and a seven-argument `getdateinzone` call
-  against pinned MakeCode on a small table. The full archive should
-  produce seven rows of length 1,825,520, with first column
-  `[1, 1, 3, 7, 7, 1, 1]` and last column
-  `[31, 12, 5000, 1, 1, 377, 1890492]` by source inspection.
-  Measure startup time and memory for the original archive.
-  Record its full native smoke result or next authored diagnostic
-  and publish the corpus delta.
+Standalone startup has one allowance of 2,000,000 loop iterations,
+shared by the initial script, its synchronous procedure calls, and
+its continuations across pauses. Ordinary events use a separate
+10,000-iteration allowance, including events dispatched during
+startup. The SDL host checks for a quit request every 4,096 startup
+iterations and leaves pending game input in the event queue.
+
+The unchanged `Quarequin/datetime` snapshot now completes its native
+smoke run. A native consumer verifies all seven rows have 1,825,520
+entries and receives `[1, 1, 3, 7, 7, 1, 1]` and
+`[31, 12, 5000, 1, 1, 377, 1890492]` from the first and last
+seven-argument callbacks. Pinned MakeCode compiles the original
+snapshot. The differential replay uses a 35-year table and
+checks both callbacks against MakeCode across 18 RGB frames.
+On the VPS the full native consumer took 0.58 seconds at about
+57 MiB peak resident memory.
+
+Run `verify-startup-budget.mjs` to exercise startup exhaustion
+across a pause, ordinary event exhaustion, and a quit request
+during initialization. Set `BW_ARCADE_DATETIME_FILES` to the
+archive's `files.json` to include the date-table consumer checks.
+
+All 255 probe tests passed. Startup regression replays matched
+144 additional MakeCode frames across pauses, conditions, and
+dialog chains. The 1,199-snapshot audit increased from 381 to
+382 native smoke passes with every prior frame hash preserved.
+VPS evidence is at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-startup-budget-qualification/`.
+
+### Next Linux Arcade capabilities
 
 - **Per-iteration and suspending frame callback captures.** Extend the setup
   closure to bindings declared inside loops and to setup procedures
