@@ -2008,9 +2008,10 @@ still need an explicit projection. `Quarequin/snes-mode7` passes its
 Sprite parameters in overlap, lifecycle, status, tile and wall callbacks
 can shadow an authored sprite name. Callback mutations use the event's
 sprite, while separately authored procedures still resolve the outer
-sprite when inlined across a pause. Four headless replays matched 47
+sprite when inlined across a pause. Six headless replays matched 69
 frames. The unchanged `GiovanniPanaino/spritekind` snapshot passed
-native smoke and compiled under pinned MakeCode.
+native smoke and compiled under pinned MakeCode. Its replay matched 38
+frames through both startup splashes, movement and shooting.
 
 ### Next Linux Arcade capabilities
 
