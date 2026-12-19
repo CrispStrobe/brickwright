@@ -1652,13 +1652,18 @@ game_continue_after_tile_move(${resume});`));
         }
         return emitAnimation(node.elements.map(image => imageReference(image, MAX_ANIMATION_FRAME)));
     };
+    function preciseTileAxis (node, scope) {
+        return !node.questionDotToken && ['column', 'row'].includes(node.name.text) &&
+            name(node.expression) !== contact?.name && isLocation(node.expression, scope);
+    }
+
     function coordinateOperand (node, scope) {
         if (ts.isParenthesizedExpression(node)) return coordinateOperand(node.expression, scope);
         if (ts.isNumericLiteral(node)) return !Number.isInteger(Number(node.text));
         if (ts.isIdentifier(node)) return scope.get(node.text)?.type === 'real';
         if (values.isUpdate(node)) return ts.isIdentifier(node.operand) && scope.get(node.operand.text)?.type === 'real';
         if (ts.isPropertyAccessExpression(node)) {
-            return isMathPi(node, scope) || COORDINATES.has(spriteMember(node, scope)?.member);
+            return isMathPi(node, scope) || preciseTileAxis(node, scope) || COORDINATES.has(spriteMember(node, scope)?.member);
         }
         if (motionMath(node, scope) || realProcedureCall(node, scope)) return true;
         if (ts.isConditionalExpression(node)) {
@@ -1697,7 +1702,7 @@ game_continue_after_tile_move(${resume});`));
         if (ts.isIdentifier(node)) return scope.get(node.text)?.type === 'real';
         if (values.isUpdate(node)) return ts.isIdentifier(node.operand) && scope.get(node.operand.text)?.type === 'real';
         if (ts.isPropertyAccessExpression(node)) {
-            return isMathPi(node, scope) || COORDINATES.has(spriteMember(node, scope)?.member);
+            return isMathPi(node, scope) || preciseTileAxis(node, scope) || COORDINATES.has(spriteMember(node, scope)?.member);
         }
         if (ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.MinusToken) {
             return readsMotionValue(node.operand, scope);
@@ -1738,6 +1743,9 @@ game_continue_after_tile_move(${resume});`));
         if (ts.isPrefixUnaryExpression(node)) return `-(${coordinateExpression(node.operand, scope)})`;
         if (ts.isPropertyAccessExpression(node)) {
             if (isMathPi(node, scope)) return '3.141592653589793';
+            if (preciseTileAxis(node, scope)) {
+                return `game_tile_location_axis(${tileLocation(node.expression, scope)}, ${node.name.text === 'column'}, __FILE__, __LINE__)`;
+            }
             const {slot, member} = spriteMember(node, scope);
             return `game_sprite_coordinate(${slot}, ARCADE_COORD_${member.toUpperCase()})`;
         }
@@ -1899,8 +1907,9 @@ game_continue_after_tile_move(${resume});`));
             if (!form.questionDotToken && isLocation(form.expression, scope)) {
                 const field = form.name.text;
                 if (!['column', 'row', 'x', 'y'].includes(field)) refuse(form, 'Use column or row, or x or y to read an Arcade tile location.');
-                const accessor = field === 'x' || field === 'y' ? 'game_tile_location_pixel' : 'game_tile_location_axis';
-                return {type: 'number', code:
+                const axis = field === 'column' || field === 'row';
+                const accessor = axis ? 'game_tile_location_axis' : 'game_tile_location_pixel';
+                return {type: axis ? 'real' : 'number', code:
                     `${accessor}(${tileLocation(form.expression, scope)}, ${field === 'column' || field === 'x'}, __FILE__, __LINE__)`};
             }
             const screenProperty = name(form);
@@ -2157,8 +2166,8 @@ game_continue_after_tile_move(${resume});`));
             return {type: 'number', code: dimension};
         }
         if (api === 'tiles.getTileLocation') {
-            return {type: TILE_LOCATION,
-                code: orderedIntegers(call(form, 2), scope, args => `game_tile_location(${args.join(', ')})`)};
+            const emit = args => `game_tile_location(${args.join(', ')})`;
+            return {type: TILE_LOCATION, code: coordinateCall(form, scope, emit, emit)};
         }
         if (api === 'tiles.tileAtLocationEquals') {
             const [location, image] = call(form, 2);

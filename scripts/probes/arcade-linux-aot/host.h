@@ -93,7 +93,7 @@ void game_set_fresh_tilemap(struct arcade_tilemap *map, const unsigned char *cel
 void game_register_tile_overlap(int32_t kind, const struct arcade_image *tile,
         arcade_location_callback callback);
 struct arcade_tile_location {
-    int32_t column, row;
+    double column, row;
     bool valid;
 };
 
@@ -105,8 +105,8 @@ struct arcade_tile_selection {
 void game_select_tiles(struct arcade_tile_selection *selection, const struct arcade_image *image);
 struct arcade_tile_location game_next_selected_tile(struct arcade_tile_selection *selection);
 bool game_sprite_tile_kind_at(unsigned slot, int dx, int dy, const struct arcade_image *image);
-struct arcade_tile_location game_tile_location(int32_t column, int32_t row);
-int32_t game_tile_location_axis(struct arcade_tile_location location, bool column, const char *source, int line);
+struct arcade_tile_location game_tile_location(double column, double row);
+double game_tile_location_axis(struct arcade_tile_location location, bool column, const char *source, int line);
 int32_t game_tile_location_pixel(struct arcade_tile_location location, bool horizontal, const char *source, int line);
 struct arcade_tile_location game_neighbor_tile(struct arcade_tile_location location, int dx, int dy,
         const char *source, int line);

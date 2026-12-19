@@ -706,12 +706,12 @@ void game_set_fresh_tilemap(struct arcade_tilemap *map, const unsigned char *cel
     game_set_tilemap(map);
 }
 
-struct arcade_tile_location game_tile_location(int32_t column, int32_t row) {
+struct arcade_tile_location game_tile_location(double column, double row) {
     // MakeCode keeps the TileMap object after a level is cleared.
     return (struct arcade_tile_location){column, row, tilemap_generation != 0};
 }
 
-int32_t game_tile_location_axis(struct arcade_tile_location location, bool column, const char *source, int line) {
+double game_tile_location_axis(struct arcade_tile_location location, bool column, const char *source, int line) {
     if (!location.valid) {
         fprintf(stderr, "%s:%d: Cannot read a field of a null Arcade tile location.\n", source, line);
         exit(EXIT_FAILURE);
@@ -720,18 +720,17 @@ int32_t game_tile_location_axis(struct arcade_tile_location location, bool colum
 }
 
 int32_t game_tile_location_pixel(struct arcade_tile_location location, bool horizontal, const char *source, int line) {
-    const int32_t cell = game_tile_location_axis(location, horizontal, source, line);
-    // MakeCode shifts the cell coordinate as signed 32-bit bits before adding half a tile.
-    const uint32_t pixel = (uint32_t)cell * (uint32_t)current_tile_size + (uint32_t)current_tile_size / 2;
-    return (int32_t)(pixel > INT32_MAX ? (int64_t)pixel - INT64_C(4294967296) : pixel);
+    const int32_t cell = game_to_int32(game_tile_location_axis(location, horizontal, source, line));
+    // The pinned Location getter applies a signed shift, then adds a half tile.
+    const uint32_t bits = (uint32_t)cell * (uint32_t)current_tile_size;
+    const int32_t shifted = (int32_t)(bits > INT32_MAX ? (int64_t)bits - INT64_C(4294967296) : bits);
+    return shifted + current_tile_size / 2;
 }
 
 struct arcade_tile_location game_neighbor_tile(struct arcade_tile_location location, int dx, int dy,
         const char *source, int line) {
-    const int32_t column = game_tile_location_axis(location, true, source, line);
-    const int32_t row = location.row;
-    return game_tile_location(arcade_checked_number((int64_t)column + dx, source, line),
-        arcade_checked_number((int64_t)row + dy, source, line));
+    const double column = game_tile_location_axis(location, true, source, line);
+    return game_tile_location(column + dx, location.row + dy);
 }
 
 struct arcade_tile_location game_sprite_tile(unsigned slot) {
@@ -742,8 +741,8 @@ struct arcade_tile_location game_sprite_tile(unsigned slot) {
 
 void game_place_on_tile(unsigned slot, struct arcade_tile_location location) {
     if (slot >= MAX_SPRITES || !sprites[slot].alive || !location.valid || !tilemap_generation) return;
-    const int64_t x = (int64_t)location.column * current_tile_size + current_tile_size / 2;
-    const int64_t y = (int64_t)location.row * current_tile_size + current_tile_size / 2;
+    const int32_t x = game_tile_location_pixel(location, true, __FILE__, __LINE__);
+    const int32_t y = game_tile_location_pixel(location, false, __FILE__, __LINE__);
     if (x < -POSITION_LIMIT || x > POSITION_LIMIT || y < -POSITION_LIMIT || y > POSITION_LIMIT) {
         SDL_SetError("Arcade tile location is outside the guarded fixed-point range");
         fail("Place Arcade sprite");
@@ -1520,6 +1519,10 @@ static bool outside_tilemap(const struct arcade_tilemap *map, int64_t column, in
     return column < 0 || column >= map->width || row < 0 || row >= map->height;
 }
 
+static bool location_outside_tilemap(const struct arcade_tilemap *map, struct arcade_tile_location location) {
+    return location.column < 0 || location.column >= map->width || location.row < 0 || location.row >= map->height;
+}
+
 static unsigned map_tile_index(const struct arcade_tilemap *map, int64_t column, int64_t row) {
     if (outside_tilemap(map, column, row)) return 0;
     const size_t index = (size_t)row * map->width + column;
@@ -1573,9 +1576,9 @@ static int tile_image_index(struct arcade_tilemap *map, const struct arcade_imag
     return index;
 }
 
-static int64_t tile_write_coordinate(int32_t coordinate, int size) {
+static int64_t tile_write_coordinate(double coordinate, int size) {
     // PXT's setters shift the location's signed 32-bit pixel center back to a cell.
-    const uint32_t center = (uint32_t)((int64_t)coordinate * size + size / 2);
+    const uint32_t center = (uint32_t)((int64_t)game_to_int32(coordinate) * size + size / 2);
     const int64_t signed_center = center > INT32_MAX ? (int64_t)center - INT64_C(4294967296) : center;
     return floor_divide(signed_center, size);
 }
@@ -1692,7 +1695,7 @@ struct arcade_tile_location game_next_selected_tile(struct arcade_tile_selection
 bool game_sprite_tile_kind_at(unsigned slot, int dx, int dy, const struct arcade_image *image) {
     if (!tilemap) return false;
     const struct arcade_tile_location location = game_sprite_tile(slot);
-    const unsigned index = map_tile_index(tilemap, location.column + dx, location.row + dy);
+    const unsigned index = map_tile_index(tilemap, (int64_t)location.column + dx, (int64_t)location.row + dy);
     const struct arcade_image *tile = map_tile_art(tilemap, index);
     if (image->width != tilemap->size || image->height != tilemap->size) return false;
     // The pinned renderer pads or crops a tileset image to the map tile size.
@@ -1708,11 +1711,16 @@ bool game_sprite_tile_kind_at(unsigned slot, int dx, int dy, const struct arcade
 bool game_tile_equals(struct arcade_tile_location location, const struct arcade_image *image) {
     if (!location.valid || !tilemap) return false;
     const int index = tile_image_index(tilemap, image);
-    return index >= 0 && map_tile_index(tilemap, location.column, location.row) == (unsigned)index;
+    if (index < 0) return false;
+    // The location's bounds are checked before the backing tile buffer truncates its indices.
+    const unsigned cell = location_outside_tilemap(tilemap, location) ? 0 :
+        map_tile_index(tilemap, game_to_int32(location.column), game_to_int32(location.row));
+    return cell == (unsigned)index;
 }
 
 bool game_tile_is_wall(struct arcade_tile_location location) {
-    return location.valid && tilemap && map_wall(tilemap, location.column, location.row);
+    return location.valid && tilemap && (location_outside_tilemap(tilemap, location) ||
+        map_wall(tilemap, game_to_int32(location.column), game_to_int32(location.row)));
 }
 
 static bool is_on_wall(const struct arcade_sprite *sprite, const struct arcade_tilemap *map) {
