@@ -379,6 +379,14 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         return {type: unsupported ? null : type, unsupported};
     }
 
+    // Tagged templates resolve their tag through the lexical scope.
+    function checkImageTag (node) {
+        if (ts.isTaggedTemplateExpression(node) && ts.isIdentifier(node.tag) && node.tag.text === 'img') {
+            refuse(node.tag, 'Use an Image binding name other than “img” in a scope with img templates.');
+        }
+        ts.forEachChild(node, checkImageTag);
+    }
+
     function declare (list, scope, suppliedInitializer) {
         const [node] = list.declarations;
         if (list.declarations.length !== 1 ||
@@ -396,16 +404,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         const type = annotation || initial.type;
         const block = list.parent.parent;
         const localImage = node.name.text === 'img' && type === IMAGE_REFERENCE && ts.isBlock(block);
-        if (localImage) {
-            // Tagged templates also resolve their tag through the lexical scope.
-            function checkTag (child) {
-                if (ts.isTaggedTemplateExpression(child) && ts.isIdentifier(child.tag) && child.tag.text === 'img') {
-                    refuse(child.tag, 'Use an Image local name other than “img” in a block with img templates.');
-                }
-                ts.forEachChild(child, checkTag);
-            }
-            checkTag(block);
-        }
+        if (localImage) checkImageTag(block);
         const value = {...binding(node.name, scope, undefined, localImage), type, mutable: !(list.flags & ts.NodeFlags.Const),
             initializer: requireType(node.initializer, initial, type)};
         scope.set(value.name, value);
@@ -504,7 +503,9 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
     }
 
     function parameter (node, scope, type, globals) {
-        const value = {...binding(node.name, scope, globals.get(node.name.text)), type, mutable: true};
+        const namedImg = type === IMAGE_REFERENCE && node.name.text === 'img';
+        if (namedImg) checkImageTag(node.parent);
+        const value = {...binding(node.name, scope, globals.get(node.name.text), namedImg), type, mutable: true};
         scope.set(value.name, value);
         return value;
     }

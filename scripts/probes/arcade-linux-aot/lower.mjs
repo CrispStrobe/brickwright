@@ -506,7 +506,7 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         if (isExplicitMove(node)) return true;
         return startupProcedure(node) && procedureEffect.get(procedureId(node)).moves;
     };
-    const usesStartupControl = statement => isLoop(statement) || ts.isIfStatement(statement);
+    const usesStartupControl = statement => isLoop(statement) || ts.isIfStatement(statement) || ts.isSwitchStatement(statement);
     const startupWait = node => waitsInTileHandler(node) || nestedProcedureWait(node);
     const startupMaySuspend = file.statements.some(statement => {
         if (ts.isVariableStatement(statement)) {
@@ -2604,11 +2604,48 @@ game_continue_after_tile_move(${resume});`));
         }
     }
 
+    const flowNext = 1;
+    const flowReturn = 2;
+    const flowBreak = 4;
+    const flowContinue = 8;
+    let nextSwitch = 0;
+
+    function statementListFlow (body) {
+        let flow = flowNext;
+        for (const statement of body) {
+            if (!(flow & flowNext)) break;
+            flow = (flow & ~flowNext) | statementFlow(statement);
+        }
+        return flow;
+    }
+
+    function statementFlow (statement) {
+        if (ts.isReturnStatement(statement)) return flowReturn;
+        if (ts.isBreakStatement(statement)) return flowBreak;
+        if (ts.isContinueStatement(statement)) return flowContinue;
+        if (ts.isBlock(statement)) return statementListFlow(statement.statements);
+        if (ts.isIfStatement(statement)) {
+            return statementFlow(statement.thenStatement) |
+                (statement.elseStatement ? statementFlow(statement.elseStatement) : flowNext);
+        }
+        if (ts.isSwitchStatement(statement)) {
+            let suffix = flowNext;
+            let entries = 0;
+            let hasDefault = false;
+            for (const clause of [...statement.caseBlock.clauses].reverse()) {
+                const flow = statementListFlow(clause.statements);
+                suffix = (flow & ~flowNext) | (flow & flowNext ? suffix : 0);
+                entries |= suffix;
+                hasDefault ||= ts.isDefaultClause(clause);
+            }
+            if (!hasDefault || entries & flowBreak) entries |= flowNext;
+            return entries & ~flowBreak;
+        }
+        return flowNext;
+    }
+
     function alwaysReturns (statement) {
-        if (ts.isReturnStatement(statement)) return true;
-        if (ts.isBlock(statement)) return statement.statements.some(alwaysReturns);
-        return ts.isIfStatement(statement) && statement.elseStatement &&
-            alwaysReturns(statement.thenStatement) && alwaysReturns(statement.elseStatement);
+        return statementFlow(statement) === flowReturn;
     }
     function declareProcedure (statement, namespace = null) {
         const procedure = procedureDeclarations.get(statement);
@@ -3803,7 +3840,7 @@ if (game_has_ended()) goto arcade_script_end;`;
         return body([...bindings, ...effects]);
     }
 
-    function statements (block, scope, callback = false, allowTone = false, inLoop = false, fiber = null) {
+    function statements (block, scope, callback = false, allowTone = false, inLoop = false, fiber = null, inSwitch = false) {
         // The supported game-over operation ends the script. A branch gets its own block.
         const finish = block.statements.findIndex(statement =>
             ts.isExpressionStatement(statement) && isFinishCall(statement.expression));
@@ -3865,17 +3902,23 @@ if (game_has_ended()) goto arcade_script_end;`;
                 if (!value && fiber && !fiber.frame && !fiber.startup) return located(statement, 'goto arcade_script_end;');
                 refuse(statement, 'Return a value only from an Arcade result procedure.');
             }
-            if (ts.isBreakStatement(statement) || ts.isContinueStatement(statement)) {
-                if (!inLoop || statement.label) refuse(statement, 'Use an unlabelled break or continue inside an Arcade loop.');
-                return located(statement, ts.isBreakStatement(statement) ? 'break;' : 'continue;');
+            if (ts.isBreakStatement(statement)) {
+                if ((!inLoop && !inSwitch) || statement.label) refuse(statement, 'Use an unlabelled break inside an Arcade loop or switch.');
+                return located(statement, 'break;');
             }
+            if (ts.isContinueStatement(statement)) {
+                if (!inLoop || statement.label) refuse(statement, 'Use an unlabelled continue inside an Arcade loop.');
+                return located(statement, 'continue;');
+            }
+            if (ts.isBlock(statement)) return braced(statement, scope, callback, inLoop, fiber, inSwitch);
             if (ts.isIfStatement(statement)) {
                 const condition = booleanCondition(statement.expression, scope);
-                const then = braced(statement.thenStatement, scope, callback, inLoop, fiber);
+                const then = braced(statement.thenStatement, scope, callback, inLoop, fiber, inSwitch);
                 const otherwise = statement.elseStatement ?
-                    ' else ' + braced(statement.elseStatement, scope, callback, inLoop, fiber) : '';
+                    ' else ' + braced(statement.elseStatement, scope, callback, inLoop, fiber, inSwitch) : '';
                 return located(statement, `if (${condition}) ${then}${otherwise}`);
             }
+            if (ts.isSwitchStatement(statement)) return switchStatement(statement, scope, callback, inLoop, fiber);
             const operation = expression(statement);
             const prompt = promptAssignment(operation);
             if (prompt) return located(statement,
@@ -3974,9 +4017,43 @@ arcade_resume_${step}:;`);
         });
     }
 
-    function braced (block, scope, callback, inLoop, fiber) {
+    function switchStatement (statement, scope, callback, inLoop, fiber) {
+        const discriminant = integerExpression(statement.expression, scope);
+        const labels = new Set();
+        const switchId = nextSwitch++;
+        const clauseLabel = index => `arcade_switch_${switchId}_${index}`;
+        const clauses = statement.caseBlock.clauses.map((clause, index, list) => {
+            let label = 'default';
+            if (ts.isCaseClause(clause)) {
+                const term = unwrapHandler(clause.expression);
+                const negative = ts.isPrefixUnaryExpression(term) && term.operator === ts.SyntaxKind.MinusToken &&
+                    ts.isNumericLiteral(term.operand);
+                const number = ts.isNumericLiteral(term) || negative ? integer(term, -2147483648, 2147483647) :
+                    numericEnumMember(term, scope);
+                if (number === undefined) refuse(term, 'Use a signed integer literal or numeric enum member as an Arcade case.');
+                label = 'case ' + (number === -2147483648 ? 'INT32_MIN' : number);
+            }
+            if (labels.has(label)) refuse(clause, 'Use unique Arcade switch cases and at most one default.');
+            labels.add(label);
+            const declaration = clause.statements.find(ts.isVariableStatement);
+            if (declaration) refuse(declaration, 'Place an Arcade switch case declaration inside braces.');
+            const effects = statements(clause, new Map(scope), callback, false, inLoop, fiber, true);
+            // Give fallthrough an explicit destination so C compilers can retain source lines
+            // on both sides of the edge without treating it as accidental fallthrough.
+            if (index && (statementListFlow(list[index - 1].statements) & flowNext)) {
+                effects.unshift(`${clauseLabel(index)}:;`);
+            }
+            if (index + 1 < list.length && (statementListFlow(clause.statements) & flowNext)) {
+                effects.push(`goto ${clauseLabel(index + 1)};`);
+            }
+            return located(clause, `${label}: ${body(effects)}`);
+        });
+        return located(statement, `switch (${discriminant}) ${body(clauses)}`);
+    }
+
+    function braced (block, scope, callback, inLoop, fiber, inSwitch = false) {
         const branch = ts.isBlock(block) ? block : {statements: [block]};
-        return body(statements(branch, new Map(scope), callback, false, inLoop, fiber));
+        return body(statements(branch, new Map(scope), callback, false, inLoop, fiber, inSwitch));
     }
 
     function body (lines) {

@@ -2821,7 +2821,7 @@ test('Arcade sprite image values infer Image results and sequence mutating recei
     const shadowed = 'const actor = sprites.create(img`7`)\n' +
         'game.onUpdate(() => { const img = actor.image; scene.setBackgroundImage(img`2`) })';
     assert.throws(() => lowerArcadeProbe(shadowed, 'image-tag.ts'),
-        /image-tag\.ts:2:\d+ Use an Image local name other than “img”/);
+        /image-tag\.ts:2:\d+ Use an Image binding name other than “img”/);
 });
 
 test('Arcade bitmap flips and outlines lower through the sprite image receiver', () => {
@@ -3060,4 +3060,53 @@ test('Arcade lowers Math.PI as real and an empty image literal as null', () => {
     assert.match(code, /value_0 = 3\.141592653589793;/);
     assert.match(code, /value_1 = &arcade_null_image;/);
     assert.match(code, /const struct arcade_image \*art = &arcade_null_image;/);
+});
+
+test('Arcade numeric switches support grouped cases, enum results and clause-local blocks', () => {
+    const source = `namespace Shape {
+        export enum Axis { Width = -2, Height = 4 }
+        export function size(img: Image, axis: Axis): number {
+            switch (axis) {
+                case Axis.Width:
+                case 0:
+                    return img.width
+                default: {
+                    let missing = 1
+                    return missing
+                }
+                case Axis.Height:
+                    return img.height
+            }
+        }
+    }
+    const picture = img\`222\`
+    scene.setBackgroundColor(Shape.size(picture, Shape.Axis.Width))`;
+    const c = lowerArcadeProbe(source);
+    assert.match(c, /switch \([^)]+\) \{[\s\S]*case -2:[\s\S]*case 0:[\s\S]*default:[\s\S]*case 4:/);
+});
+
+test('Arcade switch flow rejects missing paths and duplicate or dynamic labels', () => {
+    const result = clauses => `function classify(value: number): number {
+        switch (value) { ${clauses} }
+    }
+    scene.setBackgroundColor(classify(0))`;
+    assert.throws(() => lowerArcadeProbe(result('case 0: return 1')), /Return a result on every Arcade procedure path/);
+    assert.throws(() => lowerArcadeProbe(result('case 0: break; return 1; default: return 2')),
+        /Return a result on every Arcade procedure path/);
+    assert.throws(() => lowerArcadeProbe(result('case 0: return 1; case -0: return 2; default: return 3')),
+        /unique Arcade switch cases/);
+    assert.throws(() => lowerArcadeProbe(result('case value: return 1; default: return 2')),
+        /numeric enum member as an Arcade case/);
+    assert.throws(() => lowerArcadeProbe('switch (1) { case 1: continue; }'), /continue inside an Arcade loop/);
+});
+
+test('an Image parameter named img cannot be used as the Arcade image template tag', () => {
+    const source = `
+function make(img: Image): Image {
+    return img\`77\`
+}
+const original = img\`22\`
+scene.setBackgroundImage(make(original))
+`;
+    assert.throws(() => lowerArcadeProbe(source), /Use an Image binding name other than “img”/);
 });
