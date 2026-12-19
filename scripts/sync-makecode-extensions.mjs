@@ -159,6 +159,17 @@ export const EXTENSIONS = [
         usedBy: ['dependency of arcade-carnival']
     },
     {
+        id: 'pxt-status-bar',
+        spec: 'github:jwunderl/pxt-status-bar#v0.4.2',
+        repo: 'jwunderl/pxt-status-bar',
+        tag: 'v0.4.2',
+        commit: '917b24b4a9b61b581734b2d44cd418f211a55586',
+        licence: 'MIT',
+        holder: 'Joey Wunderlich',
+        target: 'arcade',
+        usedBy: ['archived MakeCode Arcade projects']
+    },
+    {
         id: 'arcade-text',
         spec: 'github:microsoft/arcade-text#v1.3.0',
         repo: 'microsoft/arcade-text',
@@ -212,6 +223,28 @@ export const EXTENSIONS = [
         holder: 'Microsoft Corporation',
         target: 'arcade',
         usedBy: ['MakeCode approved list, preferred (Sprites, Gameplay)']
+    },
+    {
+        id: 'arcade-timers',
+        spec: 'github:microsoft/arcade-timers#v1.1.0',
+        repo: 'microsoft/arcade-timers',
+        tag: 'v1.1.0',
+        commit: 'f378fb8b9b7fadb4ad1a38ca91ada5f9b4efdf4c',
+        licence: 'MIT',
+        holder: 'Microsoft Corporation',
+        target: 'arcade',
+        usedBy: ['Arcade Timers v1.1.0 projects and Linux differential replays']
+    },
+    {
+        id: 'tilemaps',
+        spec: 'github:microsoft/pxt-tilemaps#v1.12.0',
+        repo: 'microsoft/pxt-tilemaps',
+        tag: 'v1.12.0',
+        commit: 'cbf18fad3ff0542b4d2c43eaf4b4b743f3e50fff',
+        licence: 'MIT',
+        holder: 'Microsoft Corporation',
+        target: 'arcade',
+        usedBy: ['Arcade Tilemaps v1.12.0 projects and Linux differential replays']
     }
 ];
 

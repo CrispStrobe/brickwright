@@ -13,9 +13,9 @@ sections below when PLAN.md and ROADMAP.md were restructured.
 - Extend the circuit-variant electrical-equivalence oracle beyond the single STC12 buzzer bench (`cd26a7e9e`) to the 1,034 shipped circuit variants.
   *Done when:* the corpus gate solves every shipped variant against an electrical reference, a broken variant makes it red, and the receipt states the denominator and excluded surfaces.
 - Make extension conformance run in CI for every gallery device family with no silent skip, including the 8 emitted-but-missing opcodes (ROADMAP §5.1); also resolve every dead-module exclusion entry (ROADMAP §4).
-  *Done when:* conformance runs in CI for every family and fails loudly where it cannot run; each exclusion entry is a roadmap item or removed (verify whether done).
+  *Done when:* conformance runs in CI for every family and fails loudly where it cannot run; each exclusion entry is a roadmap item or removed. Done; see the verification below.
 - Close the remaining lesson technical-review debt: Wave 7's open review and its 6 open defects, plus re-checks of `languages-pins-peripherals` (millivolt unit) and `machines-gates-registers`.
-  *Done when:* the ledger shows no open wave older than the newest shipped wave and the "27 of 79 unreviewed" figure is reconciled (verify whether done).
+  *Done when:* the ledger shows no open wave older than the newest shipped wave and the "27 of 79 unreviewed" figure is reconciled. Open; see the verification below.
 - Work the open defects in docs/WAVE-OPEN-DEFECTS.md: D12 (6502 hosted ASM listing), D-SMOKE1, D-EMU-BP1/2/3, D-CORPUS1, D-FIRSTLOAD1, D-METHOD1, D26 value-position `not`, `circuit-changed` on MCU-less benches, `branchCurrent()`, Wave 4 UI gaps.
   *Done when:* each listed defect is fixed with a gate or carries a written decision in docs/WAVE-OPEN-DEFECTS.md (verify which are already closed).
 - Owner decides labelled non-defects: D13 directional `resistance()` (refuse ambiguous probes?), D22 seeded noise (needs a consumer), D30 `microbitplus` status button, and `battery_aa` ignoring `volts`/`rInternal` for `75-battery-tester`.
@@ -1232,3 +1232,18 @@ correctly on every generated target. A push-pull target still cannot demonstrate
 the sinking asymmetry those lessons teach. Decide whether to exclude such
 targets, change the lesson claim, or retain the present retargeting before a
 content lane edits them.
+
+## Verification of 19 December 2026
+
+Checked on main `cd11d893e` for the PLAN.md "(verify whether done)" audit.
+
+- Extension conformance: `test/example-vm-execution.test.mjs` is in the unit shards
+  (`scripts/data/unit-test-timings.json`). It covers every index entry and fails with "This gate
+  cannot run and therefore FAILS rather than skipping" when its inputs are missing.
+  `KNOWN_MISSING_OPCODES` is empty, so the 79-a2-sampler STC12 opcodes and the eleven
+  `devices_oled*`/`devices_tft*` opcodes are defined. `test/no-dead-overlay-modules.test.mjs`
+  refuses an `ALLOWED` exclusion whose owning section in notes/standing-debt.md does not name the
+  file. Moved to HISTORY.md.
+- Lesson review debt: docs/LESSON-REVIEW-WAVE-7.md still reads "8 defects open" (last changed
+  2026-11-24), the ledger above still says wave 7 is open, and the "27 of 79" figure predates
+  today's catalogue (the UI loads 102 lessons). Kept open with a sharper condition.

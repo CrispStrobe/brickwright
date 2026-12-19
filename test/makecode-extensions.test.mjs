@@ -68,7 +68,7 @@ test('every vendored file is the pinned upstream blob (re-derived from the commi
 test('the pins and the vendored module agree; every pin is an exact commit; pxt.json\'s files are all there', () => {
     for (const pin of EXTENSIONS) {
         assert.match(pin.commit, /^[0-9a-f]{40}$/, `${pin.repo}: the pin is not a full commit sha`);
-        const e = VENDORED_EXTENSIONS.find(x => x.id === pin.id);
+        const e = VENDORED_EXTENSIONS.find(x => x.spec === pin.spec);
         assert.ok(e, `${pin.id} is pinned but not vendored — run the sync`);
         for (const k of ['spec', 'repo', 'tag', 'commit', 'licence', 'holder']) {
             assert.equal(e[k], pin[k], `${pin.id}: ${k} is ${e[k]} in the vendored module, ${pin[k]} in the pin — re-run the sync`);

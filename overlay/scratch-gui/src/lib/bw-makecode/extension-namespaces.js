@@ -78,7 +78,7 @@ const indexOf = entries => {
  * sources declare, so adding an extension to the sync adds its aliases.
  */
 export const NAMESPACE_ALIASES = Object.freeze(Object.fromEntries(
-    [...indexOf(VENDORED_EXTENSIONS)].map(([symbol, entries]) => [symbol, entries.map(e => e.id)])));
+    [...indexOf(VENDORED_EXTENSIONS)].map(([symbol, entries]) => [symbol, [...new Set(entries.map(e => e.id))]])));
 
 /**
  * Extensions MakeCode's approved list offers that this build does not vendor,
@@ -157,7 +157,10 @@ export function resolveExtensionNamespaces ({files = {}, target = 'microbit', ex
         if (own.has(name)) continue;
         const hit = index.get(name);
         if (hit) {
-            const entry = hit.find(e => ofDeclared.has(e.id)) || hit[0];
+            const entry = hit.find(entry => Object.values(declared).some(spec => typeof spec === 'string' &&
+                (spec.toLowerCase() === entry.spec?.toLowerCase() ||
+                    spec.toLowerCase() === `github:${entry.repo}#${entry.commit}`.toLowerCase()))) ||
+                hit.find(entry => ofDeclared.has(entry.id)) || hit[0];
             const row = picked.get(entry.id) || {id: entry.id, spec: entry.spec, entry, symbols: [],
                 via: extensions.includes(entry) ? 'fetched' : 'vendored', declared: ofDeclared.has(entry.id)};
             row.symbols.push(name);

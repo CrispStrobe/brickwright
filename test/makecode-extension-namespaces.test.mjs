@@ -254,3 +254,13 @@ test('the directory cache stores one provenance record per repo@commit and refus
         await assert.rejects(() => cache.set(`../x/y@${COMMIT}`, {}), /invalid extension cache key/);
     } finally { fs.rmSync(dir, {recursive: true, force: true}); }
 });
+
+test('Arcade status-bar namespace detection honors the exact declared release', () => {
+    const spec = 'github:jwunderl/pxt-status-bar#v0.4.2';
+    const result = resolveExtensionNamespaces({target: 'arcade', files: {
+        'pxt.json': JSON.stringify({dependencies: {'pxt-status-bar': spec}}),
+        'main.ts': PROGRAMS['pxt-status-bar'].main
+    }});
+    assert.deepEqual(result.dependencies, {});
+    assert.deepEqual(result.extensions.map(({id, spec, declared}) => [id, spec, declared]), [['pxt-status-bar', spec, true]]);
+});

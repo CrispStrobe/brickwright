@@ -23,7 +23,7 @@ sections below when PLAN.md and ROADMAP.md were restructured.
 - Flasher ESM package (ROADMAP 3.6 F1-F4): extract `@brickwright/flasher` from `stc-compiler/docs/flash.js`, adopt it in Lite at an exact SHA, then retire both generated `flasher.js` mirrors and `sync-flasher.mjs`.
   *Done when:* Lite imports package subpaths, identical flash command transcripts proven, mirrors and `stc-compiler-flasher` vendor pin removed, `docs/VENDORING-REGIME.md` updated.
 - Circuits/8086 follow-ups: re-vendor bw-board/bw-circuit-ui after upstream landings with bundle-grep; fix `pc84-led-herz` VCC/GND short and add a static rail-short corpus check; vendor bw-board `ne2000.js`; reconcile `VdpScreen.jsx`/`BoardCanvas.jsx`/`CircuitDesigner.jsx` divergence; wire i8086 asm symbols into disassembler labels (§E6.8.2).
-  *Done when:* pc84 short fixed and corpus gate catches rail shorts statically; `ne2000.js` present in overlay; divergence doc shows zero unowned files; disassembly shows learner labels (verify whether done for each).
+  *Done when:* pc84 short fixed and corpus gate catches rail shorts statically; `ne2000.js` present in overlay; divergence doc shows zero unowned files; disassembly shows learner labels (verified 2026-12-19, see below).
 - 74*/retro example wave (owner-requested 2026-08-23) gated on PLAN Milestone 0 review debt and bw-board E5 + E4.1a gate propagation delay.
   *Done when:* both gates recorded as cleared in notes and the examples owner has a claimed lane in `LANES.md`.
 
@@ -1130,3 +1130,19 @@ the performance step, focused debugger, vendor, and corpus jobs were green.
 
 Every performance change gets an isolated GitHub Actions receipt. Full builds,
 browser profiles and repeated timing runs do not run on the VPS.
+
+## Verification of 19 December 2026
+
+Checked on main `cd11d893e` for the PLAN.md "(verify whether done)" audit.
+
+- `pc84-led-herz`: done. Lite's `circuit.json` is byte-identical to sb3-creator's (blob
+  `cf36e276`), where `test/rail-short.test.mjs` keeps `KNOWN_SHORTS` empty, so the static
+  rail-short check lives in the examples' source of truth.
+- `ne2000.js`: done. bw-board is now a package (`cw-board#41f70fff`), which has `src/ne2000.js`,
+  and `bw-debug/i8086-dos-bench.js` wires `kind: 'ne2000'`.
+- Divergence files: done. They were upstreamed on 2026-09-05 (see that lane), and
+  `VdpScreen.jsx`, `BoardCanvas.jsx` and `CircuitDesigner.jsx` are no longer in Lite's tree.
+- asm symbols in the disassembler: not done. No code under `overlay/scratch-gui/src` passes the
+  assembler's `symbols` as disassembler `labels`. Kept open in PLAN.md.
+- 74-series wave: blocked on the Milestone 0 review-debt rule (Wave 7 is still open) and the
+  bw-board gate-delay enablers. Kept open as blocked.

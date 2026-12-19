@@ -30,7 +30,7 @@ const emit = (name, content) => {
 emit('speech-pxt.js', header +
     `module.exports = function initializePxtSpeech(image, control, game, screen, SpriteFlag, Fx, inspect) {\n` +
     `const console = {inspect};\nconst Flag = {Destroyed: 1};\n` +
-    `const Math = Object.create(globalThis.Math);\nMath.idiv = (a, b) => (a / b) | 0;\n` + compiled +
+    `const Math = Object.create(globalThis.Math);\nMath.idiv = (a, b) => ((a | 0) / (b | 0)) | 0;\n` + compiled +
     `return sprites;\n};\n`);
 const text = bundle.bundledpkgs.screen['text.ts'];
 const font8 = text.match(/export const font8[\s\S]*?data: hex`([^`]+)`/)[1].replace(/\s/g, '');

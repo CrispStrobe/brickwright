@@ -10,3 +10,7 @@
   expiry, restart and cancellation against pinned PXT pixels.
 - Landing: stack on the stored tile locations branch and keep
   executable changes off main during the PR #2759 landing hold.
+- Result: 112 focused tests passed. Fourteen new SDL frames and poses
+  matched pinned MakeCode Arcade 4.2.1 / PXT 13.2.1. Fourteen prior
+  receipts reproduced 129 frames and poses. UBSan passed, and removing
+  late damping changed the offsets and pixels at 80 ms.

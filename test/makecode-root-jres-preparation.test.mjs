@@ -6,6 +6,8 @@ import {arcadeToPseudocode} from '../overlay/scratch-gui/src/lib/bw-makecode/arc
 import {encodeTileImage} from '../overlay/scratch-gui/src/lib/bw-makecode/tile-assets.js';
 import {runArcadeSim} from '../scripts/lib/makecode-arcade-sim.mjs';
 import {runProgram,clearStrayTimers} from './helpers/bw-vm.mjs';
+import {lowerArcadeProbe} from '../scripts/probes/arcade-linux-aot/lower.mjs';
+import {readArcadeProbeProject} from '../scripts/probes/arcade-linux-aot/project.mjs';
 const skip=hasRuntime('arcade')?false:'Original Arcade worker not synced';
 function project() {
     const image=color=>encodeTileImage({width:16,height:16,pixels:new Uint8Array(256).fill(color)});
@@ -73,4 +75,74 @@ test('original image factories initialize before custom authored asset users',{s
         assert.deepEqual(run.errors,[]);assert.deepEqual(run.creator.warnings,[]);
         assert.deepEqual(Array.from(run.vm.runtime.bwArcadeDeviceState.sceneFrame.pixels),Array.from(actual.screen()));
     }finally{clearStrayTimers();}
+});
+
+
+async function readNativeTileGallery (files) {
+    return readArcadeProbeProject('pxt.json', async name => files[name]);
+}
+
+test('standalone root tiles generate fixed instances and factories without inventing a tilemap',{skip},async()=>{
+    const files=project();
+    const gallery=JSON.parse(files['tilemap.g.jres']);
+    delete gallery.level;
+    gallery.ground.displayName='Grass patch';
+    files['tilemap.g.jres']=JSON.stringify(gallery);
+    files['main.ts']='let member = sprites.create(myTiles.ground, SpriteKind.Player)\n' +
+        'let tagged = sprites.create(assets.tile`Grass patch`, SpriteKind.Food)';
+    const expected=await getTutorialTilemapGenerator('arcade');
+    const before=JSON.stringify(files);
+    const compiled=await compile('arcade',files);
+    assert.equal(compiled.success,true,JSON.stringify(compiled.diagnostics));
+    assert.equal(compiled.generatedRootFiles['tilemap.g.ts'],expected(files['tilemap.g.jres']));
+    assert.equal(compiled.generatedRootProvenance[0].emitter,'pxt.emitTilemapsFromJRes');
+    assert.equal(JSON.stringify(files),before);
+    const sim=await runArcadeSim(compiled.outfiles['binary.js'],{ms:100});
+    assert.equal(sim.error,null);
+    assert.ok(Array.from(sim.screen()).includes(7));
+    const native=lowerArcadeProbe(files['main.ts'],'main.ts',await readNativeTileGallery(files));
+    assert.match(native,/game_sprite\(0, 16, 16, pixels,/);
+    assert.match(native,/game_sprite\(1, 16, 16, pixels,/);
+
+    const config=JSON.parse(files['pxt.json']);
+    config.files.push('tilemap.g.ts');
+    files['pxt.json']=JSON.stringify(config);
+    files['tilemap.g.ts']=compiled.generatedRootFiles['tilemap.g.ts'];
+    await readNativeTileGallery(files);
+    const canonical=files['tilemap.g.ts'];
+    files['tilemap.g.ts']=canonical.replace('return ground;', 'return transparency16;');
+    assert.notEqual(files['tilemap.g.ts'],canonical);
+    await assert.rejects(readNativeTileGallery(files),/tilemap\.g\.ts: Generated companion differs/);
+
+    files['tilemap.g.ts']=canonical.replace('case "Grass patch":', 'case "Grass":');
+    await assert.rejects(readNativeTileGallery(files),/tilemap\.g\.ts: Generated companion differs/);
+});
+
+test('legacy transparency-only companions preserve the member without adding a missing factory',{skip},async()=>{
+    const files=project();
+    const gallery=JSON.parse(files['tilemap.g.jres']);
+    delete gallery.level;
+    delete gallery.ground;
+    files['tilemap.g.jres']=JSON.stringify(gallery);
+    files['main.ts']='let member = sprites.create(myTiles.transparency16, SpriteKind.Player)';
+    const config=JSON.parse(files['pxt.json']);
+    config.files.push('tilemap.g.ts');
+    files['pxt.json']=JSON.stringify(config);
+    const emit=await getTutorialTilemapGenerator('arcade');
+    const canonical=emit(files['tilemap.g.jres']);
+    const factory=canonical.indexOf('    helpers._registerFactory');
+    assert.ok(factory>0);
+    const legacy=canonical.slice(0,factory)+'}\n';
+    files['tilemap.g.ts']=legacy;
+    const source=await readNativeTileGallery(files);
+    assert.match(lowerArcadeProbe(files['main.ts'],'main.ts',source),/game_sprite\(0, 16, 16, pixels,/);
+    const tagged='let tagged = sprites.create(assets.tile`transparency16`, SpriteKind.Player)';
+    assert.throws(()=>lowerArcadeProbe(tagged,'main.ts',source),/Unknown Arcade project tile/);
+
+    files['tilemap.g.ts']=legacy.replace('image.ofBuffer(hex``)', 'image.ofBuffer(hex`00`)');
+    await assert.rejects(readNativeTileGallery(files),/Generated companion differs/);
+    files['tilemap.g.ts']=legacy;
+    gallery.transparency16.data=encodeTileImage({width:16,height:16,pixels:new Uint8Array(256).fill(2)});
+    files['tilemap.g.jres']=JSON.stringify(gallery);
+    await assert.rejects(readNativeTileGallery(files),/Generated companion differs/);
 });

@@ -113,20 +113,28 @@ const decodeBase64 = text => {
  */
 export function decodeMkcdImage (base64) {
     const bytes = decodeBase64(base64);
-    // The SDK also accepts legacy f4 artwork: E4, u8 width, u8 height,
-    // reserved byte, then the same padded column-major nibble body.
-    const legacy = bytes.length >= 5 && bytes[0] === 0xe4;
-    if (!legacy && (bytes.length < 8 || bytes[0] !== 0x87 || bytes[1] !== 0x04)) return null;
+    if (bytes[0] !== 0xe4 && (bytes[0] !== 0x87 || bytes[1] !== 4)) return null;
+    return decodePackedArcadeImage(bytes);
+}
+
+/** Decode the pinned Arcade SDK's legacy and current column-major image buffers. */
+export function decodePackedArcadeImage (bytes) {
+    const legacy = bytes[0] === 0xe1 || bytes[0] === 0xe4;
+    if (!legacy && bytes[0] !== 0x87) return null;
+    const bpp = legacy ? bytes[0] & 0x0F : bytes[1];
+    if (bpp !== 1 && bpp !== 4) return null;
     const header = legacy ? 4 : 8;
+    if (bytes.length < header) return null;
     const width = legacy ? bytes[1] : bytes[2] | (bytes[3] << 8);
     const height = legacy ? bytes[2] : bytes[4] | (bytes[5] << 8);
-    const stride = Math.ceil(height / 8) * 4;
+    const stride = Math.ceil(height / 8) * (bpp === 1 ? 1 : 4);
     if (!width || !height || bytes.length !== header + (width * stride)) return null;
     const pixels = new Uint8Array(width * height);
     for (let x = 0; x < width; x++) {
         for (let y = 0; y < height; y++) {
-            const byte = bytes[header + (x * stride) + (y >> 1)];
-            pixels[(y * width) + x] = (y % 2 === 0) ? (byte & 0x0F) : (byte >> 4);
+            const bit = y * bpp;
+            const byte = bytes[header + (x * stride) + (bit >> 3)];
+            pixels[(y * width) + x] = (byte >> (bit & 7)) & ((1 << bpp) - 1);
         }
     }
     return {width, height, pixels};

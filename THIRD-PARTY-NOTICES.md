@@ -1894,7 +1894,7 @@ with the app and reachable from the About dialog offline.
 
 ### MakeCode extensions (vendored source) — MIT
 
-Fourteen third-party MakeCode extensions ("packages") that MakeCode's own micro:bit
+Fifteen third-party MakeCode extensions ("packages") that MakeCode's own micro:bit
 documentation projects, the surveyed Arcade programs and the approved-extension list depend on, vendored as SOURCE so a project naming one
 compiles and simulates offline: `scripts/sync-makecode-extensions.mjs` fetches each
 at an exact commit, checks every file against the git blob sha in that commit's
@@ -1927,6 +1927,10 @@ compiler when a project's pxt.json names them. Unmodified:
   `d72f6d0733c1903b7097e055d6a12d32105365bb`. MIT, Copyright (c) Microsoft Corporation. Vendored for: MakeCode approved list, preferred (Science); namespace sonar.
 - **pxt-status-bar** v0.4.1 — `jwunderl/pxt-status-bar` at
   `efcd376357ae7215e65616a11283e03bceaa7fa2`, for Arcade projects. MIT, Copyright (c) 2020 Joey Wunderlich. Vendored for: dependency of arcade-carnival.
+- **pxt-status-bar** v0.4.2 — `jwunderl/pxt-status-bar` at
+  `917b24b4a9b61b581734b2d44cd418f211a55586`. MIT, Copyright (c) 2020 Joey Wunderlich.
+  The Linux Arcade port carries this licence in
+  `scripts/probes/arcade-linux-aot/status-bar-host.LICENSE`.
 - **arcade-text** v1.3.0 — `microsoft/arcade-text` at
   `fa2439314c6633943666a763fdae32a5c67a9ae8`, for Arcade projects. MIT, Copyright (c)
   Microsoft Corporation. Vendored for: dependency of arcade-carnival (its sources are also
@@ -1941,6 +1945,14 @@ compiler when a project's pxt.json names them. Unmodified:
 - **arcade-sprite-data** v0.2.1 — `microsoft/arcade-sprite-data` at
   `61a8caa503dcd83a192d935f6251f61013d60848`, for Arcade projects. MIT, Copyright (c) Microsoft Corporation.
 . Vendored for: MakeCode approved list, preferred (Sprites, Gameplay).
+
+- **arcade-timers** v1.1.0 — `microsoft/arcade-timers` at
+  `f378fb8b9b7fadb4ad1a38ca91ada5f9b4efdf4c`, for Arcade projects.
+  MIT, Copyright (c) Microsoft Corporation.
+
+- **pxt-tilemaps** v1.12.0 — `microsoft/pxt-tilemaps` at
+  `cbf18fad3ff0542b4d2c43eaf4b4b743f3e50fff`, for Arcade projects.
+  MIT, Copyright (c) Microsoft Corporation.
 
 Full texts: `overlay/scratch-gui/static/licenses/makecode-extensions.MIT.txt`,
 shipped with the app and reachable from the About dialog offline.

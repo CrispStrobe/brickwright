@@ -17,7 +17,7 @@ sections below when PLAN.md and ROADMAP.md were restructured.
 - Owner decides whether to seek licence/maintainer permission for `SingleStepTests/680x0` vectors (no repository licence; hard provenance stop on vendoring/caching/downloading).
   *Done when:* decision and any obtained permission recorded in notes; until then only a loader against synthetic fixtures exists.
 - Reconcile the three historical-priority tracks (bwcx circuit package refresh, FPGA unknown-state/RAM canvas consolidation, Tang Nano read-only USB identification) against `LANES.md`.
-  *Done when:* each track is recorded in HISTORY.md as done or has a live LANES.md owner and next step (verify whether done).
+  *Done when:* each track is recorded in HISTORY.md as done or has a live LANES.md owner and next step. Done.
 - Finish Milestone 3 (product identity): first-screen one-sentence story showing all three outcomes, website/README/About copy, App Store screenshots with captions for circuits, code/blocks, debugging and LEGO.
   *Done when:* every Milestone 3 acceptance criterion is checked off, including no active fork claim and equal EN/DE review of core strings.
 - Finish Milestone 4 (representation switching): selection/cursor correspondence for the common subset and a Blocks/Code/Python/JS round-trip corpus (see docs/CODE-RUNTIME-AND-GAME-EXPORT.md §2).
@@ -414,3 +414,12 @@ Large local builds also have an operational readiness gate: `npm run build:gui`
 checks one-minute load normalized by logical CPU count and exits before webpack when
 the system is already saturated. `BW_MAX_LOAD_PER_CPU` can tune the threshold;
 `build:gui:force` is reserved for an intentional operator override.
+
+## Verification of 19 December 2026
+
+Checked on main `cd11d893e` for the PLAN.md "(verify whether done)" audit.
+
+- All three lane files read DONE on 2026-09-19: the consolidated package refresh (main's cw-board
+  `41f70fff` and cw-circuit-ui `ea31cdde` pins are ahead of its `9058d51`/`a1f7dc8`), FPGA
+  unknown-state and RAM canvas (#196, `b1767ea53`, on main), and read-only USB identification
+  (`overlay/scratch-gui/src/lib/bw-fpga/usb-identification.js` on main). Recorded in HISTORY.md.
