@@ -4480,7 +4480,7 @@ var Ht;
 var iA = Object.defineProperty, sA = (i, t) => iA(i, "name", { value: t, configurable: !0 });
 const dw = class dw extends Qc {
   constructor(e, r, s = []) {
-    var t = (...d8) => (super(...d8), a(this, "name"), a(this, "dxfCodes", []), a(this, "isName", !1), this);
+    var t = (...u8) => (super(...u8), a(this, "name"), a(this, "dxfCodes", []), a(this, "isName", !1), this);
     typeof e == "string" ? (t(e, s), this.name = r ?? e, this.dxfCodes = [...s], this.isName = !1, this.referenceType = 0) : (t(e), this.name = e.name, this.dxfCodes = [...e.valueCodes], this.isName = e.isName, this.referenceType = e.referenceType);
   }
   getSystemValue(e, r) {
@@ -47192,7 +47192,9 @@ function G6(i, t) {
   const e = i[0]?.[0], r = t ? i : i.slice(0, -1);
   return e && r.every(([s, n]) => s === e && n === e) ? e : void 0;
 }
-const Vn = Object.freeze({ sourceBytes: 32768, tokens: 8192, statements: 256, depth: 32, expandedNodes: 4096, estimatedFaces: 2e5, repeat: 64 }), X6 = 'require [list|check] | require size x|y|z max|min <mm> ["body"] | require volume|mass max|min <value> ["body"] | require clearance "A" "B" [sideways|along x|y|z] max|min <mm> | require hole "body" face <name>|at X,Y,Z max|min <mm> | require param <name> max|min <value> | require set <number> max|min <value> | require remove <number> [--note "text"]', Y6 = 'joint kinds | joint list | joint add <snap-fit|twist-lock|hinge|dovetail> "first" ["second"] at X,Y,Z normal X,Y,Z [along X,Y,Z] [name "name"] [<parameter> <value>]… | joint set "joint" <parameter> <value>… | joint check "joint" | joint remove "joint" | joint coupon "joint"|<kind> [around <mm>]', q6 = 'printer [list] | printer fits | printer add "name" [material <name>] [nozzle <mm>] [from generic-pla|bambu-a1-pla] | printer use "name"|none | printer remove "name" | printer set "fit" <mm> [measured|by-hand|assumed] | printer coupon "fit" [around <mm>] | printer pick "fit" <mm>', Z6 = 'repair ["name"|id ...]', K6 = 'estimate [all|"name"|id ...] [walls <n>] [infill <%>] [layer <mm>] [top <n>] [bottom <n>] [density <g/cm³>]', ye = (i, t, e, r, s) => ({ id: i, title: { en: t, de: e }, group: r, source: s.replace(/;\s*/g, `;
+const Vn = Object.freeze({ sourceBytes: 32768, tokens: 8192, statements: 256, depth: 32, expandedNodes: 4096, estimatedFaces: 2e5, repeat: 64 }), X6 = 'require [list|check] | require size x|y|z max|min <mm> ["body"] | require volume|mass max|min <value> ["body"] | require clearance "A" "B" [sideways|along x|y|z] max|min <mm> | require hole "body" face <name>|at X,Y,Z max|min <mm> | require param <name> max|min <value> | require set <number> max|min <value> | require remove <number> [--note "text"]', Y6 = 'joint kinds | joint list | joint add <snap-fit|twist-lock|hinge|dovetail|finger|half-lap> "first" ["second"] at X,Y,Z normal X,Y,Z [along X,Y,Z] [name "name"] [play <mm>] [<parameter> <value>]… | joint set "joint" [play <mm>] <parameter> <value>… | joint check "joint" | joint remove "joint" | joint coupon "joint"|<kind> [around <mm>]', q6 = 'printer [list] | printer fits | printer add "name" [material <name>] [nozzle <mm>] [from generic-pla|bambu-a1-pla] | printer use "name"|none | printer remove "name" | printer set "fit" <mm> [measured|by-hand|assumed] | printer coupon "fit" [around <mm>] | printer pick "fit" <mm>', Z6 = new Float64Array(1);
+new Uint32Array(Z6.buffer);
+const K6 = 'repair ["name"|id ...]', J6 = 'estimate [all|"name"|id ...] [walls <n>] [infill <%>] [layer <mm>] [top <n>] [bottom <n>] [density <g/cm³>]', ye = (i, t, e, r, s) => ({ id: i, title: { en: t, de: e }, group: r, source: s.replace(/;\s*/g, `;
 `).replace(/,\s*(?=(?:box|cylinder|sphere|move|rotate|scale|union|subtract|intersect|repeat)\()/g, `,
   `).trim() + `
 ` });
@@ -47306,10 +47308,10 @@ const j = (i, t, e = {}) => ({ name: i, kind: t, ...e }), rl = (i) => j(i, "poin
   { name: "part", aliases: [], description: "Insert a standard part with ISO dimensions: screw, nut, washer or heat-set insert", usage: "part <socket-head|button-head|countersunk|hex-bolt|set-screw|hex-nut|washer|heat-set-insert> <M2…M20> [length] [at X,Y,Z] [axis X,Y,Z] [envelope|threaded]", category: "create", editsModel: !0, arguments: [j("family", "keyword", { values: ["socket-head", "button-head", "countersunk", "hex-bolt", "set-screw", "hex-nut", "washer", "heat-set-insert"] }), j("thread", "keyword"), j("options", "keyword", { optional: !0, repeated: !0 })], headless: !0 },
   { name: "fasteners", aliases: [], description: "List the ISO fastener tables: clearance holes, tap drills, heads, nuts, washers, inserts", usage: "fasteners [M2…M20]", category: "analysis", editsModel: !1, arguments: [j("thread", "keyword", { optional: !0 })], headless: !0 },
   { name: "split", aliases: [], description: "Split a body at a plane into two bodies (both kernels; the exact path cuts the B-rep)", usage: 'split ["name"|id] <x|y|z|-x|-y|-z|X,Y,Z> [offset] [both|positive|negative]', category: "feature", editsModel: !0, arguments: [j("targets", "bodies", { optional: !0 }), j("normal", "keyword"), j("offset", "number", { optional: !0, min: -1e5, max: 1e5 }), j("keep", "keyword", { optional: !0, values: ["both", "positive", "negative"] })], headless: !0 },
-  { name: "repair", aliases: ["mend"], description: "Repair mesh bodies (STL, OBJ, PLY, 3MF): join corners a hair apart, remove triangles without area and doubled ones, split T-junctions, turn triangles and shells to face the right way, close openings and merge overlapping shells; lists every change, refuses what it cannot fix safely, one Undo step", usage: Z6, category: "feature", editsModel: !0, arguments: [j("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
+  { name: "repair", aliases: ["mend"], description: "Repair mesh bodies (STL, OBJ, PLY, 3MF): join corners a hair apart, remove triangles without area and doubled ones, split T-junctions, turn triangles and shells to face the right way, close openings and merge overlapping shells; lists every change, refuses what it cannot fix safely, one Undo step", usage: K6, category: "feature", editsModel: !0, arguments: [j("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
   { name: "lay-flat", aliases: ["face-down"], description: "Put a face of a body on the bed: turn the body about its middle so that the given direction (out of that face) points down, then drop it onto the bed; reports how much lies on the bed. One Undo step", usage: 'lay-flat ["name"|id] <x|-x|y|-y|z|-z|X,Y,Z>', category: "transform", editsModel: !0, arguments: [j("targets", "bodies", { optional: !0 }), j("direction", "keyword")], headless: !0 },
   { name: "fit-bed", aliases: ["split-to-fit"], description: "Split a body that is too large for the bed into pieces that fit, with holes for alignment pins at every joint (at least two per pair of pieces) and the pins as bodies to print; one Undo step", usage: 'fit-bed ["name"|id] [bed X,Y,Z] [pin <diameter>] [pin-length <mm>] [clearance <mm>] [wall <mm>] [no-pins]', category: "feature", editsModel: !0, arguments: [j("targets", "bodies", { optional: !0 })], headless: !0 },
-  { name: "estimate", aliases: ["filament", "print-time"], description: "Filament weight, length and print time as a slicer would print the bodies: walls, top and bottom skins and infill instead of solid bodies, with the range of the error measured against a slicer; time is far less certain than weight; read-only", usage: K6, category: "analysis", editsModel: !1, arguments: [j("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
+  { name: "estimate", aliases: ["filament", "print-time"], description: "Filament weight, length and print time as a slicer would print the bodies: walls, top and bottom skins and infill instead of solid bodies, with the range of the error measured against a slicer; time is far less certain than weight; read-only", usage: J6, category: "analysis", editsModel: !1, arguments: [j("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
   { name: "materials", aliases: ["mass"], description: "Report the material, colour, volume and mass of each body, per material and per colour, and fused or overlapping materials; read-only", usage: 'materials [all|"name"|id ...] [--exact]', category: "analysis", editsModel: !1, arguments: [j("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
   { name: "blends", aliases: [], description: "Inspect the fillets, rounds, chamfers and freeform blends of bodies on their exact B-rep, with their radii and tangency; read-only", usage: 'blends [all|"name"|id ...]', category: "analysis", editsModel: !1, arguments: [j("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0, kernel: "exact" },
   { name: "evidence", aliases: [], description: "STEP evidence: exact measures and a topology summary of a STEP file, or of the model's bodies written as STEP and read back; read-only", usage: 'evidence step [all|"name"|id ...] | evidence step --file <file.step>', category: "analysis", editsModel: !1, arguments: [j("format", "keyword", { values: ["step"] }), j("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0, kernel: "exact" },
@@ -47320,7 +47322,7 @@ const j = (i, t, e = {}) => ({ name: i, kind: t, ...e }), rl = (i) => j(i, "poin
   { name: "unsuppress", aliases: [], description: "Put suppressed bodies back into the model", usage: "unsuppress [bodies…|all]", category: "edit", editsModel: !0, arguments: [j("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
   { name: "config", aliases: ["configuration"], description: "Configurations: named parameter values and suppressed bodies, saved and switched in one Undo step", usage: 'config [save|use|delete "name"]', category: "edit", editsModel: !0, arguments: [j("action", "keyword", { optional: !0, values: ["save", "use", "delete"] }), j("name", "keyword", { optional: !0 })], headless: !0 },
   { name: "explode", aliases: [], description: "Exploded views: plan one from the bodies, list or delete them (the model does not move)", usage: 'explode [auto [axis|radial] [+z|X,Y,Z] [spacing <mm>] [group "name"] [name "view"] | delete "view"]', category: "edit", editsModel: !0, arguments: [j("action", "keyword", { optional: !0, values: ["auto", "delete"] })], headless: !0 },
-  { name: "mechanism", aliases: [], description: "Sweep a joint (and the gears it drives) through its range and report collisions at every sampled pose; read-only", usage: "mechanism [joint] [range <from> <to>] [steps <n>] [clearance <mm>]", category: "analysis", editsModel: !1, arguments: [j("joint", "keyword", { optional: !0 })], headless: !0 },
+  { name: "mechanism", aliases: [], description: "Sweep a joint (and the gears it drives) through its range and report collisions at every sampled pose; read-only (mechanism range <joint> ... [apply] suggests or applies safe limits)", usage: "mechanism [range] [joint] [range <from> <to>] [steps <n>] [clearance <mm>] [margin <v>] [apply]", category: "analysis", editsModel: !1, arguments: [j("joint", "keyword", { optional: !0 })], headless: !0 },
   { name: "instance", aliases: ["link"], description: "Place linked instances of a body: copies that share its definition, so editing the part changes every instance", usage: 'instance "body" [count <n>] [step X,Y,Z] [rotate X,Y,Z]', category: "edit", editsModel: !0, arguments: [j("targets", "bodies")], headless: !0 },
   { name: "unlink", aliases: [], description: "Make linked instances independent copies of their part", usage: "unlink [instances…]", category: "edit", editsModel: !0, arguments: [j("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
   { name: "mate", aliases: ["mates"], description: "Mates between faces of two bodies (coincident, concentric, distance), solved into the bodies' placements; list faces, solve, delete", usage: 'mate [coincident|concentric "A" <face> "B" <face> [aligned] | distance <mm> "A" <face> "B" <face> [aligned] | faces "body" | solve | delete <number>]', category: "edit", editsModel: !0, arguments: [j("action", "keyword", { optional: !0, values: ["coincident", "concentric", "distance", "faces", "solve", "delete"] })], headless: !0 },
@@ -47432,7 +47434,7 @@ const j = (i, t, e = {}) => ({ name: i, kind: t, ...e }), rl = (i) => j(i, "poin
   { command: "properties", label: "Properties" },
   { command: "readout", label: "Show on-canvas parameters", alias: "transform values XYZ" },
   { command: "export", label: "Export geometry", alias: "STL 3MF", requires: "canExport" }
-], J6 = { undo: ["u"], redo: ["re"], delete: ["erase", "del"], duplicate: ["dup"], fit: ["zoom"], union: ["join"] }, Q6 = { mirror: "feature", pattern: "feature", revolve: "feature", manufacturing: "analysis", interference: "analysis", "measure-mesh": "analysis", "section-probe": "analysis", "parameter-sweep": "analysis", "revision-diff": "analysis", "surface-blends": "analysis", "step-evidence": "analysis", "split-body": "feature", "edit-split": "feature", "repair-mesh": "feature", "lay-flat": "transform", "fit-bed": "feature", "print-estimate": "analysis", undo: "history", redo: "history", copy: "edit", cut: "edit", paste: "edit", duplicate: "edit", delete: "edit", drop: "transform", union: "boolean", subtract: "boolean", intersect: "boolean", "select-all": "selection", deselect: "selection", fit: "view", home: "view", top: "view", front: "view", right: "view", back: "view", left: "view", bottom: "view", projection: "view", workplane: "view" }, e8 = /* @__PURE__ */ new Set(["undo", "redo", "duplicate", "delete", "union", "subtract", "intersect", "select-all", "deselect", "drop", "mirror", "pattern", "revolve"]), t8 = /* @__PURE__ */ new Set(["undo", "redo", "cut", "paste", "duplicate", "delete", "drop", "union", "subtract", "intersect", "mirror", "pattern", "revolve"]), Hn = j("targets", "bodies", { optional: !0, repeated: !0 }), QS = {
+], Q6 = { undo: ["u"], redo: ["re"], delete: ["erase", "del"], duplicate: ["dup"], fit: ["zoom"], union: ["join"] }, e8 = { mirror: "feature", pattern: "feature", revolve: "feature", manufacturing: "analysis", interference: "analysis", "measure-mesh": "analysis", "section-probe": "analysis", "parameter-sweep": "analysis", "revision-diff": "analysis", "surface-blends": "analysis", "step-evidence": "analysis", "split-body": "feature", "edit-split": "feature", "repair-mesh": "feature", "lay-flat": "transform", "fit-bed": "feature", "print-estimate": "analysis", undo: "history", redo: "history", copy: "edit", cut: "edit", paste: "edit", duplicate: "edit", delete: "edit", drop: "transform", union: "boolean", subtract: "boolean", intersect: "boolean", "select-all": "selection", deselect: "selection", fit: "view", home: "view", top: "view", front: "view", right: "view", back: "view", left: "view", bottom: "view", projection: "view", workplane: "view" }, t8 = /* @__PURE__ */ new Set(["undo", "redo", "duplicate", "delete", "union", "subtract", "intersect", "select-all", "deselect", "drop", "mirror", "pattern", "revolve"]), r8 = /* @__PURE__ */ new Set(["undo", "redo", "cut", "paste", "duplicate", "delete", "drop", "union", "subtract", "intersect", "mirror", "pattern", "revolve"]), Hn = j("targets", "bodies", { optional: !0, repeated: !0 }), QS = {
   union: { usage: 'union [all|"name"|id ...]', arguments: [Hn] },
   subtract: { usage: 'subtract ["base" "tool" ...]', arguments: [Hn] },
   intersect: { usage: 'intersect [all|"name"|id ...]', arguments: [Hn] },
@@ -47442,7 +47444,7 @@ const j = (i, t, e = {}) => ({ name: i, kind: t, ...e }), rl = (i) => j(i, "poin
   mirror: { usage: 'mirror ["name"|id] <yz|xz|xy> [offset]', arguments: [j("target", "bodies", { optional: !0 }), j("plane", "keyword", { values: ["yz", "xz", "xy"] }), j("offset", "number", { optional: !0, min: -1e5, max: 1e5 })] },
   pattern: { usage: 'pattern ["name"|id] linear <x|y|z> <count> <spacing> | pattern ["name"|id] circular <x|y|z> <count> [sweep <deg>] [center <a>,<b>]', arguments: [j("target", "bodies", { optional: !0 }), j("mode", "keyword", { values: ["linear", "circular"] }), j("axis", "keyword", { values: ["x", "y", "z"] }), j("count", "number", { min: 2, max: 64 }), j("options", "keyword", { optional: !0, repeated: !0 })] },
   revolve: { usage: 'revolve <sketch ID or "name"> [angle] [axis <offset>]', arguments: [j("sketch", "sketch"), j("angle", "number", { optional: !0, min: -360, max: 360 }), j("axis", "keyword", { optional: !0, values: ["axis"] })] }
-}, r8 = /* @__PURE__ */ new Set(["terminal", "code-workspace", "kcad-workspace", "licences", "connect-agent", "first-steps"]), tT = (i) => {
+}, i8 = /* @__PURE__ */ new Set(["terminal", "code-workspace", "kcad-workspace", "licences", "connect-agent", "first-steps"]), tT = (i) => {
   Object.freeze(i);
   for (const t of Object.values(i))
     t && typeof t == "object" && !Object.isFrozen(t) && tT(t);
@@ -47461,10 +47463,10 @@ tT([
   }),
   ...qm.filter((i) => !KS.some((t) => t.name === i.command)).map(({ command: i, label: t }) => {
     const e = ev(i);
-    return { name: i, aliases: J6[i] ?? [], description: t, usage: QS[i]?.usage ?? i, category: Q6[i] ?? "panel", editsModel: t8.has(i), arguments: QS[i]?.arguments ?? [], headless: e8.has(i), terminal: !r8.has(i), editorBridge: !0, palette: e };
+    return { name: i, aliases: Q6[i] ?? [], description: t, usage: QS[i]?.usage ?? i, category: e8[i] ?? "panel", editsModel: r8.has(i), arguments: QS[i]?.arguments ?? [], headless: t8.has(i), terminal: !i8.has(i), editorBridge: !0, palette: e };
   })
 ]);
-function i8({ layers: i, entities: t }) {
+function s8({ layers: i, entities: t }) {
   const e = new cn(), { header: r, modelSpace: s, layers: n, lineTypes: o } = e;
   if (!r || !s || !n || !o)
     throw new Error("DWG drawing tables are missing");
@@ -47508,7 +47510,7 @@ function i8({ layers: i, entities: t }) {
     throw new Error("DWG exceeds the sketch exchange limit");
   return new Uint8Array(h).buffer;
 }
-const s8 = {
+const a8 = {
   " ": 278,
   "!": 278,
   '"': 355,
@@ -47614,16 +47616,16 @@ const s8 = {
   "’": 222,
   "…": 1e3
 };
-function a8([i, t], e, r, s = 0) {
+function n8([i, t], e, r, s = 0) {
   if (s === 90)
     return [i - r / 2, t + e / 2];
   const n = s * Math.PI / 180, o = Math.cos(n), l = Math.sin(n);
   return [i + o * e / 2 - l * r / 2, t + l * e / 2 + o * r / 2];
 }
-function n8(i, t) {
+function o8(i, t) {
   let e = 0;
   for (const r of i)
-    e += r >= "0" && r <= "9" ? 556 : s8[r] ?? 556;
+    e += r >= "0" && r <= "9" ? 556 : a8[r] ?? 556;
   return e * t / 1e3;
 }
 const tv = {
@@ -47640,17 +47642,17 @@ const tv = {
   annotation: { name: "DIMENSIONS", color: 3, linetype: "CONTINUOUS", weight: 13 },
   border: { name: "BORDER", color: 7, linetype: "CONTINUOUS", weight: 13 },
   text: { name: "TEXT", color: 7, linetype: "CONTINUOUS", weight: 13 }
-}, o8 = [
+}, l8 = [
   { name: "DASHED", description: "Hidden __ __ __", pattern: [1.4, -0.9] },
   { name: "DASHDOT", description: "Dash dot __ . __ .", pattern: [3.5, -1, 0.7, -1] }
-], l8 = 64 * 1024 * 1024, kt = ([i, t]) => new u(i, t, 0), Pf = (i) => i * Math.PI / 180;
-function c8(i) {
+], c8 = 64 * 1024 * 1024, kt = ([i, t]) => new u(i, t, 0), Pf = (i) => i * Math.PI / 180;
+function h8(i) {
   const t = new cn(), { header: e, modelSpace: r, layers: s, lineTypes: n, blockRecords: o, dimensionStyles: l } = t;
   if (!e || !r || !s || !n || !o || !l)
     throw new Error("DWG drawing tables are missing");
   e.version = b.AC1032, e.insUnits = Fe.Millimeters;
   const c = /* @__PURE__ */ new Map();
-  for (const { name: O, pattern: I } of o8) {
+  for (const { name: O, pattern: I } of l8) {
     const M = new ne(O);
     for (const $ of I) {
       const U = new vl();
@@ -47728,14 +47730,14 @@ function c8(i) {
       const Q = new Ur();
       Q.definitionPoint = kt($), Q.angleVertex = kt(U), L = Q;
     }
-    const V = I.texts[0], G = V?.size ?? 2.5, de = n8(I.text, G);
-    L.textMiddlePoint = kt(a8(I.textAt, de, G, V?.angle)), V?.angle && (L.textRotation = Pf(V.angle)), L.isTextUserDefinedLocation = !0, L.text = I.text, L.style = w, L.block = M, L.layer = d(Ha.annotation), r.entities.add(L);
+    const V = I.texts[0], G = V?.size ?? 2.5, de = o8(I.text, G);
+    L.textMiddlePoint = kt(n8(I.textAt, de, G, V?.angle)), V?.angle && (L.textRotation = Pf(V.angle)), L.isTextUserDefinedLocation = !0, L.text = I.text, L.style = w, L.block = M, L.layer = d(Ha.annotation), r.entities.add(L);
   }
   const R = fu.writeToBuffer(t, null, (O, I) => {
     if (I.notificationType === D.Error || I.notificationType === D.NotSupported || I.notificationType === D.NotImplemented)
       throw new Error(I.message);
   });
-  if (R.byteLength > l8)
+  if (R.byteLength > c8)
     throw new Error("The DWG drawing is too large");
   return new Uint8Array(R).buffer;
 }
@@ -47744,7 +47746,7 @@ self.onmessage = ({ data: i }) => {
     if (i.kind === "read")
       self.postMessage({ kind: "read", text: o6(i.bytes) });
     else {
-      const t = i.kind === "sheet" ? c8(i.layout) : i8(i.drawing);
+      const t = i.kind === "sheet" ? h8(i.layout) : s8(i.drawing);
       self.postMessage({ kind: "write", bytes: t }, { transfer: [t] });
     }
   } catch {

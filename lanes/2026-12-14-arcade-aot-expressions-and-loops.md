@@ -24,5 +24,5 @@ All 1,199 Arcade file maps in the pinned Cycle 112 snapshot were audited.
 The result was 42 Linux smoke passes, 155 empty programs, 462 project or
 asset preparation refusals and 540 source-lowering refusals. The per-project
 report and grouped first blockers are saved on the VPS under
-/mnt/storage/brickwright-corpora/native-linux-audit. The Linux fixture
+corpora-store:native-linux-audit. The Linux fixture
 binary and receipt are in /tmp/bw-arcade-loops-and-startup-qualified.

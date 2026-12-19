@@ -29,7 +29,7 @@ and uses the same Cycle 112 source manifest and headless toolchain.
   MakeCode and 21 showed more than one frame during the smoke schedule.
 - Two archived projects matched 40 full RGB frames and sprite positions in
   pinned MakeCode replays.
-- Reports are under `/mnt/storage/brickwright-corpora/native-linux-audit`.
+- Reports are under `corpora-store:native-linux-audit`.
   Use `2026-12-14-cycle112-arcade-particles-final.json` for the full audit,
   `2026-12-14-cycle112-arcade-particles-delta.json` for grouped first blockers,
   `2026-12-14-cycle112-arcade-particles-final-new-pxt.json` for compilation,

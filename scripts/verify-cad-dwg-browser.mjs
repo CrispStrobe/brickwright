@@ -34,7 +34,7 @@ try{
  page.on('worker',worker=>workers.push(worker.url()));
  await page.getByRole('button',{name:'Sketch',exact:true}).tap();
  const sketch=page.getByRole('dialog',{name:'Sketch and extrusion'});
- await sketch.getByText('Import DXF or DWG outline',{exact:true}).tap();
+ await sketch.getByText('Import DXF, DWG or SVG outline',{exact:true}).tap();
  await sketch.getByLabel('Choose DWG file',{exact:true}).setInputFiles(fixtureFile);
  const layers=sketch.getByRole('group',{name:'DWG layers',exact:true});
  await layers.getByRole('checkbox',{name:'GUIDES',exact:true}).uncheck();
@@ -54,7 +54,7 @@ try{
  assert.equal(bytes.subarray(0,6).toString(),'AC1032');
  if(output)await dwg.saveAs(output);
  await page.getByRole('button',{name:'Sketch',exact:true}).tap();
- await sketch.getByText('Import DXF or DWG outline',{exact:true}).tap();
+ await sketch.getByText('Import DXF, DWG or SVG outline',{exact:true}).tap();
  await sketch.getByLabel('Choose DWG file',{exact:true}).setInputFiles({name:'Round trip.dwg',mimeType:'image/vnd.dwg',buffer:bytes});
  await coordinates.waitFor({state:'visible'});
  assert.match(await coordinates.inputValue(),/50\.8, 25\.4/);

@@ -18,7 +18,7 @@
   The original 93 retain all sampled RGB hashes. All 14 additions compile
   with pinned MakeCode. Three archived programs produced audible native PCM.
 - GCC and Clang reproduce all 83 native audio trace frames from the melody replay.
-- Evidence directory: `/mnt/storage/brickwright-corpora/native-linux-audit`.
+- Evidence directory: `corpora-store:native-linux-audit`.
 - Reports: `2026-12-14-arcade-music-release-proof/receipt.json`,
   `2026-12-14-arcade-music-regression.json`,
   `2026-12-14-cycle112-arcade-music-verified.json` and

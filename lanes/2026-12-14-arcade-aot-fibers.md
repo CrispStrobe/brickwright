@@ -39,7 +39,7 @@ background scripts and includes the runtime source needed to rebuild a package.
   queued projectile and the native executable created it on its next tick.
   The replay records this timing difference.
 
-Receipts are under `/mnt/storage/brickwright-corpora/native-linux-audit`.
+Receipts are under `corpora-store:native-linux-audit`.
 Use `2026-12-14-cycle112-arcade-fibers-final.json` for the audit,
 `2026-12-14-cycle112-arcade-fibers-final-new-pxt.json` for the compiler check,
 `2026-12-14-cycle112-arcade-fibers-delta.json` for transitions and grouped

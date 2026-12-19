@@ -23,8 +23,8 @@ Rules for this file (read before editing):
 
 ## Main green, CI and deploy — [notes](notes/ci-deploy.md)
 
-- Handoff T1, T4–T8 (docs/HANDOFF-2026-12-11-MAIN-GREEN.md): bw-board pin #2665 for `browser (light2)`, P21 blocking again, new circuit not inheriting the previous clock, device reset audit, census drift, Robot Lab speed wait.
-  *Done when:* each meets its definition of done in the handoff doc (verify whether T1 is done).
+- Handoff T4–T8 (docs/HANDOFF-2026-12-11-MAIN-GREEN.md): P21 blocking again, new circuit not inheriting the previous clock, device reset audit, census drift, Robot Lab speed wait.
+  *Done when:* each meets its definition of done in the handoff doc.
 - Get main's CrispBASIC production step green: the scripts after `verify-code-machine-profile-regressions` (list in the notes).
   Owned by branch `fix/main-red-crispbasic-routes`.
   *Done when:* every workflow on main is success or skipped, each fix saying whether product or script changed.
@@ -176,8 +176,8 @@ Rules for this file (read before editing):
   *Done when:* the export matches the CLI reference for the six programs.
 - Qualify Pascal-P6 on edited source (#2360) and finish the Pascal-M and G-Pascal assembled journeys (#2355, BW-ENG-05).
   *Done when:* each runs two edited programs offline and its browser jobs are green.
-- Finish BW-PAS-01, 04, 05 and 06 (stepping, per-artifact export, examples, capability matrix).
-  *Done when:* each meets its stated condition and `npm run gen:matrix:check` passes (verify BW-PAS-01).
+- Finish BW-PAS-04, 05 and 06 (stepping, per-artifact export, examples, capability matrix).
+  *Done when:* each meets its stated condition and `npm run gen:matrix:check` passes.
 
 ## Logo — [notes](notes/logo.md)
 

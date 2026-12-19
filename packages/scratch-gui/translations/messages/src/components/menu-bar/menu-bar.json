@@ -56,7 +56,7 @@
   {
     "id": "gui.menuBar.brickwrightLessons",
     "description": "Open the interactive Brickwright lessons library",
-    "defaultMessage": "Brickwright lessons…"
+    "defaultMessage": "CrispWright lessons…"
   },
   {
     "id": "gui.menuBar.tutorialsFile",

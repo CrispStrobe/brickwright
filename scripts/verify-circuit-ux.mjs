@@ -166,10 +166,10 @@ try {
 
     const tabs = await page.locator('[role="tab"]').allInnerTexts();
     check('Blocks tab is branded Blocks', tabs.includes('Blocks'), tabs.join(' | '));
-    const title = page.locator('input[value="BrickWright Project"], #title-field');
+    const title = page.locator('input[value="CrispWright Project"], #title-field');
     const titleCount = await title.count();
     const titleValue = titleCount ? await title.first().inputValue() : '';
-    check('new project title is BrickWright Project', titleValue === 'BrickWright Project', titleValue || 'title input not rendered');
+    check('new project title is CrispWright Project', titleValue === 'CrispWright Project', titleValue || 'title input not rendered');
 
     const settingsMenu = page.getByText('Settings', {exact: true}).last();
     await settingsMenu.locator('xpath=../..').click({force: true});
