@@ -47,10 +47,12 @@ try{
 
  await page.locator('summary[aria-label="Edit menu"]').tap();
  await page.getByRole('button',{name:'Pattern',exact:true}).tap();
- const create=page.getByRole('dialog',{name:'Pattern body'});
+ const create=page.getByRole('region',{name:'Pattern body',exact:true});
  await create.getByLabel('Total instances').fill('3');
- await create.getByLabel('Spacing (mm)').fill('12');
- await create.getByRole('button',{name:'Create pattern'}).tap();
+ const spacing=create.getByLabel('Spacing (mm)');
+ await spacing.fill('12');
+ await spacing.blur();
+ await create.getByRole('button',{name:'Apply',exact:true}).tap();
  await create.waitFor({state:'hidden'});
  const row=await body(page);
  assert.equal(row.bounds.max[0],40);
@@ -59,12 +61,14 @@ try{
  const edit=page.getByRole('button',{name:'Edit pattern',exact:true});
  if(!await edit.isVisible())await page.getByRole('button',{name:'Properties',exact:true}).tap();
  await edit.tap();
- const dialog=page.getByRole('dialog',{name:'Edit pattern'});
+ const dialog=page.getByRole('region',{name:'Edit pattern',exact:true});
  await dialog.getByLabel('Pattern type').selectOption('circular');
  await dialog.getByLabel('Center X (mm)').fill('4');
  await dialog.getByLabel('Center Y (mm)').fill('2');
- await dialog.getByLabel('Total instances').fill('4');
- await dialog.getByRole('button',{name:'Apply pattern changes'}).tap();
+ const count=dialog.getByLabel('Total instances');
+ await count.fill('4');
+ await count.blur();
+ await dialog.getByRole('button',{name:'Apply',exact:true}).tap();
  await dialog.waitFor({state:'hidden'});
  const ring=await body(page);
  assert.equal(ring.id,row.id);

@@ -3,7 +3,7 @@
   "cadSdk": {
     "repository": "https://github.com/CrispStrobe/CrispCAD",
     "previousRepositoryName": "CrispStrobe/brickwright-cad",
-    "commit": "0551414f449bfb91332976b431479801d0e8cf52",
+    "commit": "dbdcf899607de0729a01abb339282c8a308bcdee",
     "consumerManifest": "overlay/scratch-gui/static/cad-sdk/manifest.json",
     "previousCommit": "3d2cc5f40da8239462e68036104f34a029d1bf5b"
   },
@@ -26,9 +26,9 @@
         "command": "TZ=UTC node scripts/gen-cad-browser-dwg-fixture.mjs",
         "nodeVersion": "26.4.0",
         "factoryOptions": {},
-        "worker": "overlay/scratch-gui/static/cad-sdk/assets/sketch-dwg.worker-LFO8MA_K.js",
-        "workerBytes": 1879274,
-        "workerSha256": "0f516fc79b9acdcfd819a2050007836947428def9698a242230959e2988fed92",
+        "worker": "overlay/scratch-gui/static/cad-sdk/assets/sketch-dwg.worker-DSJLMAKW.js",
+        "workerBytes": 1892106,
+        "workerSha256": "832cd060445cbc3517b15dd027f6ab23688aee8dd8bfbe72ace840556306c112",
         "clock": "2026-01-01T00:00:00.000Z",
         "uuidSequence": "00000000-0000-4000-8000-000000000001, incrementing the final twelve decimal digits",
         "verification": "Two fresh codec contexts produced identical bytes; the unmodified shipping worker read protocol decoded CUT and GUIDES.",

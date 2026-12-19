@@ -1,6 +1,6 @@
-import { h, i as p, t as x } from "./geometry.worker-C4Fc2KZ9.js";
-import { buildExactModel as M, edgeBreaks as k, faceMark as D, faceCentre as E } from "./manufacturing-GUN7JZya.js";
-import "./printability-BxL9XMeM.js";
+import { r as h, u as p, t as x } from "./geometry.worker-B6CuyHQO.js";
+import { buildExactModel as M, edgeBreaks as k, faceMark as D, faceCentre as E } from "./manufacturing-iaNHvZ3D.js";
+import "./printability-CZsMwFgm.js";
 const v = 1;
 function w(e, o) {
   const c = [], d = /* @__PURE__ */ new Set(), t = (i) => {

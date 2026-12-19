@@ -37,9 +37,9 @@ try{
  await button.tap();
  await search.fill('bolt circle');
  await dialog.getByRole('option',{name:'Pattern body',exact:true}).tap();
- const pattern=page.getByRole('dialog',{name:'Pattern body'});
+ const pattern=page.getByRole('region',{name:'Pattern body',exact:true});
  await pattern.waitFor({state:'visible'});
- await pattern.getByRole('button',{name:'Close pattern'}).tap();
+ await pattern.getByRole('button',{name:'Cancel',exact:true}).tap();
 
  await button.focus();
  await page.keyboard.press('Control+Shift+P');

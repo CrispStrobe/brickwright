@@ -124,6 +124,13 @@ Runtime dependencies:
   LICENSE and the bundled MIT and Apache-2.0 licence texts ship in the app's
   offline notices (`cad-assets/notices.txt`).
 - qrcode-generator 2.0.4, MIT, copyright 2009 Kazuhiko Arase.
+- Kiri:Moto 4.7.0 headless FDM slicing engine and curated FDM printer profiles
+  (`packages/editor/vendor/kiri-fdm-engine.mjs`, `packages/editor/vendor/kiri-fdm-profiles.json`,
+  rebuilt via `scripts/build-kiri-fdm-vendor.mjs` from https://github.com/GridSpace/grid-apps),
+  MIT, copyright 2014-2026 Stewart Allen. Its vendored 2D geometry helpers include
+  Clipper 6.4.2 (Angus Johnson, Boost Software License 1.0) and JSPoly 1.0.1
+  (Ruwan Egodagamage / Boost.Polygon, Boost Software License 1.0). Loaded lazily in a
+  Worker only when the user selects the Kiri:Moto slicing engine.
 - Shared simulation physics package: Brickwright JoltPhysics.js 1.1.0-bw.11
   and Jolt Physics, MIT, copyright Jorrit Rouwe and contributors. The qualified
   fork release URL and integrity are pinned in package-lock.json. It is not

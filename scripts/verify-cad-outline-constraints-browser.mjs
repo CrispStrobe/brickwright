@@ -80,7 +80,7 @@ try{
  assert.deepEqual(rounded(expected.split('\n').map(row=>row.split(',').slice(0,2).map(Number))),[[0,0],[40,0],[40,20],[0,20]]);
  await add('length',0,45);
  await solve.tap();
- await sketch.getByText('Could not solve these outline constraints. Check dimensions and segment choices.',{exact:true}).waitFor();
+ await sketch.getByText(/do not hold together|cannot hold with the others|Could not solve these outline constraints/).waitFor();
  assert.equal(await coordinates.inputValue(),expected);
  await sketch.getByRole('button',{name:'Remove constraint 10',exact:true}).tap();
  assert.equal(await page.evaluate(()=>window.__bwCad.editor.session.state.document.roots.length),0);
