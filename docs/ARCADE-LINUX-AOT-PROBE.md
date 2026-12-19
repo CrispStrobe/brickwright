@@ -2056,6 +2056,13 @@ legacy galleries are resource-only projects. Circle advances to member
 call resolution. Bomberman lacks a resource required by pinned PXT.
 Bigger Tilemaps reaches the `tsconfig.json` manifest entry.
 
+All 269 Arcade unit tests passed. Nine headless replays matched 116
+MakeCode frames. The 1,199-snapshot corpus audit found
+395 native smoke passes and preserved the frame hashes of all
+392 prior passes. Pinned offline PXT compiled all
+3 new passes. VPS evidence is at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-buffer-inventory-gallery-sprint/`.
+
 ### Next Linux Arcade capabilities
 
 - **Versioned package gaps.** Rank the exact dependency and version groups
