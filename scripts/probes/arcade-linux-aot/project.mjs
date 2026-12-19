@@ -37,7 +37,7 @@ const supportedDependency = (name, version) => {
     const match = /^github:jwunderl\/pxt-status-bar#(.+)$/i.exec(version);
     return Boolean(match && STATUS_BAR_VERSIONS.has(match[1]));
 };
-const PROJECT_METADATA = new Set(['pxt.json', 'main.blocks', 'assets.json', 'tutorial-info-cache.json', '_history']);
+const PROJECT_METADATA = new Set(['pxt.json', 'main.blocks', 'assets.json', 'tsconfig.json', 'tutorial-info-cache.json', '_history']);
 const MARKDOWN = /^(?:[A-Za-z0-9_][A-Za-z0-9_.-]*\/)*[A-Za-z0-9_][A-Za-z0-9_.-]*\.md$/;
 
 function readRecord (text, filename) {

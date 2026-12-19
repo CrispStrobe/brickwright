@@ -22,12 +22,13 @@ controller.B.onEvent(ControllerButtonEvent.Pressed, () => {
 })
 `;
 const config = {
-    name: 'legacy-resource-gallery', files: ['main.ts', 'images.pack.jres', 'tiles.pack.jres', 'art.ts', 'setup.ts', 'images.g.jres'],
+    name: 'legacy-resource-gallery', files: ['main.ts', 'images.pack.jres', 'tiles.pack.jres', 'art.ts', 'setup.ts', 'images.g.jres', 'tsconfig.json'],
     dependencies: {device: '*'}
 };
 const files = {
     'pxt.json': JSON.stringify(config),
     'main.ts': source,
+    'tsconfig.json': JSON.stringify({compilerOptions: {target: 'ES5'}, exclude: ['art.ts', 'setup.ts']}),
     'images.pack.jres': JSON.stringify({'*': metadata, hero}),
     'images.g.jres': JSON.stringify({'*': {...metadata, namespace: 'myImages'}, bonus: hero}),
     'tiles.pack.jres': JSON.stringify({'*': metadata, tile: {data: tile, tilemapTile: true}}),
@@ -68,4 +69,16 @@ await assert.rejects(() => readArcadeProbeProject('pxt.json', key => key === 'im
     JSON.stringify({'*': metadata}) : files[key]), /missing or ambiguous actual package resource: art.pack.hero/);
 await assert.rejects(() => readArcadeProbeProject('pxt.json', key => key === 'images.g.ts' ?
     files[key] + '\nscene.setBackgroundColor(14)\n' : files[key]), /Generated companion differs from pinned MakeCode output/);
-await writeFile(join(output, 'receipt.json'), JSON.stringify({receipt}, null, 2) + '\n');
+const memberCalls = await replay('sprite-parameter-shadows-namespace', `
+namespace relay {
+    export function destroy(relay: Sprite) {
+        relay.destroy()
+    }
+}
+const actor = sprites.create(img\`7 7\`, SpriteKind.Player)
+actor.setPosition(20, 40)
+controller.A.onEvent(ControllerButtonEvent.Pressed, () => {
+    relay.destroy(actor)
+})
+`, 8, {3: '+a', 4: '-a'});
+await writeFile(join(output, 'receipt.json'), JSON.stringify({receipt, memberCalls}, null, 2) + '\n');

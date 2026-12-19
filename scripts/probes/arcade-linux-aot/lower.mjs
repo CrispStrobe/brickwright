@@ -455,7 +455,20 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
         if (own) return own;
         const scoped = namespace && namespace.name.text + '.' + api;
         if (scoped && procedureBodies.has(scoped)) return scoped;
-        return functions.has(api) ? api : privateQualified.get(api) ?? api;
+        const id = functions.has(api) ? api : privateQualified.get(api) ?? api;
+        if (functions.has(id) && ts.isPropertyAccessExpression(node)) {
+            let receiver = node.expression;
+            while (ts.isPropertyAccessExpression(receiver)) receiver = receiver.expression;
+            // A parameter may have the same name as an authored namespace.
+            // In that scope its methods are instance calls, not namespace procedures.
+            if (ts.isIdentifier(receiver)) {
+                for (let parent = node.parent; parent; parent = parent.parent) {
+                    if (ts.isFunctionLike(parent) && parent.parameters.some(parameter =>
+                        ts.isIdentifier(parameter.name) && parameter.name.text === receiver.text)) return null;
+                }
+            }
+        }
+        return id;
     }
     const {motion: motionValues, readsMotion: inferredMotion} = motionValueDeclarations(
         ts, file, COORDINATES, COORDINATE_ARITHMETIC, functions.values(),
@@ -3337,7 +3350,8 @@ game_continue_after_tile_move(${resume});`));
         const types = procedureParameterTypes(procedure);
         procedure.parameters = procedure.definition.parameters.map((node, index) =>
             values.parameter(node, procedure.scope, types[index], globals,
-                ts.isIdentifier(node.name) && functions.has(node.name.text)));
+                ts.isIdentifier(node.name) &&
+                    (functions.has(node.name.text) || (types[index] === SPRITE_REFERENCE && namespaces.has(node.name.text)))));
         procedure.moves = tileWaits && procedureEffect.get(id).moves;
         procedure.waits = procedureEffect.get(id).waits;
     }

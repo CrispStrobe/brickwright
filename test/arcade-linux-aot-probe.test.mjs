@@ -1364,6 +1364,14 @@ test('Arcade project loader requires manifest-scoped local files', async t => {
     assert.equal(withMetadata['docs/guide/lesson.md'], '# Nested guide');
     const program = lowerArcadeProbe(withMetadata['main.ts'], 'main.ts', withMetadata);
     assert.match(program, /game_background\(15\)/);
+    const tsconfig = JSON.stringify({compilerOptions: {target: 'ES5'}, exclude: ['main.ts']});
+    await writeFile(join(directory, 'tsconfig.json'), tsconfig);
+    const withTsconfig = await read(['main.ts', 'tsconfig.json']);
+    assert.equal(withTsconfig['tsconfig.json'], tsconfig);
+    const withoutScoreIdentity = code => code.replace(/^const char arcade_score_id.*$/m, '');
+    assert.equal(withoutScoreIdentity(lowerArcadeProbe(withTsconfig['main.ts'], 'main.ts', withTsconfig)),
+        withoutScoreIdentity(lowerArcadeProbe(withTsconfig['main.ts'], 'main.ts')));
+    await assert.rejects(read(['main.ts', 'docs/tsconfig.json']), /Unsupported Linux Arcade project file/);
     await assert.rejects(read(['main.ts', 'docs/absent.md']), /ENOENT/);
     for (const unsafePath of ['../lesson.md', 'docs/../lesson.md', '/lesson.md', 'docs\\lesson.md']) {
         await assert.rejects(read(['main.ts', unsafePath]), /Unsupported Linux Arcade project file/);
