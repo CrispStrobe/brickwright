@@ -1926,20 +1926,35 @@ smoke passes and their frame hashes across 1,199 archived
 snapshots. VPS evidence is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-loop-capture-qualification/`.
 
-### Next Linux Arcade capabilities
+### Captures across setup suspension
 
-- **Callbacks registered by suspending setup procedures.** Extend
-  `inlineProcedure` and `procedureStatements` in `lower.mjs` to
-  preserve each setup activation and its active loop scopes across
-  fiber waits. Track any promoted setup contexts stored in fiber
-  locals as collector roots until those scopes end. Qualify two
-  invocations of the same setup procedure, a setup that waits both
-  before and after registration, a registration in a loop that
-  suspends, and an inlined setup called from a sprite event. Check
-  that callbacks observe writes after resume, share enclosing
-  bindings within one activation, and retain sprite, image and
-  list references across frame collection. Compare replays
-  with pinned MakeCode and publish the corpus delta.
+Named setup procedures retain their parameters and local bindings
+across pauses, including bindings from each iteration of a loop.
+Each invocation has its own environment. The callback and any
+resumed setup code share the promoted binding, so a write after
+a pause is visible to an earlier registration.
+
+The native collector traces both the unpromoted fields in live
+fiber storage and any promoted callback environments the setup
+still needs. On return it releases the setup's references, while
+the registered callbacks retain their own. Frame callbacks
+registered from inlined sprite events and background workers use
+the same binding layout as callbacks registered during startup.
+
+Five new replays matched 58 MakeCode frames. They cover separate
+and concurrent setup calls, waits inside loops, overlap-driven
+registration, and a setup that reads captured state after its
+worker completes. The native trace confirms that the last
+environment is collected once the setup returns.
+
+All 257 probe tests passed, and the previous loop and worker
+replays matched another 140 MakeCode frames. The 1,199-snapshot
+audit preserved all 382 native smoke passes and their frame
+hashes. The new lowering order reports a different first
+diagnostic in two unsupported projects. VPS evidence is at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-suspending-capture-qualification/`.
+
+### Next Linux Arcade capabilities
 
 - **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
   with its own lifetime, position and draw order. Trace the pinned legacy
