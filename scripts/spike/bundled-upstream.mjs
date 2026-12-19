@@ -106,7 +106,7 @@ export const MAP = {
     // Not CrispStrobe/extensions. bw-board ships this extension and Lite had a
     // five-block copy of its fourteen — the panel offered lcd, oled,
     // simplevga, keyboard, bargraph and rgb widgets that no block could drive.
-    controller: {repo: 'CrispStrobe/bw-board', pin: 'bw-board', path: 'src/controller-extension.js'}
+    controller: {repo: 'CrispStrobe/cw-board', pin: 'bw-board', path: 'src/controller-extension.js'}
 };
 
 /** Where an entry's source is, resolved against the pins. */

@@ -669,8 +669,10 @@ jobs:
           fi
           echo "vendor-pins.json history: $(git rev-list --count HEAD -- vendor-pins.json) commits"
           mkdir -p "$RUNNER_TEMP/vendor-history"
-          for repo in bw-board sb3-creator bw-circuit-ui crispbasic; do
-            git clone --quiet --bare --filter=blob:none "https://github.com/CrispStrobe/$repo.git" "$RUNNER_TEMP/vendor-history/$repo.git"
+          for pair in bw-board:cw-board sb3-creator:sb3-creator bw-circuit-ui:cw-circuit-ui crispbasic:crispbasic; do
+            repo="${pair%%:*}"
+            gh_repo="${pair#*:}"
+            git clone --quiet --bare --filter=blob:none "https://github.com/CrispStrobe/$gh_repo.git" "$RUNNER_TEMP/vendor-history/$repo.git"
             echo "$repo: $(git --git-dir="$RUNNER_TEMP/vendor-history/$repo.git" rev-list --all | wc -l) commits"
           done
           echo "BW_VENDOR_HISTORY_DIR=$RUNNER_TEMP/vendor-history" >> "$GITHUB_ENV"
@@ -698,7 +700,7 @@ jobs:
           set -o pipefail
           PIN=$(node -e "const p=require('./vendor-pins.json')['bw-board']; if(!/^[0-9a-f]{40}$/.test(p || '')) process.exit(1); console.log(p)")
           git clone --filter=blob:none --no-checkout \
-            https://github.com/CrispStrobe/bw-board.git /tmp/bw-board
+            https://github.com/CrispStrobe/cw-board.git /tmp/bw-board
           git -C /tmp/bw-board checkout -q "$PIN"
           # The tree must BE the pin, not merely near it -- a checkout that
           # silently landed elsewhere would make every reader below assert
@@ -714,7 +716,7 @@ jobs:
         run: |
           set -euo pipefail
           UI_PIN=$(node -e "const p=require('./vendor-pins.json')['bw-circuit-ui']; if(!/^[0-9a-f]{40}$/.test(p || '')) process.exit(1); console.log(p)")
-          git clone --filter=blob:none --no-checkout https://github.com/CrispStrobe/bw-circuit-ui.git /tmp/bw-circuit-ui
+          git clone --filter=blob:none --no-checkout https://github.com/CrispStrobe/cw-circuit-ui.git /tmp/bw-circuit-ui
           git -C /tmp/bw-circuit-ui checkout --detach -q "$UI_PIN"
           [ "$(git -C /tmp/bw-circuit-ui rev-parse HEAD)" = "$UI_PIN" ]
           node scripts/pin-packages.mjs --verify-installed \
@@ -1285,8 +1287,10 @@ jobs:
           fi
           echo "vendor-pins.json history: $(git rev-list --count HEAD -- vendor-pins.json) commits"
           mkdir -p "$RUNNER_TEMP/vendor-history"
-          for repo in bw-board sb3-creator bw-circuit-ui crispbasic; do
-            git clone --quiet --bare --filter=blob:none "https://github.com/CrispStrobe/$repo.git" "$RUNNER_TEMP/vendor-history/$repo.git"
+          for pair in bw-board:cw-board sb3-creator:sb3-creator bw-circuit-ui:cw-circuit-ui crispbasic:crispbasic; do
+            repo="${pair%%:*}"
+            gh_repo="${pair#*:}"
+            git clone --quiet --bare --filter=blob:none "https://github.com/CrispStrobe/$gh_repo.git" "$RUNNER_TEMP/vendor-history/$repo.git"
             echo "$repo: $(git --git-dir="$RUNNER_TEMP/vendor-history/$repo.git" rev-list --all | wc -l) commits"
           done
           echo "BW_VENDOR_HISTORY_DIR=$RUNNER_TEMP/vendor-history" >> "$GITHUB_ENV"
@@ -1314,7 +1318,7 @@ jobs:
           set -o pipefail
           PIN=$(node -e "const p=require('./vendor-pins.json')['bw-board']; if(!/^[0-9a-f]{40}$/.test(p || '')) process.exit(1); console.log(p)")
           git clone --filter=blob:none --no-checkout \
-            https://github.com/CrispStrobe/bw-board.git /tmp/bw-board
+            https://github.com/CrispStrobe/cw-board.git /tmp/bw-board
           git -C /tmp/bw-board checkout -q "$PIN"
           # The tree must BE the pin, not merely near it -- a checkout that
           # silently landed elsewhere would make every reader below assert
@@ -1330,7 +1334,7 @@ jobs:
         run: |
           set -euo pipefail
           UI_PIN=$(node -e "const p=require('./vendor-pins.json')['bw-circuit-ui']; if(!/^[0-9a-f]{40}$/.test(p || '')) process.exit(1); console.log(p)")
-          git clone --filter=blob:none --no-checkout https://github.com/CrispStrobe/bw-circuit-ui.git /tmp/bw-circuit-ui
+          git clone --filter=blob:none --no-checkout https://github.com/CrispStrobe/cw-circuit-ui.git /tmp/bw-circuit-ui
           git -C /tmp/bw-circuit-ui checkout --detach -q "$UI_PIN"
           [ "$(git -C /tmp/bw-circuit-ui rev-parse HEAD)" = "$UI_PIN" ]
           node scripts/pin-packages.mjs --verify-installed \
@@ -1891,9 +1895,11 @@ jobs:
         if: ${{ !cancelled() && steps.overlays_browser.outcome == 'success' }}
         run: |
           set -euo pipefail
-          for PACKAGE in bw-board bw-circuit-ui; do
+          for PAIR in bw-board:cw-board bw-circuit-ui:cw-circuit-ui; do
+            PACKAGE="${PAIR%%:*}"
+            REPO="${PAIR#*:}"
             PACKAGE_PIN=$(node -e "const p=require('./vendor-pins.json')[process.argv[1]]; if(!/^[0-9a-f]{40}$/.test(p || '')) process.exit(1); console.log(p)" "$PACKAGE")
-            git clone --filter=blob:none --no-checkout "https://github.com/CrispStrobe/$PACKAGE.git" "/tmp/$PACKAGE"
+            git clone --filter=blob:none --no-checkout "https://github.com/CrispStrobe/$REPO.git" "/tmp/$PACKAGE"
             git -C "/tmp/$PACKAGE" checkout --detach -q "$PACKAGE_PIN"
             [ "$(git -C "/tmp/$PACKAGE" rev-parse HEAD)" = "$PACKAGE_PIN" ]
           done

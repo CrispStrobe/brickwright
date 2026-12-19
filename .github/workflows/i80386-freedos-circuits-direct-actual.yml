@@ -32,13 +32,13 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          repository: CrispStrobe/bw-board
+          repository: CrispStrobe/cw-board
           ref: cc3474849b031fce8da81696c6e43bbd0daddb7d
           path: board
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          repository: CrispStrobe/bw-circuit-ui
+          repository: CrispStrobe/cw-circuit-ui
           ref: 07d76354a7549f0504c2611f59c0ed98eadc2caf
           path: circuit-ui
           persist-credentials: false

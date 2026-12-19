@@ -13,7 +13,7 @@ export function packagePortablePc(target, fetchAsset) {
         sourceUrl(name) {
             const metadata = name.startsWith('player/') || name === 'NOTICE.md';
             const path = metadata ? `packages/pc-emulator/${name}` : name;
-            return `https://raw.githubusercontent.com/CrispStrobe/bw-board/${pc.commit}/${path}`;
+            return `https://raw.githubusercontent.com/CrispStrobe/cw-board/${pc.commit}/${path}`;
         }
     }, fetchAsset);
 }

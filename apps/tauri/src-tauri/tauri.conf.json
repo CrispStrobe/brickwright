@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Brickwright",
+  "productName": "CrispWright",
   "version": "0.1.38",
   "identifier": "com.crispstrobe.brickwright",
   "build": {

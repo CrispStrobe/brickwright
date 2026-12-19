@@ -258,7 +258,7 @@ jobs:
           # On a tag push, create/append to a draft GitHub release; on manual
           # runs both are empty, so tauri-action just builds (no release).
           tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
-          releaseName: ${{ startsWith(github.ref, 'refs/tags/') && format('Brickwright {0}', github.ref_name) || '' }}
+          releaseName: ${{ startsWith(github.ref, 'refs/tags/') && format('CrispWright {0}', github.ref_name) || '' }}
           releaseDraft: true
           prerelease: false
           # macOS MAS: bundle only the .app (productbuild wraps it into .pkg;
@@ -310,7 +310,7 @@ jobs:
           APP_PATH=$(find apps/tauri/src-tauri/target/release/bundle/macos -name "*.app" | head -1)
           productbuild --component "$APP_PATH" /Applications \
             --sign "$MACOS_PKG_SIGN_ID" \
-            apps/tauri/src-tauri/target/release/bundle/macos/Brickwright.pkg
+            apps/tauri/src-tauri/target/release/bundle/macos/CrispWright.pkg
 
       # Installed-app test: install the signed .pkg on this hosted runner and boot
       # the own NuttX guest with the app's own signed SPIKE Renode child, plus the
@@ -322,19 +322,19 @@ jobs:
           # bundle id that LaunchServices knows -- here the freshly built .app in
           # bundle/macos -- so /Applications stayed empty and this step exited 1
           # with no output on v0.1.30. The .pkg is built; move the source aside.
-          BUILT=apps/tauri/src-tauri/target/release/bundle/macos/Brickwright.app
-          if [ -d "$BUILT" ]; then mv "$BUILT" "$RUNNER_TEMP/Brickwright.app.built"; fi
-          sudo installer -pkg apps/tauri/src-tauri/target/release/bundle/macos/Brickwright.pkg -target /
-          APP=$(find /Applications -maxdepth 1 -name 'Brickwright*.app' | head -1)
+          BUILT=apps/tauri/src-tauri/target/release/bundle/macos/CrispWright.app
+          if [ -d "$BUILT" ]; then mv "$BUILT" "$RUNNER_TEMP/CrispWright.app.built"; fi
+          sudo installer -pkg apps/tauri/src-tauri/target/release/bundle/macos/CrispWright.pkg -target /
+          APP=$(find /Applications -maxdepth 1 -name 'CrispWright*.app' | head -1)
           if [ -z "$APP" ]; then
-            echo "::error::Brickwright.app not found in /Applications after install"
+            echo "::error::CrispWright.app not found in /Applications after install"
             pkgutil --pkgs | grep -i brickwright || true
             for p in $(pkgutil --pkgs | grep -i brickwright); do pkgutil --pkg-info "$p"; pkgutil --files "$p" | head -5; done
             exit 1
           fi
           bash scripts/macos/spike-installed-test.sh "$APP" "$MACOS_APP_SIGN_ID" "$RUNNER_TEMP/spike-installed"
           # Restore the built bundle for the bundle/** workflow artifact.
-          if [ -d "$RUNNER_TEMP/Brickwright.app.built" ]; then mv "$RUNNER_TEMP/Brickwright.app.built" "$BUILT"; fi
+          if [ -d "$RUNNER_TEMP/CrispWright.app.built" ]; then mv "$RUNNER_TEMP/CrispWright.app.built" "$BUILT"; fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always() && matrix.os == 'xcode-27'
         with:
@@ -347,7 +347,7 @@ jobs:
         if: matrix.os == 'xcode-27'
         with:
           name: brickwright-macos-appstore-pkg
-          path: apps/tauri/src-tauri/target/release/bundle/macos/Brickwright.pkg
+          path: apps/tauri/src-tauri/target/release/bundle/macos/CrispWright.pkg
           if-no-files-found: warn
           retention-days: 7
 
@@ -367,7 +367,7 @@ jobs:
           echo "${{ secrets.APPSTORE_API_KEY_P8 }}" | base64 --decode \
             > ~/.appstoreconnect/private_keys/AuthKey_${{ secrets.APPSTORE_API_KEY_ID }}.p8
 
-          PKG=apps/tauri/src-tauri/target/release/bundle/macos/Brickwright.pkg
+          PKG=apps/tauri/src-tauri/target/release/bundle/macos/CrispWright.pkg
           BUNDLE_VERSION=$(node -p "require('./apps/tauri/src-tauri/tauri.conf.json').version")
 
           xcrun altool --validate-app -f "$PKG" \
@@ -478,7 +478,7 @@ jobs:
         with:
           projectPath: apps/tauri
           tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
-          releaseName: ${{ startsWith(github.ref, 'refs/tags/') && format('Brickwright {0}', github.ref_name) || '' }}
+          releaseName: ${{ startsWith(github.ref, 'refs/tags/') && format('CrispWright {0}', github.ref_name) || '' }}
           releaseDraft: true
           prerelease: false
           args: --features devtools --config ${{ env.SPIKE_DIRECT_CONFIG }}
