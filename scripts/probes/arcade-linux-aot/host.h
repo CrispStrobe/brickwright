@@ -412,9 +412,16 @@ struct arcade_list_item {
     int32_t number;
     struct arcade_list *list;
 };
-enum arcade_list_kind { ARCADE_LIST_NUMBER, ARCADE_LIST_SPRITE, ARCADE_LIST_IMAGE, ARCADE_LIST_ROWS };
-/* Numeric items use an int32_t array. Other kinds use arcade_list_item entries. */
+enum arcade_list_kind { ARCADE_LIST_NUMBER, ARCADE_LIST_SPRITE, ARCADE_LIST_IMAGE, ARCADE_LIST_ROWS, ARCADE_LIST_BYTES };
+/* Numeric lists use int32_t; Buffer storage is zero-filled bytes. Other lists use arcade_list_item. */
 struct arcade_list *game_create_list(enum arcade_list_kind kind, size_t count, const void *items,
+    const char *source, int line);
+struct arcade_list *game_create_buffer(int32_t length, const char *source, int line);
+int32_t game_buffer_get(const struct arcade_list *buffer, int32_t index);
+void game_buffer_set(struct arcade_list *buffer, int32_t index, int32_t value);
+void game_image_get_rows(const struct arcade_image *image, int32_t column, struct arcade_list *buffer,
+    const char *source, int line);
+void game_image_set_rows(const struct arcade_image *image, int32_t column, const struct arcade_list *buffer,
     const char *source, int line);
 struct arcade_scene_kind_index {
     unsigned depth;

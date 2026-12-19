@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 export const IMAGE_REFERENCE = 'Image';
+export const BUFFER_REFERENCE = 'Buffer';
 export const TILE_LOCATION = 'tile location';
 export const SPRITE_REFERENCE = 'sprite reference';
 export const SPRITE_LIST = 'Sprite[]';
@@ -16,7 +17,8 @@ export const LIST_ELEMENTS = new Map([
 ]);
 export const BACKGROUND_WORKER = 'background callback';
 const TYPES = {[SCENE_KIND_INDEX]: 'struct arcade_scene_kind_index', number: 'int32_t', wide: 'int64_t', real: 'double', boolean: 'bool', text: 'struct arcade_text_value',
-    [IMAGE_REFERENCE]: 'const struct arcade_image *', [TILE_LOCATION]: 'struct arcade_tile_location',
+    [IMAGE_REFERENCE]: 'const struct arcade_image *', [BUFFER_REFERENCE]: 'struct arcade_list *',
+    [TILE_LOCATION]: 'struct arcade_tile_location',
     [SPRITE_REFERENCE]: 'struct arcade_sprite_ref', [BACKGROUND_WORKER]: 'struct arcade_worker'};
 
 export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequence, temporary, numericEnums, namespaceBinding, hasImageValue, isMotionBinding, coordinateValue) {
@@ -56,6 +58,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         if (node?.kind === kinds.StringKeyword) return 'text';
         if (node?.getText(file) === 'tiles.Location') return TILE_LOCATION;
         if (node?.getText(file) === 'Image') return IMAGE_REFERENCE;
+        if (node?.getText(file) === 'Buffer') return BUFFER_REFERENCE;
         const list = listType(node);
         if (list) return list;
         refuse(node || required, 'Use an explicit number, boolean or tiles.Location type.');
@@ -265,6 +268,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
                     return {type: 'boolean', code: equality.get(op) === '==' ? `!${present}` : present};
                 }
                 if (left.type === SCENE_KIND_INDEX) refuse(node, 'Test an entry in the Arcade scene sprite kind index.');
+                if (left.type === BUFFER_REFERENCE) refuse(node, 'Compare Arcade Buffer bytes instead of Buffer identity.');
                 if (left.type === SPRITE_REFERENCE) return {type: 'boolean', code: orderedPair(([a, b]) =>
                     `${equality.get(op) === '!=' ? '!' : ''}game_same_sprite(${a}, ${b})`)};
                 return {type: 'boolean', code: orderedPair(([a, b]) => `((${a}) ${equality.get(op)} (${b}))`)};
@@ -296,6 +300,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             const annotation = node.type?.getText(file);
             let type = null;
             if (annotation === 'Image') type = IMAGE_REFERENCE;
+            else if (annotation === 'Buffer') type = BUFFER_REFERENCE;
             else if (annotation === 'Sprite') type = SPRITE_REFERENCE;
             else if (node.type?.kind === kinds.BooleanKeyword) type = 'boolean';
             else if (node.type?.kind === kinds.NumberKeyword || numericEnums.has(annotation)) type = 'number';

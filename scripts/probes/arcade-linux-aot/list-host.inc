@@ -20,6 +20,7 @@ static struct arcade_list *const *const *global_lists;
 static size_t global_list_count;
 
 static size_t list_item_size(const struct arcade_list *list) {
+    if (list->kind == ARCADE_LIST_BYTES) return sizeof(uint8_t);
     return list->kind == ARCADE_LIST_NUMBER ? sizeof(int32_t) : sizeof(struct arcade_list_item);
 }
 
@@ -79,12 +80,63 @@ struct arcade_list *game_create_list(enum arcade_list_kind kind, size_t count, c
     if (!list) fail("Create Arcade list");
     list->kind = kind;
     reserve_list_items(list, count, source, line);
-    if (count) memcpy(list->items, items, count * list_item_size(list));
+    if (count) {
+        const size_t bytes = count * list_item_size(list);
+        if (kind == ARCADE_LIST_BYTES) memset(list->items, 0, bytes);
+        else memcpy(list->items, items, bytes);
+    }
     list->length = count;
     list->next = lists;
     lists = list;
     list_count++;
     return list;
+}
+
+struct arcade_list *game_create_buffer(int32_t length, const char *source, int line) {
+    if (length < 0 || length > MAX_LIST_ITEMS) {
+        SDL_SetError("%s:%d: Arcade Buffer length must be from 0 to %d", source, line, MAX_LIST_ITEMS);
+        fail("Create Arcade Buffer");
+    }
+    return game_create_list(ARCADE_LIST_BYTES, (size_t)length, NULL, source, line);
+}
+
+int32_t game_buffer_get(const struct arcade_list *buffer, int32_t index) {
+    if (index < 0 || (size_t)index >= buffer->length) return 0;
+    return ((const uint8_t *)buffer->items)[index];
+}
+
+void game_buffer_set(struct arcade_list *buffer, int32_t index, int32_t value) {
+    if (index < 0 || (size_t)index >= buffer->length) return;
+    ((uint8_t *)buffer->items)[index] = (uint8_t)value;
+}
+
+static size_t image_rows_length(const struct arcade_image *image, int32_t column, const struct arcade_list *buffer) {
+    if (column < 0 || column >= image->width || !image->height) return 0;
+    const size_t remaining = (size_t)(image->width - column) * image->height;
+    return buffer->length < remaining ? buffer->length : remaining;
+}
+
+void game_image_get_rows(const struct arcade_image *image, int32_t column, struct arcade_list *buffer,
+        const char *source, int line) {
+    image = arcade_checked_image(image, ARCADE_MAX_SPRITE_IMAGE, ARCADE_MAX_SPRITE_IMAGE, source, line);
+    const size_t count = image_rows_length(image, column, buffer);
+    uint8_t *bytes = buffer->items;
+    for (size_t index = 0; index < count; index++) {
+        const size_t pixel = (index % image->height) * image->width + column + index / image->height;
+        bytes[index] = image->pixels[pixel];
+    }
+}
+
+void game_image_set_rows(const struct arcade_image *image, int32_t column, const struct arcade_list *buffer,
+        const char *source, int line) {
+    struct owned_image *target = writable_image(image, source, line);
+    const size_t count = image_rows_length(image, column, buffer);
+    const uint8_t *bytes = buffer->items;
+    for (size_t index = 0; index < count; index++) {
+        const size_t pixel = (index % image->height) * image->width + column + index / image->height;
+        target->pixels[pixel] = palette_color(bytes[index], source, line);
+    }
+    if (count) refresh_image_sprites(target);
 }
 
 static struct arcade_list *snapshot_kind_set(const struct scene_kinds *scene, int32_t kind, const char *source, int line) {
