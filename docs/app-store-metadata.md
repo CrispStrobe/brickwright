@@ -1888,3 +1888,25 @@ Dieses Update führt den Anzeigenamen CrispWright, die gehärtete App-Store-Buil
 - Prüfe den Offline-Betrieb sowie die App-Store-Sandbox-Konformität (keine unerwarteten Berechtigungsabfragen oder externen Code-Downloads).
 
 Bitte nenne bei Problemen Plattform, Projekt und die genauen Schritte.
+
+## What to Test — 0.1.39 en-US
+
+This update brings the full CrispWright app name, upgraded SPICE3 circuit simulation engine (native complex AC, trapezoidal adaptive transient, VDMOS, BSIM3v3, passive parasitics, controlled sources, SPICE deck import/export), new Circuit Lab instruments, and new maker ICs.
+
+- Verify the CrispWright app name across macOS and iOS/iPadOS menus, window title, and About dialog (including updated MPL-2.0 circuit engine notices).
+- Circuit Lab: open or import a SPICE circuit, test Scope protocol decoders (UART, I2C, SPI, 1-Wire) and `.vcd` export, hover MCU pins to inspect the live PinViewer HUD, add board text annotations, and place the new MCP23017 and SHT3x parts.
+- Run a nonlinear or RLC circuit and check DC, transient, and AC Bode readouts.
+- Verify offline operation, LEGO/BLE/EV3 Wi-Fi hardware bridges, and App Store sandbox compliance.
+
+Please report the platform, project, and exact steps for any issue.
+
+## What to Test — 0.1.39 de-DE
+
+Dieses Update bringt den vollständigen App-Namen CrispWright, die erweiterte SPICE3-Schaltungssimulation (komplexe AC-Analyse, adaptive Trapez-Transientenanalyse, VDMOS, BSIM3v3, parasitäre Effekte, gesteuerte Quellen, SPICE-Deck-Import/-Export), neue Laborinstrumente sowie neue Maker-ICs.
+
+- Prüfe den App-Namen CrispWright in Menüs, Fenstertitel und Über-Dialog auf macOS und iOS/iPadOS (inkl. aktualisierter MPL-2.0-Lizenzhinweise).
+- Schaltungslabor: Öffne oder importiere eine SPICE-Schaltung, teste die Oszilloskop-Protokolldecoder (UART, I2C, SPI, 1-Wire) und den `.vcd`-Export, fahre über MCU-Pins für das Live-PinViewer-HUD, füge Board-Notizen hinzu und platziere die neuen Bauteile MCP23017 und SHT3x.
+- Simuliere eine nichtlineare oder RLC-Schaltung und prüfe DC-, Transienten- und AC-Bode-Ergebnisse.
+- Prüfe Offline-Betrieb, LEGO-/BLE-/EV3-WLAN-Hardware-Bridges sowie App-Store-Sandbox-Konformität.
+
+Bitte nenne bei Problemen Plattform, Projekt und die genauen Schritte.
