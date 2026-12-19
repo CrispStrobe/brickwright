@@ -1394,12 +1394,59 @@ game_continue_after_tile_move(${resume});`));
         return {type: SPRITE_LIST, code: sequence(nodes, args, ordered => `${symbol}(${ordered.join(', ')})`)};
     }
 
+    function spriteListForEach (form, list, parentScope) {
+        const [callback] = call(form, 1);
+        if (!syncCallback(callback, 1, false, true)) {
+            refuse(callback, 'Use a synchronous Arcade Sprite list forEach callback block.');
+        }
+        const parameter = callback.parameters[0];
+        if (!ts.isIdentifier(parameter.name) || parameter.dotDotDotToken || parameter.questionToken ||
+            parameter.initializer || parameter.modifiers || (parameter.type && name(parameter.type) !== 'Sprite') ||
+            reserved.has(parameter.name.text)) {
+            refuse(parameter, 'Use a named Sprite parameter for the Arcade list forEach callback.');
+        }
+        const scope = new Map(parentScope);
+        const site = spriteLocalCount++;
+        const source = `arcade_each_list_${site}`;
+        const index = `arcade_each_index_${site}`;
+        const length = `arcade_each_length_${site}`;
+        const item = `arcade_each_item_${site}`;
+        const end = `arcade_each_return_${site}`;
+        scope.set(parameter.name.text, {name: parameter.name.text, type: SPRITE_REFERENCE, symbol: item, mutable: true});
+        const previous = procedureReturn;
+        procedureReturn = {type: null, exit: `goto ${end};`};
+        let effects;
+        try {
+            effects = statements(callback.body, scope, true);
+        } finally {
+            procedureReturn = previous;
+        }
+        const loop = body([
+            located(form, loopStep),
+            `struct arcade_sprite_ref ${item} = ${index} < game_list_length(${source}) ?
+    game_list_get(${source}, ${index}, __FILE__, __LINE__).sprite : (struct arcade_sprite_ref){0};`,
+            `(void)${item};`,
+            ...effects,
+            ...(effects.some(effect => effect.includes(`goto ${end};`)) ? [`${end}:;`] : [])
+        ]);
+        return body([
+            `struct arcade_list *${source} = ${list.code};`,
+            `if (!${source}) {
+    fprintf(stderr, "%s:%d: Iterate an initialized Arcade Sprite list.\\n", __FILE__, __LINE__);
+    exit(EXIT_FAILURE);
+}`,
+            `const int32_t ${length} = game_list_length(${source});`,
+            `for (int32_t ${index} = 0; ${index} < ${length}; ${index}++) ${loop}`
+        ]);
+    }
+
     function listMethod (form, scope) {
         const method = form.expression;
         if (!ts.isPropertyAccessExpression(method)) return null;
         const list = listExpression(method.expression, scope);
         if (!list) return null;
         if (method.questionDotToken) refuse(method, 'Update an Arcade list directly.');
+        if (method.name.text === 'forEach' && list.type === SPRITE_LIST) return spriteListForEach(form, list, scope);
         if (method.name.text === 'indexOf') return '(void)' + listIndexOf(form, list, scope).code + ';';
         if (method.name.text === 'shift') {
             call(form, 0);
@@ -1855,6 +1902,9 @@ game_continue_after_tile_move(${resume});`));
         }
         const api = name(form.expression);
         const member = form.expression;
+        if (api.startsWith('sprites.') && scope.has('sprites')) {
+            refuse(form, 'Use a supported Arcade Sprite list operation on the local sprites value.');
+        }
         if (ts.isPropertyAccessExpression(member) && member.name.text === 'indexOf') {
             const list = listExpression(member.expression, scope);
             if (list) {
@@ -4271,6 +4321,10 @@ if (game_has_ended()) goto arcade_script_end;`;
             }
             declarePlayer(statement, scope);
             return '';
+        }
+        if (bar.initializer && ts.isCallExpression(bar.initializer) && scope.has('sprites') &&
+            SPRITE_CREATORS.has(name(bar.initializer.expression)) && name(bar.initializer.expression).startsWith('sprites.')) {
+            refuse(bar.initializer, 'Use a supported Arcade Sprite list operation on the local sprites value.');
         }
         const playerLookup = isPlayerSpriteLookup(bar.initializer);
         if (playerLookup || isStatusInitializer(bar.initializer) || isStatusLookup(bar.initializer) || isSpriteInitializer(bar.initializer)) {

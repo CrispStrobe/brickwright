@@ -458,7 +458,8 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         }
         const localImage = node.name.text === 'img' && type === IMAGE_REFERENCE && ts.isBlock(block);
         if (localImage) checkImageTag(block);
-        const value = {...binding(node.name, scope, undefined, localImage), type, mutable: !(list.flags & ts.NodeFlags.Const),
+        const localSpriteList = node.name.text === 'sprites' && type === SPRITE_LIST && ts.isBlock(block);
+        const value = {...binding(node.name, scope, undefined, localImage || localSpriteList), type, mutable: !(list.flags & ts.NodeFlags.Const),
             initializer: requireType(node.initializer, initial, type)};
         scope.set(value.name, value);
         return value;
