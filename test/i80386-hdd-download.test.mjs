@@ -490,7 +490,7 @@ test('persistence admission accepts the real root devDependency and GUI dependen
 
 test('persistence admission rejects a missing or different canonical supplier in either manifest', () => {
     for (const [name, field] of [['package.json', 'devDependencies'], ['packages/scratch-gui/package.json', 'dependencies']]) {
-        for (const value of [undefined, 'github:CrispStrobe/bw-board#' + '0'.repeat(40), 'github:Other/bw-board#' + '1'.repeat(40)]) {
+        for (const value of [undefined, 'github:CrispStrobe/cw-board#' + '0'.repeat(40), 'github:Other/bw-board#' + '1'.repeat(40)]) {
             const f = packagePinFixture();
             if (value === undefined) delete f.packages[name][field]['bw-board'];
             else f.packages[name][field]['bw-board'] = value;
@@ -502,7 +502,7 @@ test('persistence admission rejects a missing or different canonical supplier in
 test('persistence admission rejects second supplier declarations even when they repeat the expected pin', () => {
     for (const [name, canonical] of [['package.json', 'devDependencies'], ['packages/scratch-gui/package.json', 'dependencies']]) {
         for (const field of ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'].filter(value => value !== canonical)) {
-            for (const pin of ['github:CrispStrobe/bw-board#' + '0'.repeat(40), `github:CrispStrobe/bw-board#${packagePinFixture().admission.boardPin}`]) {
+            for (const pin of ['github:CrispStrobe/cw-board#' + '0'.repeat(40), `github:CrispStrobe/cw-board#${packagePinFixture().admission.boardPin}`]) {
                 const f = packagePinFixture();
                 f.packages[name][field] = {...f.packages[name][field], 'bw-board': pin};
                 assert.throws(() => admitPackagePins(f.admission, f.critical(), githubIdentityMatches), /ambiguous supplier declaration/);

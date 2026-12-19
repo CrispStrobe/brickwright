@@ -5,10 +5,10 @@
 The Microtronic learner-instruction model and Circuits panel are implemented,
 tested together in the production application, and merged into their owning
 engine and UI repositories. Brickwright main adopted those same package pins
-in [PR #1845](https://github.com/CrispStrobe/brickwright/pull/1845).
+in [PR #1845](https://github.com/CrispStrobe/crispwright/pull/1845).
 
 The remaining host acceptance work is in
-[PR #1846](https://github.com/CrispStrobe/brickwright/pull/1846). Its release
+[PR #1846](https://github.com/CrispStrobe/crispwright/pull/1846). Its release
 qualification is blocked: the gallery example needs its canonical upstream
 source, and full host CI exposes failures outside the focused Microtronic
 checks. The actual working gallery is preserved. No failing gate, historical
@@ -25,8 +25,8 @@ claim a new public deployment.
 
 | Surface | Identity and evidence |
 | --- | --- |
-| Engine | `cc18f3c8d84d68e008450e65ddf838b8ec03c7f7`; [Board PR #768](https://github.com/CrispStrobe/bw-board/pull/768), merged. |
-| Panel and circuit UI | `0a1b15edb0daecd723c7c07126450d84b86e3e68`; [UI PR #174](https://github.com/CrispStrobe/bw-circuit-ui/pull/174), merged. The merge commit has the identical qualified tree. |
+| Engine | `cc18f3c8d84d68e008450e65ddf838b8ec03c7f7`; [Board PR #768](https://github.com/CrispStrobe/cw-board/pull/768), merged. |
+| Panel and circuit UI | `0a1b15edb0daecd723c7c07126450d84b86e3e68`; [UI PR #174](https://github.com/CrispStrobe/cw-circuit-ui/pull/174), merged. The merge commit has the identical qualified tree. |
 | Production browser run | Local commit `830b2b5fe11c440ed17d780a1c388a503fe99a91`, tree `5679ffc8b971c48bdee9434d4aa1901e474922bc`. Published host commit `ad492c7ac87d2ca393e0da9ceed4d96a3da16563` has that exact tree. |
 | Build settings | `NODE_ENV=production`, `BW_ENABLE_CAD=1`, `BW_ENABLE_FPGA=1`; build manifest dated `2026-11-25T21:26:08.770Z`. |
 
@@ -73,14 +73,14 @@ in the browser receipt.
 
 | Check | Result and scope |
 | --- | --- |
-| Board supplier CI | [Run 45688117968](https://github.com/CrispStrobe/bw-board/actions/runs/45688117968): test, vectors, corpus and vectors186 all green on the adopted commit. |
-| UI supplier CI | [Run 45691768452](https://github.com/CrispStrobe/bw-circuit-ui/actions/runs/45691768452): test, interaction-gate and kicad-oracle green. |
+| Board supplier CI | [Run 45688117968](https://github.com/CrispStrobe/cw-board/actions/runs/45688117968): test, vectors, corpus and vectors186 all green on the adopted commit. |
+| UI supplier CI | [Run 45691768452](https://github.com/CrispStrobe/cw-circuit-ui/actions/runs/45691768452): test, interaction-gate and kicad-oracle green. |
 | Focused host integration | 55 checks passed earlier; the three installed-package Microtronic electrical/save-load checks passed again after the part-profile correction. |
-| Debugger contracts | 529 local checks passed. Host [debugger workflow 45705080964](https://github.com/CrispStrobe/brickwright/actions/runs/45705080964) is green at `ad492c7`. |
-| HDD/history controls | 132 local controls passed, including unchanged historical seals and meaningful negative probes. Host [HDD controls 45705080892](https://github.com/CrispStrobe/brickwright/actions/runs/45705080892) are green at `ad492c7`; historical execution jobs were not selected. |
+| Debugger contracts | 529 local checks passed. Host [debugger workflow 45705080964](https://github.com/CrispStrobe/crispwright/actions/runs/45705080964) is green at `ad492c7`. |
+| HDD/history controls | 132 local controls passed, including unchanged historical seals and meaningful negative probes. Host [HDD controls 45705080892](https://github.com/CrispStrobe/crispwright/actions/runs/45705080892) are green at `ad492c7`; historical execution jobs were not selected. |
 | Pin-history scan | 46 checks passed on the published `ad492c7` commit; 14,170 files scanned, no stale references or unreadable files. This overlaps the history controls above and is not an additional aggregate count. |
-| Production build and corpus | Both jobs passed in [host run 45705080927](https://github.com/CrispStrobe/brickwright/actions/runs/45705080927). Other jobs in that run failed or remained pending. |
-| Adjacent hosted checks | [CP1 browser](https://github.com/CrispStrobe/brickwright/actions/runs/45705080898) and [PXT controls](https://github.com/CrispStrobe/brickwright/actions/runs/45705080849) passed at `ad492c7`. |
+| Production build and corpus | Both jobs passed in [host run 45705080927](https://github.com/CrispStrobe/crispwright/actions/runs/45705080927). Other jobs in that run failed or remained pending. |
+| Adjacent hosted checks | [CP1 browser](https://github.com/CrispStrobe/crispwright/actions/runs/45705080898) and [PXT controls](https://github.com/CrispStrobe/crispwright/actions/runs/45705080849) passed at `ad492c7`. |
 
 Five inherited HDD/debugger source-reader failures were repaired in a separately
 claimed narrow lane. The fixes preserve workflow policy, runtime behavior,
@@ -93,7 +93,7 @@ in the host PR and `lanes/2026-11-25-microtronic-host-ci-controls.md`.
 
 The incoming main branch added the working example directly to the consumer's
 gallery. `sb3-creator` is the canonical source for that tree. The existing
-[vendor check](https://github.com/CrispStrobe/brickwright/actions/runs/45705080944)
+[vendor check](https://github.com/CrispStrobe/crispwright/actions/runs/45705080944)
 therefore correctly reports a stale index and three orphan Microtronic files
 against the current SB3 pin, `1c29f69fd22c86ecb0051938eedb246921cb3b88`.
 

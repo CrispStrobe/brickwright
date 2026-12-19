@@ -79,7 +79,7 @@ caches companion records at first use. Its CHAIN names come from the
 An edited INTRO remains in its original slot for the entire session.
 
 The gallery and offline page use the [same pinned runtime](../services/electron-cpc/README.md)
-from [the CPC integration](https://github.com/CrispStrobe/brickwright/commit/79c5e0dce6084e05d259682ab23596a24560ccd4).
+from [the CPC integration](https://github.com/CrispStrobe/crispwright/commit/79c5e0dce6084e05d259682ab23596a24560ccd4).
 The [general-purpose profile](ELECTRON-PROFILES.md#cpc-measurements)
 retains the earlier firmware for ordinary typed programs. Opening the raw
 listing outside its gallery edition loses BOOT and the companion disk.

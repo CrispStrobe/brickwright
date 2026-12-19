@@ -254,8 +254,8 @@ acquire them as application dependencies.
 ### Downloaded native artifact — 14 December 2026
 
 The audit was also exercised on the actual native provider output downloaded
-from [Linux run 49229106952](https://github.com/CrispStrobe/brickwright/actions/runs/49229106952),
-[artifact 16723189275](https://github.com/CrispStrobe/brickwright/actions/runs/49229106952/artifacts/16723189275).
+from [Linux run 49229106952](https://github.com/CrispStrobe/crispwright/actions/runs/49229106952),
+[artifact 16723189275](https://github.com/CrispStrobe/crispwright/actions/runs/49229106952/artifacts/16723189275).
 The original build tested candidate
 `23e3af1143847b8b57452c57f1f15c784a6ae7c6` through PR merge
 `ffafb4e00f569cb24ca30116c44f73779327067a`.

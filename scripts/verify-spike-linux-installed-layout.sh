@@ -6,7 +6,7 @@
 #   docker run --rm --network none -v "$PWD/scripts:/check:ro" --entrypoint bash IMAGE /check/verify-spike-linux-installed-layout.sh
 # Prints only check names and PASS/FAIL; never prints file contents. Exit 0 only if all pass.
 set -u
-R=/usr/lib/Brickwright; D=/usr/share/doc/brickwright; fail=0
+R=/usr/lib/CrispWright; D=/usr/share/doc/brickwright; fail=0
 check () { if eval "$2" >/dev/null 2>&1; then echo "PASS $1"; else echo "FAIL $1"; fail=1; fi; }
 mode () { [ "$(stat -c %a:%U:%G "$1")" = "$2:root:root" ]; }
 check executable "mode /usr/bin/brickwright-tauri 755 && [ \"\$(head -c4 /usr/bin/brickwright-tauri | od -An -tx1 | tr -d ' ')\" = 7f454c46 ]"

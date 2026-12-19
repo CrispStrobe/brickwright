@@ -424,7 +424,7 @@ export default function LogikusLab ({workspace, button, locale, error, onChange,
                                         editProgram({...workspace.program, [field]: labels}); }} /></label>)}
                         </div>)}</div>
                     </details>
-                    <p className={styles.footer}>{say('Wiring and switch settings travel with your Brickwright project. Export also makes a standalone Logikus file. Widgets keep running when you close this lab.', 'Verdrahtung und Schalterstellungen werden im Brickwright-Projekt gespeichert. Export erstellt zusätzlich eine eigene Logikus-Datei. Widgets arbeiten nach dem Schließen dieses Labors weiter.')}</p>
+                    <p className={styles.footer}>{say('Wiring and switch settings travel with your CrispWright project. Export also makes a standalone Logikus file. Widgets keep running when you close this lab.', 'Verdrahtung und Schalterstellungen werden im CrispWright-Projekt gespeichert. Export erstellt zusätzlich eine eigene Logikus-Datei. Widgets arbeiten nach dem Schließen dieses Labors weiter.')}</p>
                 </main>
             </div>
         </section>

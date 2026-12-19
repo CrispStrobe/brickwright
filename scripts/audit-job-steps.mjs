@@ -394,7 +394,7 @@ export const runnerTerminalReceipt = (wire, source, {env = process.env, shard} =
     // separate Legacy application has another ID. Bind live evidence to the
     // stable ID without rewriting names in historical receipts.
     runnerNeed(env.GITHUB_REPOSITORY_ID === '1291854269' &&
-        ['CrispStrobe/brickwright', 'CrispStrobe/brickwright-lite'].includes(env.GITHUB_REPOSITORY) &&
+        ['CrispStrobe/crispwright', 'CrispStrobe/brickwright', 'CrispStrobe/brickwright-lite'].includes(env.GITHUB_REPOSITORY) &&
         env.GITHUB_JOB === job.id && env.BW_JOB_NAME === job.id+' ('+shard+')', 'current runner repository/job/shard identity');
     runnerNeed(typeof env.GITHUB_RUN_ID === 'string' && /^[1-9][0-9]{0,19}$/.test(env.GITHUB_RUN_ID) &&
         typeof env.GITHUB_RUN_ATTEMPT === 'string' && /^[1-9][0-9]{0,8}$/.test(env.GITHUB_RUN_ATTEMPT), 'current runner run/attempt identity');

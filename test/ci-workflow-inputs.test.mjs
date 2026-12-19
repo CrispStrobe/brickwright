@@ -18,6 +18,7 @@ test('the isolated corpus job installs pinned root packages before running solve
         'a fresh corpus runner needs root bw-board and bw-circuit-ui before any lesson simulation');
 });
 const copiedRepos = ['CrispStrobe/sb3-creator'];
+const siblingRepos = {'bw-board': 'CrispStrobe/cw-board', 'bw-circuit-ui': 'CrispStrobe/cw-circuit-ui'};
 const allowedGlobal = site => site.file === '.github/workflows/vendor-freshness.yml'
     && names.some(name => copiedRepos.includes(site.repository) && site.repository === `CrispStrobe/${name}`
         && site.ref === '${{ steps.vendor_pins.outputs.' + name + ' }}');
@@ -27,26 +28,26 @@ const allowedFlasher = site => site.file === '.github/workflows/build.yml'
 // The production probe's example census draws example parts with the pinned
 // bw-circuit-ui, through the same validated vendor_pins output.
 const allowedProbe = site => site.file === '.github/workflows/production-sw-probe.yml'
-    && site.repository === 'CrispStrobe/bw-circuit-ui'
+    && site.repository === 'CrispStrobe/cw-circuit-ui'
     && site.ref === '${{ steps.vendor_pins.outputs.bw-circuit-ui }}';
 const cp1Suppliers = ['bw-board', 'bw-circuit-ui'];
 const allowedCP1 = site => site.file === '.github/workflows/cp1-qualification.yml'
-    && cp1Suppliers.some(name => site.repository === `CrispStrobe/${name}`
+    && cp1Suppliers.some(name => site.repository === siblingRepos[name]
         && site.ref === `\${{ steps.vendor_pins.outputs.${name} }}`);
 const kim1Suppliers = new Map([
     ['.github/workflows/kim1-app.yml', ['bw-board', 'bw-circuit-ui']],
     ['.github/workflows/kim1-prepare.yml', ['bw-board']]
 ]);
 const allowedKIM1 = site => kim1Suppliers.get(site.file)?.some(name =>
-    site.repository === `CrispStrobe/${name}` && site.ref === `\${{ steps.pins.outputs.${name} }}`);
+    site.repository === siblingRepos[name] && site.ref === `\${{ steps.pins.outputs.${name} }}`);
 const cardiacSuppliers = ['bw-board', 'bw-circuit-ui'];
 const allowedCardiac = site => site.file === '.github/workflows/cardiac-lab.yml'
-    && cardiacSuppliers.some(name => site.repository === `CrispStrobe/${name}`
+    && cardiacSuppliers.some(name => site.repository === siblingRepos[name]
         && site.ref === `\${{ steps.vendor_pins.outputs.${name} }}`);
 // The CrispLLVM consumer installs the pinned Board to run the LLVM tests, read
 // through the same validated vendor_pins output as the vendor-freshness job.
 const allowedLlvmConsumer = site => site.file === '.github/workflows/llvm-consumer.yml'
-    && site.repository === 'CrispStrobe/bw-board'
+    && site.repository === 'CrispStrobe/cw-board'
     && site.ref === '${{ steps.vendor_pins.outputs.bw-board }}';
 // The SPIKE runtime build reads its sources from spike-runtime-pins.json through the
 // key CLI, which refuses anything but full SHAs (test/spike-runtime-release.test.mjs).
@@ -83,25 +84,25 @@ test('every external workflow checkout has a full pin or validated vendor-pin ou
     }
     const probe = workflows.get('.github/workflows/production-sw-probe.yml');
     assert.match(probe, /id: vendor_pins\n\s+run: node scripts\/ci-vendor-pins\.mjs >> "\$GITHUB_OUTPUT"/);
-    assert.ok(probe.indexOf('id: vendor_pins') < probe.indexOf('repository: CrispStrobe/bw-circuit-ui'));
-    assert.deepEqual(sites.filter(allowedProbe).map(site => site.repository), ['CrispStrobe/bw-circuit-ui']);
+    assert.ok(probe.indexOf('id: vendor_pins') < probe.indexOf('repository: CrispStrobe/cw-circuit-ui'));
+    assert.deepEqual(sites.filter(allowedProbe).map(site => site.repository), ['CrispStrobe/cw-circuit-ui']);
     const cp1 = workflows.get('.github/workflows/cp1-qualification.yml');
     assert.match(cp1, /id: vendor_pins\n\s+run: \|\n\s+node scripts\/ci-vendor-pins\.mjs >> "\$GITHUB_OUTPUT"/);
-    for (const name of cp1Suppliers) assert.ok(cp1.indexOf('id: vendor_pins') < cp1.indexOf(`repository: CrispStrobe/${name}`));
-    assert.deepEqual(sites.filter(allowedCP1).map(site => site.repository).sort(), cp1Suppliers.map(name => `CrispStrobe/${name}`));
+    for (const name of cp1Suppliers) assert.ok(cp1.indexOf('id: vendor_pins') < cp1.indexOf(`repository: ${siblingRepos[name]}`));
+    assert.deepEqual(sites.filter(allowedCP1).map(site => site.repository).sort(), cp1Suppliers.map(name => siblingRepos[name]));
     const cardiac = workflows.get('.github/workflows/cardiac-lab.yml');
     assert.match(cardiac, /id: vendor_pins\n\s+run: node scripts\/ci-vendor-pins\.mjs >> "\$GITHUB_OUTPUT"/);
     for (const name of cardiacSuppliers) {
-        assert.ok(cardiac.indexOf('id: vendor_pins') < cardiac.indexOf(`repository: CrispStrobe/${name}`));
+        assert.ok(cardiac.indexOf('id: vendor_pins') < cardiac.indexOf(`repository: ${siblingRepos[name]}`));
     }
     assert.deepEqual(sites.filter(allowedCardiac).map(site => site.repository).sort(),
-        cardiacSuppliers.map(name => `CrispStrobe/${name}`));
+        cardiacSuppliers.map(name => siblingRepos[name]));
     for (const [file, suppliers] of kim1Suppliers) {
         const body = workflows.get(file);
         assert.match(body, /id: pins\n\s+run: node scripts\/ci-vendor-pins\.mjs >> "\$GITHUB_OUTPUT"/);
-        for (const name of suppliers) assert.ok(body.indexOf('id: pins') < body.indexOf(`repository: CrispStrobe/${name}`));
+        for (const name of suppliers) assert.ok(body.indexOf('id: pins') < body.indexOf(`repository: ${siblingRepos[name]}`));
         assert.deepEqual(sites.filter(site => site.file === file && allowedKIM1(site)).map(site => site.repository).sort(),
-            suppliers.map(name => `CrispStrobe/${name}`));
+            suppliers.map(name => siblingRepos[name]));
     }
     const spike = workflows.get('.github/workflows/spike-runtime-build.yml');
     for (const job of spike.split(/\n  (?=[a-z][\w-]*:\n)/).filter(body => /repository: /.test(body))) {
@@ -158,10 +159,10 @@ function assertInstalledProvenanceBeforeBuild(source) {
         assert.ok(job.includes('rev-parse HEAD'), `${name}: fetched source HEAD must be checked`);
     }
     const main = jobs.get('build');
-    assert.match(main, /https:\/\/github.com\/CrispStrobe\/bw-board.git/);
-    assert.match(main, /https:\/\/github.com\/CrispStrobe\/bw-circuit-ui.git/);
-    assert.match(jobs.get('browser'), /for PACKAGE in bw-board bw-circuit-ui; do/);
-    assert.match(jobs.get('browser'), /https:\/\/github.com\/CrispStrobe\/\$PACKAGE.git/);
+    assert.match(main, /https:\/\/github.com\/CrispStrobe\/cw-board.git/);
+    assert.match(main, /https:\/\/github.com\/CrispStrobe\/cw-circuit-ui.git/);
+    assert.match(jobs.get('browser'), /for PAIR in bw-board:cw-board bw-circuit-ui:cw-circuit-ui; do/);
+    assert.match(jobs.get('browser'), /https:\/\/github.com\/CrispStrobe\/\$REPO.git/);
 }
 
 test('both build paths verify actual root and GUI bytes, pinned sources and shipped notices', () => {
@@ -173,7 +174,7 @@ test('both build paths verify actual root and GUI bytes, pinned sources and ship
         source.replace(" && steps.package_provenance.outcome == 'success'", ''),
         source.replace(" && steps.browser_package_provenance.outcome == 'success'", ''),
         source.replaceAll('/^[0-9a-f]{40}$/', '/^[0-9a-f]+$/'),
-        source.replaceAll('https://github.com/CrispStrobe/bw-circuit-ui.git', 'https://evil.example/bw-circuit-ui.git')
+        source.replaceAll('https://github.com/CrispStrobe/cw-circuit-ui.git', 'https://evil.example/cw-circuit-ui.git')
     ]) assert.throws(() => assertInstalledProvenanceBeforeBuild(mutated));
 });
 

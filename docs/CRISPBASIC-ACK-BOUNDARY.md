@@ -100,9 +100,9 @@ physical-board execution. No hosted service or deployed website was used for
 these two execution anchors.
 
 Supplier adoption and `static/crispbasic/` restaging are tracked separately
-from this boundary fix. Existing [PR #1974](https://github.com/CrispStrobe/brickwright/pull/1974)
+from this boundary fix. Existing [PR #1974](https://github.com/CrispStrobe/crispwright/pull/1974)
 already stages the merged `f4307b7a44b7e0ec54f5dd2de6c245ded030c56c` supplier;
-the independent [IDE PR #1984](https://github.com/CrispStrobe/brickwright/pull/1984)
+the independent [IDE PR #1984](https://github.com/CrispStrobe/crispwright/pull/1984)
 owns the wider editor experience. This change leaves both supplier revisions
 and compiler sources unchanged.
 
@@ -141,5 +141,5 @@ The [continuation receipt](qualification/crispbasic-ack-boundary-20261201/receip
 records exact source identities, commands and complete test-log digests. It also
 retains the failing controls, six successful execution anchors and both numeric
 probe records. Combined adoption qualification belongs to the separate
-[restaging PR #2042](https://github.com/CrispStrobe/brickwright/pull/2042); its newer suppliers do not
+[restaging PR #2042](https://github.com/CrispStrobe/crispwright/pull/2042); its newer suppliers do not
 retroactively qualify this standalone branch or a deployed editor.

@@ -76,7 +76,7 @@ match expected output. The rectangle lesson prints `ZZ` in Brickwright and
 executes 199 x87 instructions at 26 sites. The Brickwright 386 model has no
 coprocessor and treats those instructions as a decode with no arithmetic or
 writeback. Algol 68S FreeDOS profiles remain disabled pending x87 support.
-[bw-board #829](https://github.com/CrispStrobe/bw-board/pull/829) adds an
+[bw-board #829](https://github.com/CrispStrobe/cw-board/pull/829) adds an
 opt-in diagnostic that stops both floating-point probes before they can
 produce the corrupt output.
 
@@ -677,9 +677,9 @@ Artistic-1.0 package and guest media policy belong to the
 [machine library](../overlay/scratch-gui/src/lib/bw-machines/library-media.js).
 
 Intake on 5 December 2026 used Brickwright `9be69617f8b3` with the packaged
-ACK revision `d4a11b4828d5`. [#2250](https://github.com/CrispStrobe/brickwright/pull/2250)
-(Code IDE), [#2281](https://github.com/CrispStrobe/brickwright/pull/2281)
-(compiler package intake) and [#2284](https://github.com/CrispStrobe/brickwright/pull/2284)
+ACK revision `d4a11b4828d5`. [#2250](https://github.com/CrispStrobe/crispwright/pull/2250)
+(Code IDE), [#2281](https://github.com/CrispStrobe/crispwright/pull/2281)
+(compiler package intake) and [#2284](https://github.com/CrispStrobe/crispwright/pull/2284)
 (compact STC Pascal) were open. The latter two require their own integration and
 qualification before their target or package claims apply to the default branch.
 

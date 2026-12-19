@@ -1,7 +1,7 @@
 # Find and open an example
 
 Save your current project before opening an example. Depending on the card,
-Brickwright can load source, replace the circuit or robot model, select a
+CrispWright can load source, replace the circuit or robot model, select a
 machine and run profile, or install a Controller layout.
 
 | What you want to try | Where to look |
@@ -9,7 +9,7 @@ machine and run profile, or install a Controller layout.
 | A program in a specific language or for a specific machine | [Code examples](#find-a-code-example) |
 | A breadboard circuit, an instrument exercise, or a wired computer | [Circuit examples](#find-a-circuit-example) |
 | A robot assembly or a mechanical demonstration | [Robot Lab examples](#find-a-robot-lab-example) |
-| A guided exercise with steps and hints | [Brickwright lessons](LESSON-WORKFLOWS.md) |
+| A guided exercise with steps and hints | [CrispWright lessons](LESSON-WORKFLOWS.md) |
 
 ## Find a Code example
 
@@ -34,7 +34,7 @@ and downloading its linked image.
    **Lvl**, **Parts**, and **Chip**. Check the board or chip label before
    opening a wired example. Use the information control where available
    to read about the circuit and what to observe.
-2. An example can load only a board or come with program source. If Brickwright
+2. An example can load only a board or come with program source. If CrispWright
    asks to replace the project, review the prompt before accepting.
 3. Inspect the wiring and look for the matching output. A passive experiment
    can be measured in Circuit. A computer bench may provide a program or

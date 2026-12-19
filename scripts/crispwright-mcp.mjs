@@ -14,6 +14,31 @@ import readline from 'node:readline';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 
+/**
+ * Optional local `bw-board/spice-sim` engine loader (zero network access).
+ * Falls back cleanly to `null` when running against an older pinned `bw-board`
+ * or when `bw-board` is not installed in the root workspace.
+ */
+async function loadLocalSpiceEngine () {
+    const candidates = [
+        'bw-board/spice-sim',
+        join(ROOT, 'packages/scratch-gui/node_modules/bw-board/src/spice-sim.js')
+    ];
+    for (const spec of candidates) {
+        try {
+            const mod = await import(spec);
+            if (mod && typeof mod.simulateSpice === 'function') {
+                return mod;
+            }
+        } catch {
+            // Optional local dependency — fall back cleanly.
+        }
+    }
+    return null;
+}
+
+const DEFAULT_SPICE_ENGINE = await loadLocalSpiceEngine();
+
 const TOOLS = Object.freeze([
     {
         name: 'list_runtime_packages',
@@ -47,6 +72,55 @@ const TOOLS = Object.freeze([
             required: ['channel'],
             additionalProperties: false
         }
+    },
+    {
+        name: 'spice_validate',
+        description: 'Validate a SPICE3 netlist deck for syntax, ground reference, floating nodes, and voltage-source/inductor loops.',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                netlist: {type: 'string', description: 'SPICE3 netlist deck text'}
+            },
+            required: ['netlist'],
+            additionalProperties: false
+        }
+    },
+    {
+        name: 'spice_simulate',
+        description: 'Run local SPICE3 simulation (.op, .dc, .tran, .ac) via bw-board/spice-sim when available.',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                netlist: {type: 'string', description: 'SPICE3 netlist deck text'},
+                options: {
+                    type: 'object',
+                    properties: {
+                        integrationMethod: {type: 'string', enum: ['trap', 'be', 'gear2']},
+                        maxPoints: {type: 'integer', minimum: 1}
+                    },
+                    additionalProperties: false
+                }
+            },
+            required: ['netlist'],
+            additionalProperties: false
+        }
+    },
+    {
+        name: 'spice_measure',
+        description: 'Evaluate SPICE .measure directives on a netlist deck and return structured measurement JSON.',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                netlist: {type: 'string', description: 'SPICE3 netlist deck text'},
+                measures: {
+                    type: 'array',
+                    items: {type: 'string'},
+                    description: 'Optional extra .measure directive lines to evaluate alongside any in the deck'
+                }
+            },
+            required: ['netlist'],
+            additionalProperties: false
+        }
     }
 ]);
 
@@ -54,7 +128,395 @@ function readJson (relPath) {
     return JSON.parse(readFileSync(join(ROOT, relPath), 'utf8'));
 }
 
-function callTool (name, args = {}) {
+// ---------------------------------------------------------------------------
+// SPICE3 fallback validator & helpers (`SPICE-PARITY-UI-MCP`)
+// ---------------------------------------------------------------------------
+
+const SPICE_ELEMENT_MIN_NODES = Object.freeze({
+    R: 2,
+    C: 2,
+    L: 2,
+    V: 2,
+    I: 2,
+    D: 2,
+    B: 2,
+    F: 2,
+    H: 2,
+    Q: 3,
+    J: 3,
+    M: 4,
+    E: 4,
+    G: 4,
+    S: 4,
+    W: 2,
+    T: 4,
+    K: 0,
+    X: 1
+});
+
+const SPICE_ELEMENT_MIN_TOKENS = Object.freeze({
+    R: 4,
+    C: 4,
+    L: 4,
+    V: 3,
+    I: 3,
+    D: 4,
+    B: 4,
+    F: 5,
+    H: 5,
+    Q: 5,
+    J: 5,
+    M: 6,
+    E: 6,
+    G: 6,
+    S: 6,
+    W: 5,
+    T: 5,
+    K: 4,
+    X: 3
+});
+
+function isGroundNode (node) {
+    const n = String(node || '').toLowerCase();
+    return n === '0' || n === 'gnd' || n === 'gnd!';
+}
+
+function normalizeNode (node) {
+    return isGroundNode(node) ? '0' : String(node).toLowerCase();
+}
+
+function stripInlineComment (line) {
+    let inQuote = false;
+    for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"' || ch === '\'') inQuote = !inQuote;
+        if (!inQuote && (ch === ';' || (ch === '$' && (i === 0 || /\s/.test(line[i - 1]))))) {
+            return line.slice(0, i);
+        }
+    }
+    return line;
+}
+
+function joinContinuedSpiceLines (netlist) {
+    const rawLines = String(netlist).split(/\r?\n/);
+    const logical = [];
+    for (let i = 0; i < rawLines.length; i++) {
+        const line = rawLines[i];
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        if (trimmed.startsWith('*')) continue;
+        if (trimmed.startsWith('+') && logical.length > 0) {
+            logical[logical.length - 1].text += ' ' + trimmed.slice(1).trim();
+        } else {
+            logical.push({lineNo: i + 1, text: trimmed});
+        }
+    }
+    return logical;
+}
+
+function looksLikeSpiceElement (tokens) {
+    if (!tokens || tokens.length < 3) return false;
+    const prefix = tokens[0][0].toUpperCase();
+    return Object.prototype.hasOwnProperty.call(SPICE_ELEMENT_MIN_TOKENS, prefix);
+}
+
+/**
+ * Built-in offline SPICE3 syntax, ground-reference, floating-node, and
+ * voltage-source/inductor DC-loop validator used when `bw-board/spice-sim` is
+ * unavailable.
+ */
+export function validateSpiceFallback (netlist) {
+    const diagnostics = [];
+    if (typeof netlist !== 'string' || !netlist.trim()) {
+        diagnostics.push({
+            code: 'EMPTY_NETLIST',
+            severity: 'error',
+            message: 'SPICE netlist must be a non-empty string.',
+            nodeIds: [],
+            elementIds: []
+        });
+        return {valid: false, engine: 'fallback', diagnostics};
+    }
+
+    const lines = joinContinuedSpiceLines(netlist);
+    if (lines.length === 0) {
+        diagnostics.push({
+            code: 'EMPTY_NETLIST',
+            severity: 'error',
+            message: 'SPICE netlist contains no elements or directives.',
+            nodeIds: [],
+            elementIds: []
+        });
+        return {valid: false, engine: 'fallback', diagnostics};
+    }
+
+    const seenElements = new Set();
+    const elements = [];
+    let subcktDepth = 0;
+    let openSubcktName = null;
+
+    for (let idx = 0; idx < lines.length; idx++) {
+        const {lineNo, text} = lines[idx];
+        const cleaned = stripInlineComment(text).trim();
+        if (!cleaned) continue;
+        const tokens = cleaned.split(/\s+/);
+        const head = tokens[0];
+        const lowerHead = head.toLowerCase();
+
+        // SPICE3 line 1 may be a free-form title card if it is neither a directive nor a valid element.
+        if (idx === 0 && !head.startsWith('.') && !looksLikeSpiceElement(tokens)) {
+            continue;
+        }
+
+        if (head.startsWith('.')) {
+            if (lowerHead === '.end') break;
+            if (lowerHead === '.subckt') {
+                subcktDepth++;
+                openSubcktName = tokens[1] || `line:${lineNo}`;
+            } else if (lowerHead === '.ends') {
+                if (subcktDepth === 0) {
+                    diagnostics.push({
+                        code: 'UNMATCHED_ENDS',
+                        severity: 'error',
+                        message: `Unexpected .ends on line ${lineNo} without matching .subckt.`,
+                        nodeIds: [],
+                        elementIds: []
+                    });
+                } else {
+                    subcktDepth--;
+                    if (subcktDepth === 0) openSubcktName = null;
+                }
+            }
+            continue;
+        }
+
+        // Skip body of .subckt definitions for top-level connectivity checks.
+        if (subcktDepth > 0) continue;
+
+        const prefix = head[0].toUpperCase();
+        if (!Object.prototype.hasOwnProperty.call(SPICE_ELEMENT_MIN_TOKENS, prefix)) {
+            diagnostics.push({
+                code: 'SYNTAX_ERROR',
+                severity: 'error',
+                message: `Unknown SPICE element prefix "${head}" on line ${lineNo}.`,
+                nodeIds: [],
+                elementIds: [head]
+            });
+            continue;
+        }
+
+        const minTokens = SPICE_ELEMENT_MIN_TOKENS[prefix];
+        if (tokens.length < minTokens) {
+            diagnostics.push({
+                code: 'SYNTAX_ERROR',
+                severity: 'error',
+                message: `Element "${head}" on line ${lineNo} expects at least ${minTokens} tokens, got ${tokens.length}.`,
+                nodeIds: [],
+                elementIds: [head]
+            });
+            continue;
+        }
+
+        const key = head.toLowerCase();
+        if (seenElements.has(key)) {
+            diagnostics.push({
+                code: 'DUPLICATE_ELEMENT',
+                severity: 'error',
+                message: `Duplicate element name "${head}" on line ${lineNo}.`,
+                nodeIds: [],
+                elementIds: [head]
+            });
+        }
+        seenElements.add(key);
+
+        let nodes = [];
+        if (prefix === 'X') {
+            // Xname n1 [n2 ...] subcktName [params...]
+            const rawArgs = tokens.slice(1).filter(t => !t.includes('='));
+            nodes = rawArgs.slice(0, Math.max(0, rawArgs.length - 1));
+        } else {
+            const nodeCount = SPICE_ELEMENT_MIN_NODES[prefix];
+            nodes = tokens.slice(1, 1 + nodeCount);
+        }
+
+        elements.push({name: head, prefix, nodes, lineNo});
+    }
+
+    if (subcktDepth > 0) {
+        diagnostics.push({
+            code: 'UNCLOSED_SUBCKT',
+            severity: 'error',
+            message: `Unclosed .subckt "${openSubcktName}" (missing .ends).`,
+            nodeIds: [],
+            elementIds: openSubcktName ? [openSubcktName] : []
+        });
+    }
+
+    if (elements.length === 0 && diagnostics.length === 0) {
+        diagnostics.push({
+            code: 'NO_ELEMENTS',
+            severity: 'error',
+            message: 'SPICE netlist contains no top-level circuit elements.',
+            nodeIds: [],
+            elementIds: []
+        });
+        return {valid: false, engine: 'fallback', diagnostics};
+    }
+
+    // Track node connectivity & ground presence.
+    let hasGround = false;
+    const nodeElements = new Map();
+    for (const el of elements) {
+        for (const rawNode of el.nodes) {
+            const n = normalizeNode(rawNode);
+            if (n === '0') hasGround = true;
+            if (!nodeElements.has(n)) nodeElements.set(n, new Set());
+            nodeElements.get(n).add(el.name);
+        }
+    }
+
+    if (elements.length > 0 && !hasGround) {
+        diagnostics.push({
+            code: 'MISSING_GROUND',
+            severity: 'error',
+            message: 'Circuit has no reference ground node ("0" or "GND").',
+            nodeIds: ['0'],
+            elementIds: []
+        });
+    }
+
+    // Detect voltage-source-only loops and voltage-source/inductor DC loops (KVL violations).
+    const makeDisjointSet = () => {
+        const parent = new Map();
+        const find = x => {
+            if (!parent.has(x)) parent.set(x, x);
+            let r = x;
+            while (parent.get(r) !== r) r = parent.get(r);
+            let cur = x;
+            while (parent.get(cur) !== r) {
+                const next = parent.get(cur);
+                parent.set(cur, r);
+                cur = next;
+            }
+            return r;
+        };
+        const union = (a, b) => {
+            const ra = find(a);
+            const rb = find(b);
+            if (ra === rb) return false;
+            parent.set(ra, rb);
+            return true;
+        };
+        return {union};
+    };
+
+    const vOnlyDs = makeDisjointSet();
+    const vOnlyLoopElems = new Set();
+    for (const el of elements) {
+        if (el.prefix !== 'V' || el.nodes.length < 2) continue;
+        const a = normalizeNode(el.nodes[0]);
+        const b = normalizeNode(el.nodes[1]);
+        if (!vOnlyDs.union(a, b)) {
+            vOnlyLoopElems.add(el.name);
+            diagnostics.push({
+                code: 'VOLTAGE_SOURCE_LOOP',
+                severity: 'error',
+                message: `Voltage source "${el.name}" closes a zero-impedance voltage-source loop between nodes "${a}" and "${b}".`,
+                nodeIds: a === b ? [a] : [a, b],
+                elementIds: [el.name]
+            });
+        }
+    }
+
+    const vlDs = makeDisjointSet();
+    for (const el of elements) {
+        if ((el.prefix !== 'V' && el.prefix !== 'L') || el.nodes.length < 2) continue;
+        const a = normalizeNode(el.nodes[0]);
+        const b = normalizeNode(el.nodes[1]);
+        if (!vlDs.union(a, b) && !vOnlyLoopElems.has(el.name)) {
+            diagnostics.push({
+                code: 'INDUCTOR_VOLTAGE_LOOP',
+                severity: 'error',
+                message: `Element "${el.name}" forms a DC zero-impedance loop of voltage sources/inductors between nodes "${a}" and "${b}".`,
+                nodeIds: a === b ? [a] : [a, b],
+                elementIds: [el.name]
+            });
+        }
+    }
+
+    // Warn on floating (single-connection) non-ground nodes.
+    for (const [node, elSet] of nodeElements.entries()) {
+        if (node === '0') continue;
+        if (elSet.size < 2) {
+            diagnostics.push({
+                code: 'FLOATING_NODE',
+                severity: 'warning',
+                message: `Node "${node}" is only connected to one element (${[...elSet].join(', ')}).`,
+                nodeIds: [node],
+                elementIds: [...elSet]
+            });
+        }
+    }
+
+    const valid = diagnostics.every(d => d.severity !== 'error');
+    return {valid, engine: 'fallback', diagnostics};
+}
+
+function normalizeSpiceDiagnostics (diagnostics) {
+    return (diagnostics || []).map(d => ({
+        code: d.code || 'SPICE_DIAGNOSTIC',
+        severity: d.severity || 'error',
+        message: d.message || '',
+        nodeIds: Array.isArray(d.nodeIds) ? d.nodeIds : [],
+        elementIds: Array.isArray(d.elementIds) ? d.elementIds : []
+    }));
+}
+
+function mergeMeasuresIntoNetlist (netlist, extraMeasures) {
+    const extras = (Array.isArray(extraMeasures) ? extraMeasures : [])
+        .map(m => String(m || '').trim())
+        .filter(Boolean)
+        .map(m => (/^\.meas(ure)?\b/i.test(m) ? m : `.measure ${m}`));
+
+    if (extras.length === 0) return netlist;
+
+    const lines = String(netlist).split(/\r?\n/);
+    const endIdx = lines.findIndex(l => /^\s*\.end\b/i.test(l));
+    if (endIdx >= 0) {
+        return [...lines.slice(0, endIdx), ...extras, ...lines.slice(endIdx)].join('\n');
+    }
+    return [...lines, ...extras].join('\n');
+}
+
+function extractMeasureDirectives (netlist) {
+    return joinContinuedSpiceLines(netlist)
+        .map(l => stripInlineComment(l.text).trim())
+        .filter(t => /^\.meas(ure)?\b/i.test(t));
+}
+
+function truncateTranResult (tran, maxPoints) {
+    if (!tran || !Number.isInteger(maxPoints) || maxPoints < 1) return tran;
+    if (!Array.isArray(tran.times) || tran.times.length <= maxPoints) return tran;
+    const stride = Math.ceil(tran.times.length / maxPoints);
+    const indices = [];
+    for (let i = 0; i < tran.times.length; i += stride) indices.push(i);
+    if (indices[indices.length - 1] !== tran.times.length - 1) {
+        indices[indices.length - 1] = tran.times.length - 1;
+    }
+    const waveforms = {};
+    for (const [k, arr] of Object.entries(tran.waveforms || {})) {
+        waveforms[k] = indices.map(i => arr[i]);
+    }
+    return {
+        ...tran,
+        times: indices.map(i => tran.times[i]),
+        waveforms
+    };
+}
+
+function callTool (name, args = {}, opts = {}) {
+    const spiceEngine = opts.spiceEngine !== undefined ? opts.spiceEngine : DEFAULT_SPICE_ENGINE;
+
     if (name === 'list_runtime_packages') {
         const inv = readJson('overlay/scratch-gui/src/lib/runtime-package-inventory.json');
         return inv.packages.map(pkg => ({
@@ -92,13 +554,114 @@ function callTool (name, args = {}) {
             iosMfiExternalAccessory: channel === 'apple-app-store' ? 'deny' : 'opt-in'
         };
     }
+    if (name === 'spice_validate') {
+        if (typeof args.netlist !== 'string') {
+            const err = new Error('spice_validate requires a string "netlist" argument');
+            err.code = -32602;
+            throw err;
+        }
+        if (spiceEngine && typeof spiceEngine.validateSpiceNetlist === 'function') {
+            const res = spiceEngine.validateSpiceNetlist(args.netlist);
+            return {
+                valid: Boolean(res.valid),
+                engine: 'bw-board/spice-sim',
+                diagnostics: normalizeSpiceDiagnostics(res.diagnostics)
+            };
+        }
+        return validateSpiceFallback(args.netlist);
+    }
+    if (name === 'spice_simulate') {
+        if (typeof args.netlist !== 'string') {
+            const err = new Error('spice_simulate requires a string "netlist" argument');
+            err.code = -32602;
+            throw err;
+        }
+        if (!spiceEngine || typeof spiceEngine.simulateSpice !== 'function') {
+            return {
+                ok: false,
+                reason: 'SPICE_ENGINE_UPGRADE_REQUIRED',
+                message: 'Local SPICE simulation requires bw-board/spice-sim (not available in the currently pinned bw-board).',
+                validation: validateSpiceFallback(args.netlist)
+            };
+        }
+        const simOptions = args.options && typeof args.options === 'object' ? args.options : {};
+        return (async () => {
+            if (typeof spiceEngine.validateSpiceNetlist === 'function') {
+                const check = spiceEngine.validateSpiceNetlist(args.netlist);
+                if (!check.valid) {
+                    return {
+                        ok: false,
+                        reason: 'VALIDATION_FAILED',
+                        diagnostics: normalizeSpiceDiagnostics(check.diagnostics)
+                    };
+                }
+            }
+            const res = await spiceEngine.simulateSpice(args.netlist, simOptions);
+            return {
+                ok: true,
+                engine: 'bw-board/spice-sim',
+                op: res.op ?? null,
+                dc: res.dc ?? null,
+                tran: truncateTranResult(res.tran ?? null, simOptions.maxPoints),
+                ac: res.ac ?? null,
+                measures: res.measures ?? {}
+            };
+        })();
+    }
+    if (name === 'spice_measure') {
+        if (typeof args.netlist !== 'string') {
+            const err = new Error('spice_measure requires a string "netlist" argument');
+            err.code = -32602;
+            throw err;
+        }
+        const combinedNetlist = mergeMeasuresIntoNetlist(args.netlist, args.measures);
+        const requestedMeasures = extractMeasureDirectives(combinedNetlist);
+        if (!spiceEngine || typeof spiceEngine.simulateSpice !== 'function') {
+            return {
+                ok: false,
+                reason: 'SPICE_ENGINE_UPGRADE_REQUIRED',
+                message: 'Local SPICE .measure evaluation requires bw-board/spice-sim (not available in the currently pinned bw-board).',
+                requestedMeasures
+            };
+        }
+        return (async () => {
+            if (typeof spiceEngine.validateSpiceNetlist === 'function') {
+                const check = spiceEngine.validateSpiceNetlist(combinedNetlist);
+                if (!check.valid) {
+                    return {
+                        ok: false,
+                        reason: 'VALIDATION_FAILED',
+                        requestedMeasures,
+                        diagnostics: normalizeSpiceDiagnostics(check.diagnostics)
+                    };
+                }
+            }
+            const res = await spiceEngine.simulateSpice(combinedNetlist, {});
+            return {
+                ok: true,
+                engine: 'bw-board/spice-sim',
+                requestedMeasures,
+                measures: res.measures ?? {}
+            };
+        })();
+    }
     const err = new Error(`Unknown MCP tool: ${name}`);
     err.code = -32602;
     throw err;
 }
 
+function wrapToolResult (id, payload) {
+    return {
+        jsonrpc: '2.0',
+        id,
+        result: {
+            content: [{type: 'text', text: JSON.stringify(payload, null, 2)}]
+        }
+    };
+}
+
 /** Pure JSON-RPC 2.0 MCP request handler for both stdio serving and unit tests. */
-export function handleMcpRequest (req) {
+export function handleMcpRequest (req, opts = {}) {
     if (!req || typeof req !== 'object' || req.jsonrpc !== '2.0') {
         return {jsonrpc: '2.0', id: req?.id ?? null, error: {code: -32600, message: 'Invalid JSON-RPC 2.0 request'}};
     }
@@ -122,14 +685,18 @@ export function handleMcpRequest (req) {
             return {jsonrpc: '2.0', id, result: {tools: TOOLS}};
         }
         if (method === 'tools/call') {
-            const payload = callTool(params?.name, params?.arguments || {});
-            return {
-                jsonrpc: '2.0',
-                id,
-                result: {
-                    content: [{type: 'text', text: JSON.stringify(payload, null, 2)}]
-                }
-            };
+            const payload = callTool(params?.name, params?.arguments || {}, opts);
+            if (payload && typeof payload.then === 'function') {
+                return payload.then(
+                    resolved => wrapToolResult(id, resolved),
+                    error => ({
+                        jsonrpc: '2.0',
+                        id,
+                        error: {code: error.code || -32000, message: error.message || String(error)}
+                    })
+                );
+            }
+            return wrapToolResult(id, payload);
         }
         return {jsonrpc: '2.0', id, error: {code: -32601, message: `Method not found: ${method}`}};
     } catch (error) {
@@ -143,7 +710,7 @@ export function handleMcpRequest (req) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     const rl = readline.createInterface({input: process.stdin, terminal: false});
-    rl.on('line', line => {
+    rl.on('line', async line => {
         const trimmed = line.trim();
         if (!trimmed) return;
         let parsed;
@@ -153,7 +720,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
             process.stdout.write(JSON.stringify({jsonrpc: '2.0', id: null, error: {code: -32700, message: 'Parse error'}}) + '\n');
             return;
         }
-        const reply = handleMcpRequest(parsed);
+        const reply = await handleMcpRequest(parsed);
         if (reply) process.stdout.write(JSON.stringify(reply) + '\n');
     });
 }

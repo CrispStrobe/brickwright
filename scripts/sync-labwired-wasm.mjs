@@ -50,7 +50,7 @@ const PIN = '2edfa4d6b225128c3e1865e1fa814ce88247353e';
 // bytes. Their retained outputs were independently audited before publication;
 // the locked release and hashes below preserve that exact source/byte identity.
 const TAG = 'labwired-wasm-2edfa4d6';
-const REPO = 'CrispStrobe/bw-board';
+const REPO = 'CrispStrobe/cw-board';
 // The WEB glue, not the nodejs one. The published release carries both: the
 // nodejs glue require()s and reads the module off disk, which cannot survive a
 // browser bundle. Asset names carry their target because a release's assets are

@@ -47,10 +47,10 @@ function files(dir, prefix = '', skipDependencies = false) {
  * Does not fetch, install dependencies, or execute package lifecycle scripts.
  * Throws on unavailable provenance, unsupported layouts, or any payload mismatch.
  */
-export function verifyInstalledPackage({repoDir, installedDir, owner = 'CrispStrobe', name, sha}) {
-    if (!/^[0-9a-f]{40}$/.test(sha || '') || !/^[a-z0-9-]+$/.test(name || '')) throw new Error('invalid package provenance identity');
+export function verifyInstalledPackage({repoDir, installedDir, owner = 'CrispStrobe', name, repo = name, sha}) {
+    if (!/^[0-9a-f]{40}$/.test(sha || '') || !/^[a-z0-9-]+$/.test(name || '') || !/^[a-z0-9-]+$/.test(repo || '')) throw new Error('invalid package provenance identity');
     const git = args => execFileSync('git', ['--no-replace-objects', '-C', repoDir, ...args], {encoding: 'utf8', maxBuffer: 32 * 1024 * 1024}).trim();
-    if (!githubIdentityMatches(git(['remote', 'get-url', 'origin']), owner, name)) throw new Error(`source origin does not match ${owner}/${name}`);
+    if (!githubIdentityMatches(git(['remote', 'get-url', 'origin']), owner, repo)) throw new Error(`source origin does not match ${owner}/${repo}`);
     if (git(['rev-parse', '--verify', `${sha}^{commit}`]) !== sha) throw new Error('source is not the exact pinned commit');
     const tree = git(['ls-tree', '-rz', sha]);
     for (const item of tree.split('\0').filter(Boolean)) {

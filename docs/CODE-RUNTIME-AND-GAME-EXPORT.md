@@ -16,7 +16,7 @@ supplier adoption remain pending. Recorded 2026-11-27 at the
 repository owner's request. This document is an implementation plan, not a
 claim that new runtimes or standalone exporters have shipped.
 
-Source baseline: [`14de1c42bd2e2ea84086a2162d1eff1fdbbac20d`](https://github.com/CrispStrobe/brickwright/tree/14de1c42bd2e2ea84086a2162d1eff1fdbbac20d).
+Source baseline: [`14de1c42bd2e2ea84086a2162d1eff1fdbbac20d`](https://github.com/CrispStrobe/crispwright/tree/14de1c42bd2e2ea84086a2162d1eff1fdbbac20d).
 At that baseline, the reviewed Code tab files are unchanged from `0aa915915c4f73ad13c851cdb7d7c14b74861433`.
 The [evaluation lane](../lanes/2026-11-27-code-runtime-game-export-evaluation.md)
 owns documentation and bounded probes only. Follow-on implementation needs its
@@ -55,7 +55,7 @@ completed work and the existing Arcade qualification boundaries.
 ## 2. What exists and what the review found
 
 The primary implementation is
-[`pseudocode-importer.jsx`](https://github.com/CrispStrobe/brickwright/blob/14de1c42bd2e2ea84086a2162d1eff1fdbbac20d/overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx).
+[`pseudocode-importer.jsx`](https://github.com/CrispStrobe/crispwright/blob/14de1c42bd2e2ea84086a2162d1eff1fdbbac20d/overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx).
 The file combines editor state, conversion, execution, device routing, examples,
 debugging and persistence. Generic Python already runs through Skulpt; adding
 Python execution is therefore an improvement to an existing capability.
@@ -82,7 +82,7 @@ those controls with a new editor or duplicate the simulator.
 ### 2.1 Semantic defects that precede a new runtime
 
 The current
-[`sb3-creator-python.js`](https://github.com/CrispStrobe/brickwright/blob/14de1c42bd2e2ea84086a2162d1eff1fdbbac20d/overlay/scratch-gui/src/lib/sb3-creator-python.js)
+[`sb3-creator-python.js`](https://github.com/CrispStrobe/crispwright/blob/14de1c42bd2e2ea84086a2162d1eff1fdbbac20d/overlay/scratch-gui/src/lib/sb3-creator-python.js)
 reader was exercised with programs in its supported entry-point form. Observed
 results include:
 
@@ -498,7 +498,7 @@ The initial candidate at `18113510b7f1ac9f78d4bc8b744406b42136427f`
 extends the existing consumer component without changing runtime
 dependencies, upstream reader/emitter sources, vendor pins or device adapters.
 It is held for hosted qualification; the JavaScript plan itself was published
-on `main` at [`d787866d`](https://github.com/CrispStrobe/brickwright/commit/d787866d8662bb6aab07253643ea7a6edb56fcce).
+on `main` at [`d787866d`](https://github.com/CrispStrobe/crispwright/commit/d787866d8662bb6aab07253643ea7a6edb56fcce).
 
 - `switchTab` and `setGenOpt` retain request, VM, language and immutable buffer
   ownership. Success and error publication recheck ownership inside the React
@@ -555,11 +555,11 @@ isolation or desktop/mobile WebView qualification. Reproduction instructions are
 in the [probe README](../scripts/probes/code-runtime/README.md#production-console-session-probe).
 
 **Landing gate:** the existing
-[vendor-freshness run](https://github.com/CrispStrobe/brickwright/actions/runs/45950936687)
+[vendor-freshness run](https://github.com/CrispStrobe/crispwright/actions/runs/45950936687)
 fails on the examples index and three orphaned Microtronic lesson files; its
 converter identity and transpiler checks pass. Those gallery paths are already
 owned by the [Microtronic integration lane](../lanes/2026-11-25-microtronic-gallery-source.md)
-and [consumer PR #1846](https://github.com/CrispStrobe/brickwright/pull/1846).
+and [consumer PR #1846](https://github.com/CrispStrobe/crispwright/pull/1846).
 This candidate does not remove the lesson, relax the gate or advance its pin.
 Hosted candidate qualification and the broader platform/UI matrix remain open.
 
@@ -655,11 +655,11 @@ consumer cannot adopt this generator until the supplier revision is qualified
 and the separately owned gallery adoption is coordinated. The local evidence
 does not authorize bypassing either repository's landing gates.
 
-The earlier `18113510` head of [PR #1855](https://github.com/CrispStrobe/brickwright/pull/1855)
+The earlier `18113510` head of [PR #1855](https://github.com/CrispStrobe/crispwright/pull/1855)
 had two confirmed inherited blockers:
-[gallery freshness](https://github.com/CrispStrobe/brickwright/actions/runs/45956026910)
+[gallery freshness](https://github.com/CrispStrobe/crispwright/actions/runs/45956026910)
 (one stale index and three Microtronic orphans) and
-[HDD workflow controls](https://github.com/CrispStrobe/brickwright/actions/runs/45956027049)
+[HDD workflow controls](https://github.com/CrispStrobe/crispwright/actions/runs/45956027049)
 (three repository-identity reader failures). Those source/adoption and test
 paths are already owned by PR #1846 and its gallery/controls claims. Its repairs
 are not duplicated here. The initial Build qualification was incomplete at the
@@ -667,7 +667,7 @@ inspection snapshot; it cannot qualify the successor checkpoint below.
 
 #### 8.2.1 Boolean values and default-worker loading qualification
 
-The original candidates were published as [Brickwright draft #1855](https://github.com/CrispStrobe/brickwright/pull/1855)
+The original candidates were published as [Brickwright draft #1855](https://github.com/CrispStrobe/crispwright/pull/1855)
 at `b875bc6b824b11eb82a6e2dd852f934bda2224a3` and
 [supplier draft #246](https://github.com/CrispStrobe/sb3-creator/pull/246)
 at `c7584fd0f4cbb26e0742d45bfc10a04c47f77ebd`. Their complete Git trees matched
@@ -712,8 +712,8 @@ evidence is in the probe. Rendered React UI, hosted production CSP, app protocol
 offline delivery, other engines and native/mobile WebViews remain unqualified.
 
 **Hosted blockers remain.** Runtime `b875bc6b` failed
-[gallery freshness](https://github.com/CrispStrobe/brickwright/actions/runs/45965021137)
-and [HDD controls](https://github.com/CrispStrobe/brickwright/actions/runs/45965021191)
+[gallery freshness](https://github.com/CrispStrobe/crispwright/actions/runs/45965021137)
+and [HDD controls](https://github.com/CrispStrobe/crispwright/actions/runs/45965021191)
 with the same PR #1846-owned defects. Supplier `c7584fd0` passed its original
 36 owned-console controls in [shard 4/4](https://github.com/CrispStrobe/sb3-creator/actions/runs/45965165478/job/140391997862),
 but the RF mixer test measured 1170.569 Hz instead of 5830 ±600 Hz, identical to
@@ -798,9 +798,9 @@ MakeCode routes retain their own contracts.
 | Download | `saveCodeFile()` saves the visible source as a `.js` file | Distinguish a source download from a playable export containing its runtime, entry point and assets |
 
 Evidence: the baseline
-[Code tab](https://github.com/CrispStrobe/brickwright/blob/14de1c42bd2e2ea84086a2162d1eff1fdbbac20d/overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx),
-[replayed-input helper](https://github.com/CrispStrobe/brickwright/blob/14de1c42bd2e2ea84086a2162d1eff1fdbbac20d/overlay/scratch-gui/src/lib/replay-input.js),
-and [`generateJavaScript` / `scratchShimJs`](https://github.com/CrispStrobe/brickwright/blob/14de1c42bd2e2ea84086a2162d1eff1fdbbac20d/overlay/scratch-gui/src/lib/sb3-creator.js).
+[Code tab](https://github.com/CrispStrobe/crispwright/blob/14de1c42bd2e2ea84086a2162d1eff1fdbbac20d/overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx),
+[replayed-input helper](https://github.com/CrispStrobe/crispwright/blob/14de1c42bd2e2ea84086a2162d1eff1fdbbac20d/overlay/scratch-gui/src/lib/replay-input.js),
+and [`generateJavaScript` / `scratchShimJs`](https://github.com/CrispStrobe/crispwright/blob/14de1c42bd2e2ea84086a2162d1eff1fdbbac20d/overlay/scratch-gui/src/lib/sb3-creator.js).
 Existing conversion diagnostics and source-ownership rules apply to JS as well
 as Python. Arbitrary executable JS need not be convertible back to blocks.
 
@@ -858,7 +858,7 @@ or target-specific package is newly accepted by this chapter.
 | iOS/iPadOS | Browser/WKWebView engine | Home Screen web app, or separately built Tauri iOS app | Declared iOS 15 floor, touch/audio/lifecycle, native capabilities, signing and distribution |
 
 The repository's
-[native configuration](https://github.com/CrispStrobe/brickwright/blob/14de1c42bd2e2ea84086a2162d1eff1fdbbac20d/apps/tauri/src-tauri/tauri.conf.json)
+[native configuration](https://github.com/CrispStrobe/crispwright/blob/14de1c42bd2e2ea84086a2162d1eff1fdbbac20d/apps/tauri/src-tauri/tauri.conf.json)
 declares the Apple OS floors above. WebKit shipped module workers with
 [Safari 15](https://webkit.org/blog/11989/new-webkit-features-in-safari-15/), but
 OffscreenCanvas 2D arrived in

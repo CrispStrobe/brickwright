@@ -412,7 +412,7 @@ test('main tab row retains the right-pane toggle', () => {
 test('Settings exposes an app-internal hard reload without clearing project storage', () => {
     const menu = read('overlay/scratch-gui/src/components/menu-bar/settings-menu.jsx');
     const reload = read('overlay/scratch-gui/src/lib/hard-reload.js');
-    assert.match(menu, /Reload BrickWright/);
+    assert.match(menu, /Reload CrispWright/);
     assert.match(menu, /hardReload\(\{resetCode: true\}\)/);
     assert.match(reload, /CODE_AUTOSAVE_KEY = 'bw-code-autosave'/);
     assert.match(reload, /if \(resetCode\) \{[\s\S]*localStorage\.removeItem\(CODE_AUTOSAVE_KEY\)/);

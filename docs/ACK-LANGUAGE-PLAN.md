@@ -99,11 +99,11 @@ carry set and error `6`. ACK then reports `OUTPUT` close failure and exits 103.
 This is an implemented DOS operation with incorrect standard-handle behavior,
 so an empty unsupported-service list cannot detect it. The next fix belongs in
 bw-board's DOS handle bookkeeping, with exact-artifact and handle-lifetime
-regressions; see the [owning plan candidate](https://github.com/CrispStrobe/bw-board/pull/792).
+regressions; see the [owning plan candidate](https://github.com/CrispStrobe/cw-board/pull/792).
 No emulator source change is part of this service slice.
 
 The owner approved the Brickwright plan and claim, merged in
-[PR #1870](https://github.com/CrispStrobe/brickwright/pull/1870) after its checks
+[PR #1870](https://github.com/CrispStrobe/crispwright/pull/1870) after its checks
 passed. The service/API candidate now adds the explicit profiles, shared HTTP
 validation, bounded compiler invocation and target metadata described below.
 Build recipes select both targets from the retained fork pin. Review image
@@ -340,10 +340,10 @@ are not part of the initial compiler service.
 
 | Existing repository | Responsibility / local plan |
 | --- | --- |
-| [brickwright](https://github.com/CrispStrobe/brickwright) | This plan, service contract, editor routes, capability evidence and source preservation |
+| [brickwright](https://github.com/CrispStrobe/crispwright) | This plan, service contract, editor routes, capability evidence and source preservation |
 | [ack](https://github.com/CrispStrobe/ack/blob/default/doc/BRICKWRIGHT-PLAN.md) | Upstream tracking, compiler build/smoke helpers and narrowly justified backend/runtime fixes |
 | [brickwright-media-lab](https://github.com/CrispStrobe/brickwright-media-lab/blob/main/projects/ack/PLAN.md) | Reproducible source fixtures, build/run manifests, actual guest receipts and redistributable notices |
-| [bw-board](https://github.com/CrispStrobe/bw-board/blob/master/docs/ACK-LANGUAGE-PLAN.md) | CPU/ABI execution and bounded DOS/CP/M/DPMI evidence; no compiler dependency in the emulator core |
+| [bw-board](https://github.com/CrispStrobe/cw-board/blob/master/docs/ACK-LANGUAGE-PLAN.md) | CPU/ABI execution and bounded DOS/CP/M/DPMI evidence; no compiler dependency in the emulator core |
 | [crispbasic](https://github.com/CrispStrobe/crispbasic/blob/main/ACK-INTEGRATION.md) | BBC BASIC semantics, interpreter and C99 compiler; any future C89 lowering owned upstream |
 | [stc-compiler](https://github.com/CrispStrobe/stc-compiler/blob/main/docs/ACK-LANGUAGE-PLAN.md) | Existing GCC/SDCC/cc65 targets, explicit host APIs; avoid duplicate ACK service ownership |
 | [sb3-creator](https://github.com/CrispStrobe/sb3-creator/blob/main/docs/ACK-LANGUAGE-PLAN.md) | Future qualified language projections/readers and semantic refusal behavior |
@@ -361,7 +361,7 @@ Initial source audit references include the
 [DOS386 runtime limits](https://github.com/CrispStrobe/ack/blob/7afa32a0a0f13e865fa2e8104e442689005cd627/plat/msdos386/README),
 [PC86 runtime limits](https://github.com/CrispStrobe/ack/blob/7afa32a0a0f13e865fa2e8104e442689005cd627/plat/pc86/README),
 [VideoCore target](https://github.com/CrispStrobe/ack/blob/7afa32a0a0f13e865fa2e8104e442689005cd627/plat/rpi/README),
-[finite DPMI receipt](https://github.com/CrispStrobe/bw-board/blob/master/docs/I80386-DPMI-HIGHMEM-AT-RESULTS.md)
+[finite DPMI receipt](https://github.com/CrispStrobe/cw-board/blob/master/docs/I80386-DPMI-HIGHMEM-AT-RESULTS.md)
 and the [M68K roadmap](../PLAN.md). The 68000 SBC is planned, not shipped;
 its proposed core and console hardware still need their own acceptance.
 

@@ -256,7 +256,7 @@ const alerts = [
         closeButton: true,
         content: (
             <FormattedMessage
-                defaultMessage="Brickwright could not open this project. Its workspace data was saved by a newer version."
+                defaultMessage="CrispWright could not open this project. Its workspace data was saved by a newer version."
                 description="Shown when a project's Brickwright sidecar is too new to apply"
                 id="gui.alerts.bwBundleRefusedFuture"
             />
@@ -270,7 +270,7 @@ const alerts = [
         closeButton: true,
         content: (
             <FormattedMessage
-                defaultMessage="Brickwright could not open this project because its workspace data could not be read."
+                defaultMessage="CrispWright could not open this project because its workspace data could not be read."
                 description="Shown when a project's Brickwright sidecar is malformed"
                 id="gui.alerts.bwBundleRefusedInvalid"
             />
@@ -284,7 +284,7 @@ const alerts = [
         closeButton: true,
         content: (
             <FormattedMessage
-                defaultMessage="Browser storage refused this project's Brickwright data, so its circuit, code and widgets were not applied — what you had is still here."
+                defaultMessage="Browser storage refused this project's CrispWright data, so its circuit, code and widgets were not applied — what you had is still here."
                 description="Shown when browser storage rejects a project's Brickwright sidecar"
                 id="gui.alerts.bwBundleRefusedStorage"
             />

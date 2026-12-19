@@ -29,15 +29,15 @@ covers native Linux builds and CP/M command loading.
 
 ### Reproduce the production checks
 
-- The [general editor run](https://github.com/CrispStrobe/brickwright/actions/runs/48938270641/job/150520445375)
+- The [general editor run](https://github.com/CrispStrobe/crispwright/actions/runs/48938270641/job/150520445375)
   exercised the optional Clang profiles and the existing Arduino gallery.
-- The [combined editor run](https://github.com/CrispStrobe/brickwright/actions/runs/48939993821/job/150525189088)
+- The [combined editor run](https://github.com/CrispStrobe/crispwright/actions/runs/48939993821/job/150525189088)
   installed both compilers from their published mirrors. Eater printed
   `M42`, `M48` after an edit and `M54` after reloading. The editor removed
   LLVM-MOS in Settings, then ran WASI, libc++ and STM32 with the original
   general installation. Repeat with `node scripts/verify-llvm-route.mjs --built`
   from a production checkout with Playwright and the GUI assets in place.
-- The [offline Worker run](https://github.com/CrispStrobe/brickwright/actions/runs/48939993913)
+- The [offline Worker run](https://github.com/CrispStrobe/crispwright/actions/runs/48939993913)
   disabled the network and stopped its server before reloading. It verified
   both stacks, serial output, an IRQ handler breakpoint, a single step and
   the final halt. Run `node scripts/verify-llvm-mos-consumer.mjs eater/pack`
@@ -88,7 +88,7 @@ example to 42 with zero offline HTTP requests.
 
 The GitHub runner reached the published browser installer and failed fetching
 the empty WASI `bits/socket.h` member. The local browser received HTTP 200 and
-zero bytes for that same manifest entry. [Hosted run](https://github.com/CrispStrobe/brickwright/actions/runs/49083618738)
+zero bytes for that same manifest entry. [Hosted run](https://github.com/CrispStrobe/crispwright/actions/runs/49083618738)
 
 The numbered tasks below describe acceptance criteria. Follow the
 [supplier plan](https://github.com/CrispStrobe/CrispLLVM/blob/main/PLAN.md)

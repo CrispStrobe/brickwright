@@ -126,14 +126,14 @@ jobs:
       - name: Check out the adopted Circuit UI source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          repository: CrispStrobe/bw-circuit-ui
+          repository: CrispStrobe/cw-circuit-ui
           ref: ${{ steps.vendor_pins.outputs.bw-circuit-ui }}
           path: .cp1-ci/bw-circuit-ui
           persist-credentials: false
       - name: Check out the adopted engine source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          repository: CrispStrobe/bw-board
+          repository: CrispStrobe/cw-board
           ref: ${{ steps.vendor_pins.outputs.bw-board }}
           path: .cp1-ci/bw-board
           persist-credentials: false

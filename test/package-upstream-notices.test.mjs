@@ -28,7 +28,7 @@ test('upstream notice bytes, source pins and both mirrors are deterministic and 
         const initial = readFileSync(sourcePath);
         packageNotices(options);
         assert.deepEqual(readFileSync(sourcePath), initial);
-        assert.equal(JSON.parse(initial).packages[1].sourceArchive, `https://github.com/CrispStrobe/bw-circuit-ui/archive/${pins['bw-circuit-ui']}.tar.gz`);
+        assert.equal(JSON.parse(initial).packages[1].sourceArchive, `https://github.com/CrispStrobe/cw-circuit-ui/archive/${pins['bw-circuit-ui']}.tar.gz`);
         const buildDir = path.join(rootDir, 'build');
         assert.throws(() => packageNotices({...options, buildDir}), /read-only and requires --check/);
         assert.equal(packageNotices({...options, check: true, buildDir}).findings.length, 3);

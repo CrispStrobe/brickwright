@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T20:53:17.049Z",
+  "generatedAt": "2026-12-18T22:00:05.926Z",
   "repo": "CrispStrobe/brickwright",
   "headSha": "a87a7b447",
   "newestMainRun": 36409366028,
@@ -3147,6 +3147,36 @@
       "workflow": "native-linux-deployment.yml",
       "branch": "feat/native-app-linux-deployment-audit",
       "sha": "62efdf1b3"
+    },
+    {
+      "run": 50083170660,
+      "workflow": "editor-acceptance.yml",
+      "branch": "fix/code-example-mcu-selector",
+      "sha": "5bb0b8bd3"
+    },
+    {
+      "run": 50073707016,
+      "workflow": "editor-acceptance.yml",
+      "branch": "fix/code-example-mcu-selector",
+      "sha": "33c8f5943"
+    },
+    {
+      "run": 50068317081,
+      "workflow": "editor-acceptance.yml",
+      "branch": "fix/code-example-mcu-selector",
+      "sha": "57f435168"
+    },
+    {
+      "run": 50066481348,
+      "workflow": "editor-acceptance.yml",
+      "branch": "fix/code-example-mcu-selector",
+      "sha": "caef9f4ee"
+    },
+    {
+      "run": 50063277580,
+      "workflow": "editor-acceptance.yml",
+      "branch": "fix/code-example-mcu-selector",
+      "sha": "59441e8a6"
     }
   ],
   "workflowsInTree": [
@@ -3168,6 +3198,7 @@
     "debugger.yml",
     "deploy-daily.yml",
     "deploy-watchdog.yml",
+    "editor-acceptance.yml",
     "electron-basic-ii.yml",
     "electron-controller.yml",
     "i80386-freedos-circuits-direct-actual.yml",
@@ -12171,12 +12202,115 @@
       "steps": {},
       "jobs": {},
       "sourceSha": "working-tree"
+    },
+    "editor-acceptance.yml": {
+      "runs": 5,
+      "stepsInFile": [
+        "Install locked dependencies",
+        "Build the web editor",
+        "Make the built editor available for playback",
+        "Install Chromium",
+        "Check the catalogue",
+        "Exercise the editor in Chromium"
+      ],
+      "inFileInNoRun": [],
+      "steps": {
+        "Install locked dependencies": {
+          "existed": 5,
+          "ran": 5,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "browser"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Build the web editor": {
+          "existed": 5,
+          "ran": 5,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "browser"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Make the built editor available for playback": {
+          "existed": 5,
+          "ran": 5,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "browser"
+          ],
+          "clause": "steps.web.outcome == 'success'",
+          "class": "always"
+        },
+        "Install Chromium": {
+          "existed": 5,
+          "ran": 5,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "browser"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Check the catalogue": {
+          "existed": 5,
+          "ran": 5,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "browser"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Exercise the editor in Chromium": {
+          "existed": 5,
+          "ran": 5,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "browser"
+          ],
+          "clause": null,
+          "class": "always"
+        }
+      },
+      "jobs": {
+        "browser": {
+          "existed": 5,
+          "ran": 5,
+          "existedMain": 0,
+          "ranMain": 0,
+          "class": "always"
+        }
+      },
+      "sourceSha": "5bb0b8bd3",
+      "sourceBranch": "fix/code-example-mcu-selector"
     }
   },
   "lastRefresh": {
-    "workflow": "native-linux-deployment.yml",
-    "at": "2026-12-15T20:53:17.049Z",
-    "sourceSha": "87cf51cbc"
+    "workflow": "editor-acceptance.yml",
+    "at": "2026-12-18T22:00:05.926Z",
+    "sourceSha": "5bb0b8bd3"
   },
   "retiredWorkflows": {
     "crispbasic-cpu-emulation.yml": {

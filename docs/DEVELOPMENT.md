@@ -1,4 +1,4 @@
-# Build and develop Brickwright
+# Build and develop CrispWright
 
 Run the following commands from the repository root unless a step changes
 directories. Use Node.js 22, as declared in [`.nvmrc`](../.nvmrc).
@@ -447,13 +447,13 @@ firmware runtime.
 | Shared circuit gallery files and expected behavior | [Circuit example authoring](CIRCUIT-EXAMPLE-AUTHORING.md) |
 | Built-in Scratch VM extensions | `overlay/scratch-vm/` |
 | Device transport and native app packaging | `apps/tauri/` |
-| Shared emulator and board behavior | [bw-board](https://github.com/CrispStrobe/bw-board) |
-| Shared circuit editor, solvers, and instrument tools | [bw-circuit-ui](https://github.com/CrispStrobe/bw-circuit-ui) |
+| Shared emulator and board behavior | [bw-board](https://github.com/CrispStrobe/cw-board) |
+| Shared circuit editor, solvers, and instrument tools | [bw-circuit-ui](https://github.com/CrispStrobe/cw-circuit-ui) |
 | Blocks and text conversion | [sb3-creator](https://github.com/CrispStrobe/sb3-creator) |
 | Compiler and runtime behavior | [ACK](https://github.com/CrispStrobe/ack), [Cowgol](https://github.com/CrispStrobe/cowgol), or [CrispBASIC](https://github.com/CrispStrobe/crispbasic) |
 
 For a shared behavior change, update its owning repository first and then
-update Brickwright's pin or packaged artifact. Use the
+update CrispWright's pin or packaged artifact. Use the
 [dependency update workflow](DEPENDENCY-UPDATES.md) to install and verify it.
 Check [LANES.md](../LANES.md) when choosing a contribution.
 

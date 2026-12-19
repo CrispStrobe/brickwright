@@ -13,7 +13,7 @@ import {dirname, join} from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pins = JSON.parse(readFileSync(join(root, 'vendor-pins.json'), 'utf8'));
-const REPOS = {'bw-board': 'CrispStrobe/bw-board', 'bw-circuit-ui': 'CrispStrobe/bw-circuit-ui'};
+const REPOS = {'bw-board': 'CrispStrobe/cw-board', 'bw-circuit-ui': 'CrispStrobe/cw-circuit-ui'};
 const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
 const headers = {accept: 'application/vnd.github+json', 'user-agent': 'brickwright-pin-drift',
     ...(token ? {authorization: `Bearer ${token}`} : {})};

@@ -9496,8 +9496,8 @@ class PseudocodeImporter extends React.Component {
             'BASIC ausführen sendet den Quelltext an die UART-Konsole des Pico. Für diesen Dialekt ist keine Blockumwandlung verfügbar.'
         ) : {basic: this.L.basicNote, asm: this.L.asmNote, nqc: this.L.nqcNote, c: this.L.cNote}[lang]);
         const note = basicProfile?.id === 'pico-bbcbasic' ? languageNote + ' ' + local(
-            'SAVE and LOAD use LittleFS. Files survive reruns and are included when you save the Brickwright project.',
-            'SAVE und LOAD verwenden LittleFS. Dateien bleiben bei Neustarts erhalten und werden mit dem Brickwright-Projekt gespeichert.'
+            'SAVE and LOAD use LittleFS. Files survive reruns and are included when you save the CrispWright project.',
+            'SAVE und LOAD verwenden LittleFS. Dateien bleiben bei Neustarts erhalten und werden mit dem CrispWright-Projekt gespeichert.'
         ) : languageNote;
         const picoHardwareHelp = basicProfile?.media && local(
             'Download the UF2 and copy it to RPI-RP2 in BOOTSEL mode. Connect a 3.3 V USB-to-UART adapter with TX to GP1, RX to GP0 and GND to GND. Choose Replace Pico listing and run, select the adapter, then reset the Pico when prompted. This replaces the listing in memory. Use Controller for input and Ctrl+C.',
