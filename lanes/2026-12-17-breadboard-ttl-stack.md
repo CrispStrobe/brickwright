@@ -819,3 +819,14 @@ change trace atomically. Tests cover sealed latched start, stop priority on a
 simultaneous conflicting request, raw-input changes after sampling waiting
 for the next scan, phase-order refusals, and reset/program validation.
 bw-board ENG-36 PLC stage and Brickwright LAB-30 are marked complete.
+
+
+LAB-31 completed: `bw-board` `05ddbb1c` adds `src/cnc-motion-controller.js` and
+`test/lab31-cnc-motion-controller.test.mjs`. `CncMotionController` plans a
+one-axis-per-pulse Bresenham line between integer step positions and records
+exact per-axis step counts and cumulative counters. Tests drive 7×3, reverse
+(2,-1) and negative (-5,2) lines to their requested endpoints; activating
+xMax refuses the next +x pulse at the current position (`limit:xMax`) while a
+retreat to 0 still succeeds, xMin and yMax behave per axis, clearing a limit
+allows replanning to finish, and reset/input validation are checked.
+bw-board ENG-36 CNC stage and Brickwright LAB-31 are marked complete.
