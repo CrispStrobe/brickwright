@@ -2,7 +2,7 @@
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
-import {arcadeValues, BACKGROUND_WORKER, BUFFER_REFERENCE, IMAGE_LIST, IMAGE_REFERENCE, LIST_ELEMENTS, NUMBER_LIST, SCENE_KIND_INDEX, SPRITE_LIST, SPRITE_REFERENCE, TILE_LOCATION} from './lower-values.mjs';
+import {arcadeValues, BACKGROUND_WORKER, BUFFER_REFERENCE, IMAGE_LIST, IMAGE_REFERENCE, LIST_ELEMENTS, NUMBER_LIST, SCENE_KIND_INDEX, SPRITE_LIST, SPRITE_REFERENCE, TILE_LOCATION, TILEMAP_DATA} from './lower-values.mjs';
 import {arcadeMusic} from './lower-music.mjs';
 import {decodePackedArcadeImage} from '../../../overlay/scratch-gui/src/lib/bw-makecode/arcade-assets.js';
 import {MOTION_MATH, motionValueDeclarations} from './lower-motion-values.mjs';
@@ -427,7 +427,8 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
             const resultType = member.type?.kind === ts.SyntaxKind.NumberKeyword ? 'number' :
                 member.type?.kind === ts.SyntaxKind.BooleanKeyword ? 'boolean' :
                     member.type?.kind === ts.SyntaxKind.StringKeyword ? 'text' :
-                        member.type && name(member.type) === 'Image' ? IMAGE_REFERENCE : values.listType(member.type);
+                        member.type && name(member.type) === 'Image' ? IMAGE_REFERENCE :
+                            member.type && name(member.type) === TILEMAP_DATA ? TILEMAP_DATA : values.listType(member.type);
             const procedure = {id: key, definition: member, symbol: 'arcade_procedure_' + functions.size,
                 namespace, privateScope: local ? statement : null, resultType};
             functions.set(key, procedure);
@@ -1751,6 +1752,17 @@ game_continue_after_tile_move(${resume});`));
             orderedCoordinates(nodes, scope, preciseCall) : orderedIntegers(nodes, scope, integerCall);
     }
 
+    function tilemapDataValue (node, scope) {
+        node = unwrapHandler(node);
+        if (!ts.isIdentifier(node)) return null;
+        const binding = scope.get(node.text);
+        if (binding) return binding.type === TILEMAP_DATA ? binding.symbol : null;
+        const map = tilemaps.get(node.text);
+        if (!map) return null;
+        map.used = true;
+        return `&${map.symbol}`;
+    }
+
     function arcadeExpression (form, scope, expectedType) {
         if (ts.isIdentifier(form) && scope.get(form.text)?.coordinateClosure) {
             refuse(form, 'Call this local Arcade coordinate function directly.');
@@ -1758,6 +1770,19 @@ game_continue_after_tile_move(${resume});`));
         if (ts.isCallExpression(form) && ts.isIdentifier(form.expression)) {
             const closure = scope.get(form.expression.text)?.coordinateClosure;
             if (closure) return callCoordinateClosure(form, closure, scope);
+        }
+        if (ts.isIdentifier(form)) {
+            const map = tilemapDataValue(form, scope);
+            if (map) return {type: TILEMAP_DATA, code: map};
+        }
+        if (ts.isPropertyAccessExpression(form) && !form.questionDotToken) {
+            const map = tilemapDataValue(form.expression, scope);
+            if (map) {
+                const {text: field} = form.name;
+                if (field === 'width' || field === 'height') return {type: 'number', code: `(${map})->${field}`};
+                if (field === 'scale') return {type: 'number', code: `game_tilemap_data_scale(${map})`};
+                refuse(form, 'Read width, height or scale from an Arcade TileMapData value.');
+            }
         }
         if (isSceneKindIndex(form)) return {type: SCENE_KIND_INDEX, code: 'game_scene_kind_index()'};
         if (expectedType === 'boolean') {
@@ -2990,6 +3015,7 @@ game_continue_after_tile_move(${resume});`));
     const flowBreak = 4;
     const flowContinue = 8;
     let nextSwitch = 0;
+    const guardedEnumSwitches = new WeakSet();
 
     function statementListFlow (body) {
         let flow = flowNext;
@@ -3019,7 +3045,7 @@ game_continue_after_tile_move(${resume});`));
                 entries |= suffix;
                 hasDefault ||= ts.isDefaultClause(clause);
             }
-            if (!hasDefault || entries & flowBreak) entries |= flowNext;
+            if ((!hasDefault && !guardedEnumSwitches.has(statement)) || entries & flowBreak) entries |= flowNext;
             return entries & ~flowBreak;
         }
         return flowNext;
@@ -3028,6 +3054,29 @@ game_continue_after_tile_move(${resume});`));
     function alwaysReturns (statement) {
         return statementFlow(statement) === flowReturn;
     }
+    function guardExhaustiveResultSwitch (procedure) {
+        const {definition, namespace} = procedure;
+        const [statement] = definition.body.statements;
+        if (procedure.resultType !== 'number' || definition.body.statements.length !== 1 ||
+            !ts.isSwitchStatement(statement)) return;
+        const selector = unwrapHandler(statement.expression);
+        if (!ts.isIdentifier(selector)) return;
+        const parameter = definition.parameters.find(item => ts.isIdentifier(item.name) && item.name.text === selector.text);
+        const annotation = parameter?.type && name(parameter.type);
+        if (!annotation) return;
+        const localEnum = namespace && namespace + '.' + annotation;
+        const key = numericEnums.has(localEnum) ? localEnum : annotation;
+        if (!numericEnums.has(key)) return;
+        const members = new Set([...enumValues].filter(([member]) => member.startsWith(key + '.'))
+            .map(([, value]) => value));
+        if (!members.size) return;
+        for (const clause of statement.caseBlock.clauses) {
+            if (!ts.isCaseClause(clause)) return;
+            members.delete(numericEnumMember(unwrapHandler(clause.expression), globals));
+        }
+        if (!members.size) guardedEnumSwitches.add(statement);
+    }
+
     function declareProcedure (statement, namespace = null) {
         const procedure = procedureDeclarations.get(statement);
         const id = procedure?.id;
@@ -3037,11 +3086,12 @@ game_continue_after_tile_move(${resume});`));
             refuse(statement, 'Declare a unique synchronous Arcade procedure.');
         }
         if (statement.type && statement.type.kind !== ts.SyntaxKind.VoidKeyword && !procedure.resultType) {
-            refuse(statement.type, 'Use a void, number, boolean, string, Image or typed list Arcade procedure result.');
+            refuse(statement.type, 'Use a void, number, boolean, string, Image, TileMapData or typed list Arcade procedure result.');
         }
-        if (procedure.unsupportedResult) refuse(procedure.unsupportedResult, 'Return compatible numbers, booleans, strings, images or typed lists from this Arcade procedure.');
+        if (procedure.unsupportedResult) refuse(procedure.unsupportedResult, 'Return compatible numbers, booleans, strings, images, tilemap data or typed lists from this Arcade procedure.');
         if (procedure.resultType) {
             checkResultEffects(statement, procedure);
+            if (!alwaysReturns(statement.body)) guardExhaustiveResultSwitch(procedure);
             if (!alwaysReturns(statement.body)) refuse(statement, 'Return a result on every Arcade procedure path.');
         }
         reserved.add(id);
@@ -4675,6 +4725,7 @@ arcade_resume_${step}:;`);
             }
             return located(clause, `${label}: ${body(effects)}`);
         });
+        if (guardedEnumSwitches.has(statement)) clauses.push('default: arcade_invalid_enum_case(__FILE__, __LINE__);');
         return located(statement, `switch (${discriminant}) ${body(clauses)}`);
     }
 
