@@ -120,16 +120,6 @@ the source for the opcode strings. Neither finds them. The device-gating trap wa
 checked: `devices` gates blocks with `hideFromPalette`, which keeps a block
 defined — these are not defined.
 
-**2026-12-19: two machine examples re-open this finding.** `z80-text-terminal`
-(`machine_mem_write`, `z80_acia_write`, `z80_crtc_write`, `z80_input_read`) and
-`w65c02-music-workstation` (`machine_ay_write`, `machine_vdp_reg`,
-`machine_vdp_vram`, `machine_via_ira`, `machine_via_write`) author the
-peripheral verbs that sb3-creator compiles for the extracted Z80 and W65C02
-machines. The bundled ROMs run them on the emulated CPU. No VM extension
-defines them, so the Code tab's VM shows them as undefined blocks, and green
-flag does not reach the peripherals. Both are on `KNOWN_MISSING_OPCODES` until
-a machine extension defines these verbs or the VM route refuses them by name.
-
 ## Finding 2 — 19 examples turn a hardware verb into a variable
 
 > **STATUS 2026-09-21: CLOSED.** Held by `KNOWN_BROKEN` in
