@@ -4,6 +4,7 @@ export const IMAGE_REFERENCE = 'Image';
 export const TILE_LOCATION = 'tile location';
 export const SPRITE_REFERENCE = 'sprite reference';
 export const SPRITE_LIST = 'Sprite[]';
+export const SCENE_KIND_INDEX = 'scene sprite kinds';
 export const IMAGE_LIST = 'Image[]';
 export const NUMBER_LIST = 'number[]';
 export const NUMBER_LISTS = 'number[][]';
@@ -14,7 +15,7 @@ export const LIST_ELEMENTS = new Map([
     [NUMBER_LISTS, {type: NUMBER_LIST, field: 'list', annotation: NUMBER_LIST}]
 ]);
 export const BACKGROUND_WORKER = 'background callback';
-const TYPES = {number: 'int32_t', wide: 'int64_t', real: 'double', boolean: 'bool', text: 'struct arcade_text_value',
+const TYPES = {[SCENE_KIND_INDEX]: 'struct arcade_scene_kind_index', number: 'int32_t', wide: 'int64_t', real: 'double', boolean: 'bool', text: 'struct arcade_text_value',
     [IMAGE_REFERENCE]: 'const struct arcade_image *', [TILE_LOCATION]: 'struct arcade_tile_location',
     [SPRITE_REFERENCE]: 'struct arcade_sprite_ref', [BACKGROUND_WORKER]: 'struct arcade_worker'};
 
@@ -91,7 +92,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             const op = logical.get(node.operatorToken.kind);
             if (op) return `((${condition(node.left, scope)}) ${op} (${condition(node.right, scope)}))`;
         }
-        const value = expression(node, scope);
+        const value = expression(node, scope, 'boolean');
         if (value.type === IMAGE_REFERENCE) return `arcade_image_present(${value.code})`;
         if (value.numericListItem) return `((${value.code}) != 0)`;
         return requireType(node, value, 'boolean');
@@ -263,6 +264,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
                     const present = `(${(left.isNull ? right : left).code}).valid`;
                     return {type: 'boolean', code: equality.get(op) === '==' ? `!${present}` : present};
                 }
+                if (left.type === SCENE_KIND_INDEX) refuse(node, 'Test an entry in the Arcade scene sprite kind index.');
                 if (left.type === SPRITE_REFERENCE) return {type: 'boolean', code: orderedPair(([a, b]) =>
                     `${equality.get(op) === '!=' ? '!' : ''}game_same_sprite(${a}, ${b})`)};
                 return {type: 'boolean', code: orderedPair(([a, b]) => `((${a}) ${equality.get(op)} (${b}))`)};
@@ -446,6 +448,9 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             {type: IMAGE_REFERENCE, code: 'NULL'});
         const type = annotation || initial.type;
         const block = list.parent.parent;
+        if (type === SCENE_KIND_INDEX && (!(list.flags & ts.NodeFlags.Const) || !ts.isBlock(block))) {
+            refuse(node, 'Capture the Arcade scene sprite kind index in a local const.');
+        }
         const localImage = node.name.text === 'img' && type === IMAGE_REFERENCE && ts.isBlock(block);
         if (localImage) checkImageTag(block);
         const value = {...binding(node.name, scope, undefined, localImage), type, mutable: !(list.flags & ts.NodeFlags.Const),

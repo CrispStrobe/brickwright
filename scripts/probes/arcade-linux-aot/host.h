@@ -416,6 +416,14 @@ enum arcade_list_kind { ARCADE_LIST_NUMBER, ARCADE_LIST_SPRITE, ARCADE_LIST_IMAG
 /* Numeric items use an int32_t array. Other kinds use arcade_list_item entries. */
 struct arcade_list *game_create_list(enum arcade_list_kind kind, size_t count, const void *items,
     const char *source, int line);
+struct arcade_scene_kind_index {
+    unsigned depth;
+    uint64_t generation;
+};
+struct arcade_scene_kind_index game_scene_kind_index(void);
+bool game_has_sprite_kind(struct arcade_scene_kind_index index, int32_t kind);
+struct arcade_list *game_snapshot_sprite_kind(struct arcade_scene_kind_index index, int32_t kind,
+                                              const char *source, int line);
 struct arcade_list *game_sprites_of_kind(int32_t kind, const char *source, int line);
 int32_t game_list_length(const struct arcade_list *list);
 int32_t game_list_number_index_of(const struct arcade_list *list, int32_t number, int32_t from,
