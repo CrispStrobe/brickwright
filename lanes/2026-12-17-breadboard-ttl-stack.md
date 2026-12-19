@@ -747,3 +747,36 @@ failures (Z80 `AT PORT CHIP` refusal cases, MUSIC-05 sibling guard,
 headless `machine`/`z80` extension registration and regenerated example
 enrolment) and pins siblings at `bw-board` `fc6c2437` and `bw-circuit-ui`
 `dc55f11` with all 331 EXPECTED.md provenance stamps refreshed.
+
+
+LAB-26 completed: `bw-board` `41f70fff` adds `src/harmonic-oscillator.js` and
+`test/lab26-harmonic-oscillator.test.mjs`. Position and velocity `Integrator`s
+are coupled by spring and damping feedback with symplectic Euler steps and
+analytic undamped/damped positions. The test matches period and phase over
+four cycles, checks coefficient period scaling and initial-velocity phase,
+shows the peak falls after a damping feedback change, checks the analytic
+damped solution, and verifies reset and invalid coefficient refusals.
+
+
+LAB-27 completed: `bw-board` `41f70fff` adds `src/ballistic-trajectory.js` and
+`test/lab27-ballistic-trajectory.test.mjs`. Position is integrated from
+velocity with midpoint-velocity constant-acceleration steps and interpolated
+ground crossing; tests compare flight time, apex and range against the
+no-drag formulas, verify 30/60-degree complementary ranges and distinct apexes,
+check an elevated launch and repeatability after reset, and refuse invalid
+launch parameters. bw-board ENG-35 trajectory stage and Brickwright LAB-27
+are marked complete; instrument acquisition remains open.
+
+
+CI/main-red follow-up (2026-12-19): the cw-* repository rename commit
+`e02da007c4` left workflow census tests on the old slugs and exposed a stale
+debugger slot fixture and a flaky blobless BBCSDL fetch. Brickwright updates
+the workflow census assertions, gives the debugger fixture a `hasAttribute`
+method, pins a full BBCSDL checkout in `crispbasic.yml`, and keeps vendored
+`packages/crisp-basic` byte-identical to its upstream pin. `bw-board`
+`bb91c321` accepts both old and `cw-board` provider origins in the historical
+context materializer and aligns the QEMU metadata guard control with the
+reviewed draft-skip workflow; its 41-packaged-script controls and 40-test
+historical source harness pass, including with the new origin URL. `bw-board`
+`41f70fff` adds LAB-26/27; its local 11-test solver/oscillator/trajectory
+suite passes.

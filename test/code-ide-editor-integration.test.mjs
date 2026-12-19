@@ -478,7 +478,7 @@ test('the stepper follows the visible pane when Controller and Debugger switch w
         disconnect () { this.nodes.clear(); }
     };
     try {
-        const slot = visible => ({isConnected: true, offsetParent: visible ? {} : null});
+        const slot = visible => ({isConnected: true, offsetParent: visible ? {} : null, hasAttribute: () => false});
         const debuggerSlot = slot(false);   // mounted first, while hidden
         const controllerSlot = slot(true);
         const announce = (node, mounted = true) => editor.onCodeDebugSlot({detail: {node, mounted}});

@@ -74,7 +74,7 @@ function persistencePackagePins (admission, critical, githubIdentityMatches) {
     const canonicalFields = {'package.json': 'devDependencies', 'packages/scratch-gui/package.json': 'dependencies'};
     for (const [name, field] of Object.entries(canonicalFields)) {
         const pkg = JSON.parse(critical[name]);
-        assert.ok(githubIdentityMatches(pkg[field]?.['bw-board'], 'CrispStrobe', 'bw-board', admission.boardPin),
+        assert.ok(githubIdentityMatches(pkg[field]?.['bw-board'], 'CrispStrobe', 'cw-board', admission.boardPin),
             'declared supplier pin mismatch');
         for (const other of ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']) {
             if (other === field) continue;
