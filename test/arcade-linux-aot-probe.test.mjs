@@ -814,7 +814,7 @@ for (const [label, before, after, diagnostic] of [
     ['too many registrations', 'let hits = 0', 'sprites.onOverlap(SpriteKind.Enemy, SpriteKind.Player, (one, two) => {})\n'.repeat(16) + 'let hits = 0', /up to 16 sprite overlap registrations/],
     ['a missing parameter', 'target: Sprite, player: Sprite', 'target: Sprite', /two named sprite parameters/],
     ['duplicate parameter names', 'target: Sprite, player: Sprite', 'target: Sprite, target: Sprite', /unique sprite name/],
-    ['a parameter shadowing a sprite', 'target: Sprite, player: Sprite', 'hero: Sprite, player: Sprite', /unique sprite name/],
+    ['a parameter named after a builtin', 'target: Sprite, player: Sprite', 'sprites: Sprite, player: Sprite', /unique sprite name/],
     ['asynchronous callback syntax', 'function (target:', 'async function (target:', /synchronous overlap callback/],
     ['rebinding an event parameter', 'player.y += 1', 'player = hero', /cannot replace its binding/]
 ]) {
@@ -1462,6 +1462,36 @@ test('Arcade projects honor the active editor when both Python and TypeScript ar
     const blank = await read('pyprj');
     assert.equal(blank['main.ts'], '');
     assert.doesNotMatch(lowerArcadeProbe(blank['main.ts'], 'main.ts', blank), /game_background\(8\)/);
+});
+
+test('Arcade local scientific literals use fractional storage and integer consumers still require projection', () => {
+    const source = [
+        'function projection(scale: number) {',
+        '    const factor: number = -(390625e-8)',
+        '    return Math.floor(factor * scale)',
+        '}',
+        'scene.setBackgroundColor(projection(-2048))'
+    ].join('\n');
+    const c = lowerArcadeProbe(source, 'local-fraction.ts');
+    assert.match(c, /double value_\d+ = -\(0\.00390625\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('Math.floor(factor * scale)', 'factor * scale')),
+        /Expected an Arcade number value/);
+});
+
+test('Arcade overlap parameters can shadow global sprites without replacing the outer binding', () => {
+    const source = [
+        'let enemy = sprites.create(img`2`, SpriteKind.Player)',
+        'let target = sprites.create(img`7`, SpriteKind.Enemy)',
+        'sprites.onOverlap(SpriteKind.Player, SpriteKind.Enemy, (player, enemy) => {',
+        '    enemy.x = 35',
+        '})',
+        'controller.A.onEvent(ControllerButtonEvent.Pressed, () => { enemy.x = 55 })'
+    ].join('\n');
+    const c = lowerArcadeProbe(source, 'overlap-scope.ts');
+    assert.match(c, /game_set_axis\(actor_1, true, 35\)/);
+    assert.match(c, /game_set_axis\(0, true, 55\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('(player, enemy)', '(enemy, enemy)')),
+        /unique sprite name/);
 });
 
 test('Arcade Sprite equality uses captured identity even when a target is a fixed sprite', () => {

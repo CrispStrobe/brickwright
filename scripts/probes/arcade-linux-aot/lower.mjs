@@ -4110,7 +4110,11 @@ if (game_has_ended()) goto arcade_script_end;`;
             return located(nodes[index], `${declaration}${value.symbol} = ${args[index].code}; (void)${value.symbol};`);
         });
         const end = `arcade_procedure_return_${site}`;
+        // An inlined procedure keeps its own lexical view of global sprites.
+        const shadowed = [...callbackSprites].filter(([key]) => sprites.has(key));
+        for (const [key] of shadowed) callbackSprites.delete(key);
         const effects = procedureStatements(procedure, scope, fiber, end);
+        for (const [key, slot] of shadowed) callbackSprites.set(key, slot);
         return body([...bindings, ...effects]);
     }
 
@@ -4648,6 +4652,14 @@ arcade_resume_${step}:;`);
         if (fields.length) playerRows.push(`    [${player - 1}] = {${fields.join(', ')}}`);
     }
     const controllerTable = playerRows.length ? `{\n${playerRows.join(',\n')}\n}` : '{0}';
+    const conflictingCallbackName = (key, sprite) =>
+        callbackSprites.has(key) || globals.has(key) || (reserved.has(key) && !(sprite && sprites.has(key)));
+    const clearCallbackSprites = () => {
+        for (const key of callbackSprites.keys()) {
+            if (!sprites.has(key)) reserved.delete(key);
+        }
+        callbackSprites.clear();
+    };
     const spriteCallback = (definition, symbol, deferred = false, status = false) => {
         const resumes = deferred && containsOperation(definition.body, node =>
             isPause(node) || isEntryPrompt(node) || isDialog(node) || blocksOnMusic(node) ||
@@ -4657,7 +4669,7 @@ arcade_resume_${step}:;`);
             const id = parameter.name;
             if (!ts.isIdentifier(id) || parameter.dotDotDotToken || parameter.questionToken ||
                 parameter.initializer || parameter.modifiers || (parameter.type && name(parameter.type) !== (status ? 'StatusBarSprite' : 'Sprite')) ||
-                reserved.has(id.text) || globals.has(id.text)) {
+                conflictingCallbackName(id.text, true)) {
                 refuse(parameter, 'Give each callback parameter a unique sprite name.');
             }
             const slot = 'actor_' + index;
@@ -4671,8 +4683,7 @@ arcade_resume_${step}:;`);
         const effects = statements(definition.body, new Map(globals), true, false, false, fiber);
         inDeferredOverlap = false;
         inSpriteCallback = false;
-        for (const key of callbackSprites.keys()) reserved.delete(key);
-        callbackSprites.clear();
+        clearCallbackSprites();
         statusCallbackNames.clear();
         const header = 'static void ' + symbol + '(' + slots.map(slot => 'unsigned ' + slot).join(', ') + ') ';
         if (!resumes) return [header + body(dispatch([...slots.map(slot => '(void)' + slot + ';'), ...effects]))];
@@ -4693,7 +4704,7 @@ arcade_resume_${step}:;`);
             const type = index === 0 ? 'Sprite' : 'tiles.Location';
             if (!ts.isIdentifier(id) || parameter.dotDotDotToken || parameter.questionToken ||
                 parameter.initializer || parameter.modifiers || (parameter.type && name(parameter.type) !== type) ||
-                reserved.has(id.text) || globals.has(id.text)) {
+                conflictingCallbackName(id.text, index === 0)) {
                 refuse(parameter, `Give the ${kind} sprite and location distinct parameter names.`);
             }
             reserved.add(id.text);
@@ -4705,8 +4716,7 @@ arcade_resume_${step}:;`);
         const effects = statements(handler.callback.body, scope, true, false, false, fiber);
         inSpriteCallback = false;
         reserved.delete(contact.name);
-        for (const key of callbackSprites.keys()) reserved.delete(key);
-        callbackSprites.clear();
+        clearCallbackSprites();
         contact = null;
         return effects;
     };

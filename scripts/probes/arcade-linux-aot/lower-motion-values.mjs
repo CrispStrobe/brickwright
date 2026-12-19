@@ -12,6 +12,7 @@ export const MOTION_MATH = new Map([
 // choosing their C storage, even when their first initializer is an integer.
 export function motionValueDeclarations (ts, file, coordinates, arithmetic, procedures, resolveProcedure) {
     const declarations = new Set();
+    const motion = new Set();
     const writes = [];
     const scopeBindings = new WeakMap();
 
@@ -53,6 +54,16 @@ export function motionValueDeclarations (ts, file, coordinates, arithmetic, proc
             (!node.type || node.type.kind === ts.SyntaxKind.NumberKeyword) &&
             !(ts.isVariableStatement(node.parent.parent) && ts.isModuleBlock(node.parent.parent.parent))) {
             declarations.add(node);
+            let literal = node.initializer;
+            while (ts.isParenthesizedExpression(literal)) literal = literal.expression;
+            if (ts.isPrefixUnaryExpression(literal) && literal.operator === ts.SyntaxKind.MinusToken) {
+                literal = literal.operand;
+                while (ts.isParenthesizedExpression(literal)) literal = literal.expression;
+            }
+            if (owner && ts.isNumericLiteral(literal)) {
+                const value = Number(literal.text);
+                if (Number.isFinite(value) && !Number.isInteger(value)) motion.add(node);
+            }
             writes.push([node, node.initializer, false]);
         } else if (ts.isBinaryExpression(node) && ts.isIdentifier(node.left) &&
             node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && node.operatorToken.kind <= ts.SyntaxKind.LastAssignment) {
@@ -72,7 +83,6 @@ export function motionValueDeclarations (ts, file, coordinates, arithmetic, proc
     }
 
     inspect(file, null);
-    const motion = new Set();
     function readsMotion (node, boundary = false) {
         if (ts.isIdentifier(node)) return motion.has(binding(node));
         if (ts.isNumericLiteral(node)) return boundary && !Number.isInteger(Number(node.text));
