@@ -7,7 +7,7 @@ import {join, resolve} from 'node:path';
 import {recordOriginal} from '../../lib/arcade-differential/pxt-side.mjs';
 import {buildArcadeProbe, compileArcadeProbeHost} from './build.mjs';
 
-export async function createGameplayReplay (script, {captureMusic = false, observeDialogPolls = false} = {}) {
+export async function createGameplayReplay (script, {captureMusic = false, observeDialogPolls = false, compareSprites} = {}) {
     const [destination] = process.argv.slice(2);
     if (!destination || process.argv.length !== 3) throw new Error(`Usage: node ${script} output-directory`);
     const output = resolve(destination);
@@ -88,6 +88,7 @@ export async function createGameplayReplay (script, {captureMusic = false, obser
                 await writeFile(join(build.work, 'mismatch-' + index + '.json'), JSON.stringify({originalPoses, nativePoses}));
             }
             assert.deepEqual(nativePoses, originalPoses, `${name} positions for native frame ${index}, PXT ${sample.t} ms`);
+            if (compareSprites) compareSprites(frame, sample, name, index);
             assert.equal(sha256(actual), sha256(expected), `${name} RGB for native frame ${index}, PXT ${sample.t} ms`);
             frames.push({frame: index, pxtMs: sample.t, sha256: sha256(actual), ...(bounds && {dialog: frame.dialog, bounds})});
         }

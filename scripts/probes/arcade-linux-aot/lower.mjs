@@ -2644,6 +2644,7 @@ game_continue_after_tile_move(${resume});`));
                 args => `game_follow_sprite(${target.slot}, ${slot}, ${args.join(', ')})`, [100, 400]) + ';';
         }
         if (target?.member === 'sayText') return speechCall(form, target, scope);
+        if (target?.member === 'say') return legacySpeechCall(form, target, scope);
         if (target?.member === 'setKind') {
             const [kind] = call(form, 1);
             return 'game_set_sprite_kind(' + target.slot + ', ' + integerExpression(kind, scope) + ');';
@@ -3598,6 +3599,16 @@ game_continue_after_tile_move(${resume});`));
             binding.type === 'real' ? 'game_fiber_number_answer(fiber)' :
                 'game_fiber_integer_answer(fiber, __FILE__, __LINE__)';
         return wait + '\n' + values.writeBinding(binding, answer);
+    }
+
+    function legacySpeechCall (form, target, scope) {
+        const [value, duration, foreground, background] = call(form, Math.max(1, Math.min(4, form.arguments.length)));
+        const text = value.kind === ts.SyntaxKind.NullKeyword || (ts.isIdentifier(value) && value.text === 'undefined') ?
+            {code: 'NULL'} : dialogArgument(value, scope, 'legacy_speech', true, 128, false, textSpriteLiteral);
+        const omitted = node => !node || (ts.isIdentifier(node) && node.text === 'undefined');
+        const invoke = orderedIntegers([duration, foreground, background].map(node => omitted(node) ? null : node), scope,
+            args => `game_sprite_say_legacy(${target.slot}, ${text.code}, ${args.join(', ')})`, ['INT32_MIN', 15, 1]) + ';';
+        return text.setup ? body([text.setup, invoke]) : invoke;
     }
 
     function speechCall (form, target, scope, prepared = null) {

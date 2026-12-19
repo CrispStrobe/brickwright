@@ -100,6 +100,16 @@ struct arcade_sprite_speech {
     int32_t tick_period, pause_length;
 };
 
+struct arcade_legacy_speech {
+    struct arcade_sprite_ref bubble;
+    char16_t text[ARCADE_TEXT_LIMIT + 1];
+    size_t length;
+    int font_width, font_height, foreground, background, owner_ink_top, max_offset;
+    double offset, speed, hold;
+    bool timed;
+    int64_t end;
+};
+
 struct arcade_text_sprite {
     char16_t value[ARCADE_TEXT_LIMIT + 1];
     unsigned char *pixels;
@@ -121,6 +131,7 @@ static struct arcade_sprite {
     unsigned char *effect_image;
     struct arcade_text_sprite *text;
     struct arcade_sprite_speech *speech;
+    struct arcade_legacy_speech *legacy_speech;
     uint64_t speech_deadline;
     uint64_t generation;
     int32_t kind, z, action;
@@ -871,6 +882,14 @@ static void unlink_sprite_memberships(unsigned slot) {
     }
 }
 
+static void clear_legacy_speech(struct arcade_sprite *sprite) {
+    struct arcade_legacy_speech *speech = sprite->legacy_speech;
+    if (!speech) return;
+    sprite->legacy_speech = NULL;
+    if (live_sprite_ref(speech->bubble)) retire_sprite(speech->bubble.slot, false);
+    free(speech);
+}
+
 static void retire_sprite(unsigned slot, bool notify) {
     struct arcade_sprite *sprite = &sprites[slot];
     if (!sprite->alive || sprite->destroying) return;
@@ -885,6 +904,14 @@ static void retire_sprite(unsigned slot, bool notify) {
     sprite->text = NULL;
     free(sprite->speech);
     sprite->speech = NULL;
+    if (notify || sprite->destroyed) {
+        // Arcade leaves the ghost in its scene when the owner is removed
+        // before its next update. Scene teardown still retires that sprite.
+        free(sprite->legacy_speech);
+        sprite->legacy_speech = NULL;
+    } else {
+        clear_legacy_speech(sprite);
+    }
     if (notify) {
         const struct lifecycle_handlers *events = &sprite_events[depth];
         dispatch_sprite_event(slot, events->destroyed, events->destroyed_count);
@@ -4449,6 +4476,7 @@ void game_sprite_say_text_with_animation(unsigned slot, const char16_t *value, i
         fail("Set Arcade sprite speech");
     }
     struct arcade_sprite *sprite = &sprites[slot];
+    clear_legacy_speech(sprite);
     free(sprite->speech);
     sprite->speech = NULL;
     if (!value || !*value) return;
@@ -4473,6 +4501,153 @@ void game_sprite_say_text_with_animation(unsigned slot, const char16_t *value, i
 
 void game_sprite_say_text(unsigned slot, const char16_t *value, int32_t duration, int32_t foreground, int32_t background) {
     game_sprite_say_text_with_animation(slot, value, duration, false, foreground, background);
+}
+
+/* LegacySpriteSayRenderer from pinned Arcade (Microsoft, MIT, see above)
+   puts an independent ghost sprite into the scene instead of an overlay. */
+static void raster_legacy_speech(const struct arcade_legacy_speech *speech, struct arcade_sprite *bubble) {
+    unsigned char *pixels = bubble->effect_image;
+    const int width = bubble->width, height = bubble->height;
+    memset(pixels, speech->background, width * height);
+    int x = (int)(2 - speech->offset);
+    for (size_t i = 0; i < speech->length; i++) {
+        const char16_t ch = speech->text[i] == '\n' ? ' ' : speech->text[i];
+        if (ch < 32) continue;
+        for (int col = 0; col < speech->font_width; col++) {
+            if (x + col < 2 || x + col >= width - 2) continue;
+            const unsigned bits = arcade_text_column(ch, speech->font_height, col);
+            for (int row = 0; row < speech->font_height; row++) {
+                if (bits & (1u << row)) pixels[(row + 2) * width + x + col] = speech->foreground ? speech->foreground : 1;
+            }
+        }
+        x += speech->font_width;
+    }
+    pixels[0] = pixels[width - 1] = pixels[(height - 1) * width] = pixels[height * width - 1] = 0;
+}
+
+static void position_legacy_speech(struct arcade_sprite *owner, struct arcade_legacy_speech *speech,
+        const struct arcade_camera *view) {
+    struct arcade_sprite *bubble = &sprites[speech->bubble.slot];
+    const int64_t owner_left = owner->x_fp - owner->width * HALF_PIXEL;
+    const int64_t owner_top = owner->y_fp - owner->height * HALF_PIXEL;
+    const bool relative = (owner->flags & ARCADE_RELATIVE_TO_CAMERA) != 0;
+    const int64_t x = relative ? 0 : view->draw_x * SUBPIXELS;
+    const int64_t y = relative ? 0 : view->draw_y * SUBPIXELS;
+    const int64_t half_width = bubble->width * HALF_PIXEL;
+    bubble->z = game_to_int32((double)owner->z + 1);
+    bubble->x_fp = owner->x_fp;
+    bubble->y_fp = owner_top + (speech->owner_ink_top - bubble->height / 2 - 2) * SUBPIXELS;
+    if (owner->x_fp + owner->width * HALF_PIXEL >= x && owner->y_fp + owner->height * HALF_PIXEL >= y &&
+        owner_left <= x + WIDTH * SUBPIXELS && owner_top <= y + HEIGHT * SUBPIXELS) {
+        if (bubble->x_fp - half_width < view->x * SUBPIXELS) bubble->x_fp = half_width;
+        if (bubble->x_fp + half_width > (view->x + WIDTH) * SUBPIXELS) bubble->x_fp = WIDTH * SUBPIXELS - half_width;
+        if (bubble->y_fp - bubble->height * HALF_PIXEL < view->y * SUBPIXELS) {
+            bubble->y_fp = 2 * owner->y_fp - bubble->y_fp;
+        }
+    }
+    game_flag(speech->bubble.slot, ARCADE_RELATIVE_TO_CAMERA, relative);
+}
+
+void game_sprite_say_legacy(unsigned slot, const char16_t *value, int32_t duration, int32_t foreground, int32_t background) {
+    if (slot >= MAX_SPRITES || !sprites[slot].alive) return;
+    struct arcade_sprite *owner = &sprites[slot];
+    if (foreground < 0 || foreground > 15 || background < 0 || background > 15) {
+        SDL_SetError("Arcade speech colors must be palette indices 0 through 15");
+        fail("Set Arcade legacy sprite speech");
+    }
+    const size_t length = value ? dialog_length(value) : 0;
+    struct arcade_legacy_speech *old = owner->legacy_speech;
+    if (length && old && old->length == length && !owner->speech_deadline && duration == INT32_MIN &&
+        foreground == old->foreground && background == old->background &&
+        memcmp(value, old->text, length * sizeof(*value)) == 0) return;
+
+    clear_legacy_speech(owner);
+    free(owner->speech);
+    owner->speech = NULL;
+    if (!length) return;
+    if (length > ARCADE_TEXT_LIMIT) {
+        SDL_SetError("Arcade sprite speech is longer than its text limit");
+        fail("Set Arcade legacy sprite speech");
+    }
+    if (duration >= 0) owner->speech_deadline = clock_millis + (uint64_t)duration + 1;
+
+    const struct dialog_font font = dialog_font_for(value);
+    const int width = (int)smaller64((int64_t)length * font.width, 100) + 4;
+    const int height = font.height + 4;
+    struct arcade_legacy_speech *speech = calloc(1, sizeof(*speech));
+    unsigned char *pixels = calloc(width * height, 1);
+    if (!speech || !pixels) {
+        SDL_OutOfMemory();
+        fail("Set Arcade legacy sprite speech");
+    }
+    const bool timed = duration != INT32_MIN && duration != 0;
+    *speech = (struct arcade_legacy_speech){
+        .length = length, .font_width = font.width, .font_height = font.height,
+        .foreground = foreground, .background = background, .owner_ink_top = owner->ink_top,
+        .max_offset = width == (int)length * font.width + 4 ? -1 : (int)length * font.width - 100,
+        .speed = 45, .hold = 1.5, .timed = timed, .end = (int64_t)clock_millis + duration
+    };
+    if (timed && speech->max_offset > 0) {
+        speech->speed = fmax(45, (speech->max_offset + 200) / (duration / 1000.0));
+        speech->hold = fmin(1.5, 100 / speech->speed);
+    }
+    memcpy(speech->text, value, length * sizeof(*value));
+    const struct arcade_sprite_ref bubble = reserve_sprite_slot(__FILE__, __LINE__);
+    speech->bubble = bubble;
+    create_sprite(bubble.slot, width, height, pixels, -1, false);
+    sprites[bubble.slot].effect_image = pixels;
+    game_flag(bubble.slot, ARCADE_GHOST_THROUGH_SPRITES | ARCADE_GHOST_THROUGH_WALLS | ARCADE_GHOST_THROUGH_TILES, true);
+    owner->legacy_speech = speech;
+    position_legacy_speech(owner, speech, current_camera());
+    raster_legacy_speech(speech, &sprites[bubble.slot]);
+}
+
+static bool legacy_speech_draw_expired(const struct arcade_sprite *owner, unsigned depth) {
+    return owner->legacy_speech && !(owner->flags & ARCADE_INVISIBLE) && owner->speech_deadline &&
+        clock_millis + (depth == current_dialog_depth()) >= owner->speech_deadline;
+}
+
+static void expire_legacy_speech_for_draw(unsigned depth) {
+    for (unsigned index = draw_count; index > 0; index--) {
+        struct arcade_sprite *owner = &sprites[creation_order[index - 1]];
+        if (owner->dialog_depth == depth && legacy_speech_draw_expired(owner, depth)) {
+            clear_legacy_speech(owner);
+            owner->speech_deadline = 0;
+        }
+    }
+}
+
+static void update_legacy_speech(unsigned depth, const struct arcade_camera *view, uint64_t delta) {
+    for (unsigned index = draw_count; index > 0; index--) {
+        struct arcade_sprite *owner = &sprites[creation_order[index - 1]];
+        struct arcade_legacy_speech *speech = owner->legacy_speech;
+        if (!speech || owner->dialog_depth != depth) continue;
+        if (!live_sprite_ref(speech->bubble) || owner->destroyed || owner->destroying) {
+            clear_legacy_speech(owner);
+            continue;
+        }
+        const bool draw_expired = legacy_speech_draw_expired(owner, depth);
+        if (draw_expired || (speech->timed && (int64_t)clock_millis >= speech->end)) {
+            clear_legacy_speech(owner);
+            if (draw_expired) owner->speech_deadline = 0;
+            continue;
+        }
+        position_legacy_speech(owner, speech, view);
+        if (speech->max_offset < 0) continue;
+        const double seconds = delta / 1000.0;
+        const double old_offset = speech->offset;
+        if (speech->hold > 0) {
+            speech->hold -= seconds;
+            if (speech->hold <= 0 && speech->offset > 0) {
+                speech->offset = 0;
+                speech->hold = 100 / speech->speed;
+            }
+        } else {
+            speech->offset = fmin(speech->max_offset, speech->offset + seconds * speech->speed);
+            if (speech->offset >= speech->max_offset) speech->hold = 100 / speech->speed;
+        }
+        if ((int)(2 - old_offset) != (int)(2 - speech->offset)) raster_legacy_speech(speech, &sprites[speech->bubble.slot]);
+    }
 }
 
 static void draw_speech_frame(SDL_Renderer *renderer, int x, int y, int w, int h,
@@ -4672,6 +4847,7 @@ static void draw_dialog_overlay(SDL_Renderer *renderer, struct arcade_dialog *ov
 
 static void draw_dialog(SDL_Renderer *renderer, struct arcade_dialog *overlay, unsigned depth, unsigned page, bool advance,
         uint64_t delta) {
+    expire_legacy_speech_for_draw(depth);
     draw_dialog_overlay(renderer, overlay, page, advance);
     for (unsigned index = 0; index < draw_count; index++) {
         struct arcade_sprite *sprite = &sprites[creation_order[index]];
@@ -4731,6 +4907,7 @@ static void draw_hud(SDL_Renderer *renderer) {
 #include "finish-host.inc"
 
 static void draw(SDL_Renderer *renderer, uint64_t delta) {
+    expire_legacy_speech_for_draw(0);
     // Dialog scenes are see-through. They own their background values,
     // but presentation keeps the original scene visible underneath.
     color(renderer, (unsigned)root_background.color);
@@ -4873,6 +5050,7 @@ static void draw_dialog_frame(SDL_Renderer *renderer, unsigned page, uint64_t de
     const unsigned depth = current_dialog_depth();
     update_camera(&dialog.camera);
     destroy_offscreen_sprites(depth, dialog.camera.draw_x, dialog.camera.draw_y);
+    update_legacy_speech(depth, &dialog.camera, delta);
     // Animations in the active dialog may change a covered sprite's image.
     draw(renderer, delta);
     for (unsigned index = 0; index < dialog_parent_count; index++) {
@@ -5567,6 +5745,7 @@ static void finish_frame_state(uint64_t delta) {
     camera.rendered_y = camera.draw_y;
     expire_sprites(delta);
     destroy_offscreen_sprites(0, camera.rendered_x, camera.rendered_y);
+    update_legacy_speech(0, &camera, delta);
     update_status_bars();
     if (!hud.game_over) update_effects(clock_millis);
 }
@@ -6215,8 +6394,8 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
         const unsigned slot = creation_order[index];
         const struct arcade_sprite *sprite = &sprites[slot];
         if (sprite->dialog_depth) continue;
-        printf("%s{\"slot\":%u,\"x\":%.8f,\"y\":%.8f,\"width\":%d,\"height\":%d,\"z\":%d,"
-            "\"visible\":%s,\"ghost\":%s,\"relative\":%s}", first_sprite ? "" : ",", slot,
+        printf("%s{\"slot\":%u,\"generation\":%" PRIu64 ",\"x\":%.8f,\"y\":%.8f,\"width\":%d,\"height\":%d,\"z\":%d,"
+            "\"visible\":%s,\"ghost\":%s,\"relative\":%s}", first_sprite ? "" : ",", slot, sprite->generation,
             sprite->x_fp / (double)SUBPIXELS, sprite->y_fp / (double)SUBPIXELS, sprite->width, sprite->height, sprite->z, sprite->flags & ARCADE_INVISIBLE ? "false" : "true",
             sprite->flags & ARCADE_GHOST_THROUGH_SPRITES ? "true" : "false",
             sprite->flags & ARCADE_RELATIVE_TO_CAMERA ? "true" : "false");
