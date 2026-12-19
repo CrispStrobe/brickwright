@@ -1870,7 +1870,7 @@ bool game_is_hitting_tile(unsigned slot, enum arcade_edge edge) {
 
 int32_t game_number_round(double value, enum arcade_rounding rounding, const char *source, int line) {
     const double lower = floor(value);
-    const double rounded = rounding == ARCADE_CEIL ? ceil(value) :
+    const double rounded = rounding == ARCADE_TRUNC ? trunc(value) : rounding == ARCADE_CEIL ? ceil(value) :
         rounding == ARCADE_ROUND && value - lower >= 0.5 ? lower + 1 : lower;
     if (!isfinite(rounded) || rounded < INT32_MIN || rounded > INT32_MAX) {
         fprintf(stderr, "%s:%d: Rounded Arcade number is outside the signed 32-bit range.\n", source, line);
