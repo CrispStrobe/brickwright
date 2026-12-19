@@ -317,6 +317,9 @@ export const REFUSED = Object.freeze({
         'rf433_tx', 'rf433_rx', 'ds1302', 'ds3231', 'bmp280', 'tcs34725',
         'bh1750', 'ina219', 'vl53l0x', 'sgp30', 'veml7700', 'as5600',
         'mpu6050', 'eeprom', 'sh1106',
+        // I2C GPIO expander and humidity sensors from the cw-board bump (#2874);
+        // modeled, no Code-tab verbs yet.
+        'mcp23017', 'sht30', 'sht31', 'sht35', 'sht3x',
         // ST7735R is a modeled SPI display; the Code TFT emitter targets ILI9341.
         'st7735r'
     ]

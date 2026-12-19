@@ -85,6 +85,9 @@ const index = JSON.parse(readFileSync(path.join(EXAMPLES, 'index.json'), 'utf8')
 const entries = Array.isArray(index) ? index : index.examples;
 const withProgram = entries.filter(entry => entry.files && entry.files.program);
 const PLACEHOLDER_KIND = 'circuit';
+// The machine-bus blocks sb3-creator 04bfa317 added (VIA, VDP, AY, memory, and the
+// Z80 ACIA/CRTC/input buffer). Only a compiled ROM reaches them.
+const MACHINE_BUS_OPCODE = /^(?:machine_|z80_(?:acia|crtc|input)_)/;
 
 // ── Ratchets ───────────────────────────────────────────────────────────────
 //
@@ -486,7 +489,7 @@ test('instrument: the shipped corpus is the size this gate was written against',
 // ── The corpus ─────────────────────────────────────────────────────────────
 
 const report = {
-    executed: [], placeholders: [], conformanceFailures: [], inert: [],
+    executed: [], placeholders: [], compileOnly: [], conformanceFailures: [], inert: [],
     noBlocks: [], crashed: [], shadowed: [], timeGated: []
 };
 
@@ -494,7 +497,9 @@ test.after(() => quitStrandedVMs());
 
 for (const entry of withProgram) {
     const isPlaceholder = entry.kind === PLACEHOLDER_KIND;
-    test(`${entry.id}: ${isPlaceholder ? 'is a circuit-only placeholder' : 'runs in the real VM'}`,
+    const compileOnly = 'compileOnly' in entry;
+    test(`${entry.id}: ${isPlaceholder ? 'is a circuit-only placeholder'
+        : compileOnly ? 'is compile-only; the Stage refuses only machine-bus blocks' : 'runs in the real VM'}`,
         async () => {
             const file = path.join(EXAMPLES, entry.files.program);
             assert.ok(existsSync(file), `${entry.id}: ${entry.files.program} is missing`);
@@ -521,6 +526,21 @@ for (const entry of withProgram) {
 
             // 1. CONFORMANCE.
             const missing = conformance(run.creator.project).missing.map(m => m.opcode).sort();
+            // A `compileOnly` example (sb3-creator index field) drives machine chips
+            // on the CPU bus that only its compiled ROM reaches. Assert, rather than
+            // skip, that every block the Stage cannot run is a machine-bus block, so
+            // a stray undefined opcode still reddens it, and that the marker comes
+            // off once a Stage extension defines them.
+            if (compileOnly) {
+                assert.equal(typeof entry.compileOnly, 'string', `${entry.id}: compileOnly must name its reason`);
+                const notBus = missing.filter(op => !MACHINE_BUS_OPCODE.test(op));
+                assert.deepEqual(notBus, [],
+                    `${entry.id}: compileOnly, but these undefined opcodes are not machine-bus blocks`);
+                assert.ok(missing.length > 0,
+                    `${entry.id}: the Stage now defines every block it uses — drop compileOnly upstream`);
+                report.compileOnly.push({id: entry.id, refused: missing});
+                return;
+            }
             const allowed = (KNOWN_MISSING_OPCODES.get(entry.id) || []).slice().sort();
             if (missing.length) report.conformanceFailures.push({id: entry.id, missing});
             const conformanceFailure = missing.join('\u0000') !== allowed.join('\u0000')
@@ -651,7 +671,7 @@ test('ratchet: every KNOWN_NO_BLOCKS entry still reproduces', () => {
 });
 
 test('coverage: the gate states what it did and did not execute', t => {
-    const runnable = withProgram.length - report.placeholders.length;
+    const runnable = withProgram.length - report.placeholders.length - report.compileOnly.length;
     const lines = [
         '',
         '═══ Milestone 0 — real-VM execution gate ═══',
@@ -660,6 +680,7 @@ test('coverage: the gate states what it did and did not execute', t => {
         `  circuit-only (no program at all)  ${entries.length - withProgram.length}`,
         '',
         `asserted to be a placeholder        ${report.placeholders.length}  (kind: "circuit")`,
+        `compile-only, Stage refuses bus     ${report.compileOnly.length}  (compileOnly)`,
         `carried the execution burden        ${runnable}`,
         `  executed AND computed             ${report.executed.length}`,
         '  (the categories below overlap — one example can be in two)',
@@ -705,7 +726,7 @@ test('coverage: the gate states what it did and did not execute', t => {
     // failure is not "a test went red" but "the corpus quietly stopped being run":
     // if the harness broke, every per-example test would still pass its waivers
     // and only these numbers would move.
-    const measured = report.placeholders.length + runnable;
+    const measured = report.placeholders.length + report.compileOnly.length + runnable;
     assert.equal(measured, withProgram.length,
         `${measured} of ${withProgram.length} program-bearing examples were measured — ` +
         `the rest were never reached.`);

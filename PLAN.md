@@ -28,6 +28,9 @@ Rules for this file (read before editing):
 - Get main's CrispBASIC production step green: the scripts after `verify-code-machine-profile-regressions` (list in the notes).
   Owned by branch `fix/main-red-crispbasic-routes`.
   *Done when:* every workflow on main is success or skipped, each fix saying whether product or script changed.
+- Stage extension for the machine-bus blocks (VIA, VDP, AY, memory, ACIA, CRTC, input buffer), driving the cw-board chip models in the example's circuit.
+  Owned by branch `feat/stage-machine-bus` ([claim](lanes/2026-12-19-stage-machine-bus-extension.md)).
+  *Done when:* `w65c02-music-workstation` and `z80-text-terminal` run in the real-VM gate and their `compileOnly` marker is gone upstream.
 - Fix main's reds left after #2887: the "BrickWright Project" title and ADC point-mode timeout in `scripts/verify-circuit-ux.mjs`, stale translations in the deploy manifest step, and any Build leftover.
   Owned by branch `fix/main-red-followup` ([claim](lanes/2026-12-19-main-red-followup.md)).
   *Done when:* main's Build and deploy complete green, or each remaining red has a written owner decision.

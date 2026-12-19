@@ -17,7 +17,9 @@ test('the exact installed packages expose and solve the physical LT1001', async 
     const lock = JSON.parse(readFileSync(path.join(guiRoot, 'package-lock.json'), 'utf8'));
     for (const name of ['bw-board', 'bw-circuit-ui']) {
         assert.match(pins[name], /^[0-9a-f]{40}$/);
-        assert.equal(manifest.dependencies[name], `github:CrispStrobe/${name}#${pins[name]}`);
+        // The packages keep their names; their repos were renamed (bw-* → cw-*).
+        const repo = {'bw-board': 'cw-board', 'bw-circuit-ui': 'cw-circuit-ui'}[name];
+        assert.equal(manifest.dependencies[name], `github:CrispStrobe/${repo}#${pins[name]}`);
         assert.equal(new URL(lock.packages[`node_modules/${name}`].resolved).hash, `#${pins[name]}`);
     }
 
