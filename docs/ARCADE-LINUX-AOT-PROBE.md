@@ -1826,21 +1826,54 @@ annotation at line 3.
 VPS evidence is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-ordered-locals-qualification/`.
 
+### Typed numeric callbacks
+
+Synchronous callbacks with required numeric parameters and a void
+result retain their arity through namespace slots, typed parameters,
+and calls forwarded through a second procedure. The generated C
+selects one typed function pointer before evaluating the arguments
+from left to right. Calls report signature mismatches at the authored
+site. The runtime guards unassigned and re-entrant calls.
+
+`Quarequin/datetime` now lowers, compiles, and enters its native
+startup code. The original source stops at line 62 while filling
+its date table because a row reaches the 4,096-entry limit. Pinned
+MakeCode compiles the unchanged snapshot.
+
+The three callback replays matched 78 RGB frames with pinned
+MakeCode. The ordered-local and list regression replays matched
+another 55 frames, and all 255 probe tests passed. The full audit
+preserved all 381 native smoke passes and frame hashes across 1,199
+snapshots. The other changed diagnostic still names the unsupported
+callback signature in `jwunderl/arcade-github-pages-messages`.
+VPS evidence is at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-numeric-handler-qualification/`.
+
 ### Next Linux Arcade capabilities
 
-- **Typed callbacks with more than two numeric arguments.** Start
-  with `Quarequin/datetime` line 118. Its `getdateinzone` procedure
-  takes a synchronous callback with seven required number parameters
-  and a void result. Generalize the existing two-number handler
-  descriptor, storage and invocation code in `lower.mjs`,
-  `lower-values.mjs` and `values.h`. Validate the callback signature
-  at declaration and at each call site. Preserve left-to-right
-  evaluation and the existing two-argument path. Qualify an inline
-  callback, a named callback, a callback passed through another
-  procedure, and rejection of mismatched arity or nonnumeric
-  parameters. Compare ordered argument values and rendering against
-  pinned MakeCode, then re-audit the unchanged project and record
-  its next blocker or execution result.
+- **Compact storage for large numeric lists.** Start from the
+  `Quarequin/datetime` diagnostic at line 62. Give each list a
+  known element kind in `host.h` and `list-host.inc`, and pass
+  that kind from list constructors in `lower.mjs`. Store each
+  numeric element as one signed 32-bit value. Keep nested list,
+  sprite, and image storage traceable by the collector. Qualify
+  aliasing, append, set, search, iteration, and list and image
+  roots across a pause. Measure peak resident memory for a
+  table with the archive's seven rows and about 1.83 million
+  entries per row under a documented byte and element budget.
+  Verify the authored diagnostic for an allocation over budget.
+
+- **Bounded initialization of large Arcade tables.** Continue with
+  the unchanged `datetime` snapshot after compact list storage.
+  Measure the iterations in `setup(1, 5000)` and trace where the
+  standalone loop budget is consumed. Choose a bounded startup
+  execution policy and keep the regular callback watchdog covered
+  by tests. Prove that the initialized table is visible before a
+  consumer reads it. Verify the table length, first and last
+  values, and a seven-argument `getdateinzone` callback against
+  pinned MakeCode on a small table. Measure startup time and
+  memory for the original archive. Record its full native smoke
+  result or next authored diagnostic and publish the corpus delta.
 
 - **Per-iteration and suspending frame callback captures.** Extend the setup
   closure to bindings declared inside loops and to setup procedures
