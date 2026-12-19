@@ -446,6 +446,7 @@ void game_after_frame_then(void (*resume)(void));
 void game_wait_until(bool (*condition)(const struct arcade_fiber *), int32_t timeout, void (*resume)(void));
 uint64_t game_runtime_ms(void);
 
+void game_poll_startup_quit(void);
 void arcade_start(void);
 void arcade_tick(uint64_t millis);
 enum arcade_button {

@@ -6054,6 +6054,12 @@ static void remove_gamepad(unsigned index) {
     for (int device = 0; device < SDL_NumJoysticks(); device++) open_gamepad(device);
 }
 
+void game_poll_startup_quit(void) {
+    // Pump window events while leaving queued input for the first normal dispatch.
+    SDL_PumpEvents();
+    if (SDL_HasEvent(SDL_QUIT)) exit(EXIT_SUCCESS);
+}
+
 static bool dispatch(void) {
     SDL_Event event;
     while (SDL_PollEvent(&event)) {

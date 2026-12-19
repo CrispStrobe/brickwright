@@ -2690,6 +2690,8 @@ game_continue_after_tile_move(${resume});`));
         }
         reserved.add(id);
     }
+    const loopStep = 'arcade_loop_step(arcade_loop_budget, arcade_loop_budget == &arcade_startup_loop_budget, __FILE__, __LINE__);';
+
     const namespaces = new Set();
     for (const statement of file.statements) {
         if (ts.isEmptyStatement(statement)) continue;
@@ -3699,7 +3701,7 @@ ${symbol}_start(${repeat}, interval_context);`;
             return list ? listForOf(statement, list, scope, callback, fiber) : tileForOf(statement, scope, callback, fiber);
         }
         const loopBody = () => body([
-            located(statement, 'arcade_loop_step(&arcade_loop_budget, __FILE__, __LINE__);'),
+            located(statement, loopStep),
             ...statements(block, new Map(scope), callback, false, true, fiber)
         ]);
         if (ts.isForStatement(statement)) {
@@ -3739,7 +3741,7 @@ ${located(statement.expression, `while (${test});`)}`);
         const locals = fiber ? [] : bindings.map(binding => `${values.cType(binding.type)} ${binding.symbol};`);
         if (fiber) for (const binding of bindings) persistFiberValue(fiber, binding);
         const loop = body([
-            located(statement, 'arcade_loop_step(&arcade_loop_budget, __FILE__, __LINE__);'),
+            located(statement, loopStep),
             `${item.symbol} = game_list_get(${source.symbol}, ${index.symbol}, __FILE__, __LINE__).${field}; (void)${item.symbol};`,
             ...statements(block, scope, callback, false, true, fiber)
         ]);
@@ -3767,7 +3769,7 @@ ${located(statement.expression, `while (${test});`)}`);
             persistFiberValue(fiber, location);
         }
         const loop = body([
-            located(statement, 'arcade_loop_step(&arcade_loop_budget, __FILE__, __LINE__);'),
+            located(statement, loopStep),
             ...statements(block, scope, callback, false, true, fiber)
         ]);
         return located(statement, body([
@@ -4111,12 +4113,21 @@ arcade_resume_${step}:;`);
         return `{\n${lines.map(line => '    ' + line).join('\n')}\n}`;
     }
     const cleanup = lines => lines.some(line => /goto arcade_script_end;\s*(?:\n|$)/.test(line)) ? ['arcade_script_end:;'] : [];
-    const dispatch = lines => [
+    // Startup work shares a counter across pauses. An event dispatched from startup gets its own counter.
+    const beginLoopBudget = (startup = false) => [
+        'unsigned *arcade_previous_loop_budget = arcade_loop_budget;',
+        ...(startup ? ['arcade_loop_budget = &arcade_startup_loop_budget;'] : [
+            'unsigned arcade_event_loop_budget = ARCADE_LOOP_LIMIT;',
+            'if (!arcade_loop_budget || arcade_loop_budget == &arcade_startup_loop_budget) arcade_loop_budget = &arcade_event_loop_budget;'
+        ])
+    ];
+    const restoreLoopBudget = 'arcade_loop_budget = arcade_previous_loop_budget;';
+    const dispatch = (lines, startup = false) => [
         'if (game_has_ended()) return;',
-        'if (arcade_script_depth++ == 0) arcade_loop_budget = ARCADE_LOOP_LIMIT;',
+        ...beginLoopBudget(startup),
         ...lines,
         ...cleanup(lines),
-        'arcade_script_depth--;'
+        restoreLoopBudget
     ];
     const functionCode = (name, lines, parameters = [], resultType = null) =>
         `${resultType ? values.cType(resultType) : 'void'} ${name}(${parameters.map(value => values.cType(value.type) + ' ' + value.symbol).join(', ') || 'void'}) ${body(lines)}`;
@@ -4249,13 +4260,13 @@ arcade_resume_${step}:;`);
                     `static const size_t worker_offsets[] = {${fiber.workerFields.map(field => `offsetof(struct ${locals}, ${field})`).join(', ')}};`,
                     `game_track_fiber_workers(fiber, worker_offsets, ${fiber.workerFields.length});`
                 ] : []),
-                'if (arcade_script_depth++ == 0) arcade_loop_budget = ARCADE_LOOP_LIMIT;',
+                ...beginLoopBudget(fiber.startup),
                 ...(steps.length ? [`switch (game_fiber_step(fiber)) ${body([...steps, 'default: break;'])}`] : []),
                 ...effects,
                 ...(effects.some(line => line.includes('goto arcade_script_end;')) ? ['arcade_script_end:;'] : []),
-                'arcade_script_depth--;',
+                restoreLoopBudget,
                 'game_fiber_complete(fiber);',
-                ...(steps.length ? ['return;', 'arcade_fiber_return:;', 'arcade_script_depth--;'] : [])
+                ...(steps.length ? ['return;', 'arcade_fiber_return:;', restoreLoopBudget] : [])
             ])}`
         ];
     };
@@ -4515,7 +4526,7 @@ arcade_resume_${step}:;`);
         const code = ['static ' + functionCode(resume, dispatch([
             ...(beginScore ? [beginScore] : []),
             ...start.slice(next, startupWaits[index + 1]?.next)
-        ]))];
+        ], true))];
         if (script) {
             const {symbol, statement, scope, binding} = script;
             const continueUnderDialog = startupContinuationSafety.get(statement);
@@ -4604,8 +4615,9 @@ arcade_resume_${step}:;`);
     ] : [];
     const finishDefaults = authoredFinish || hasImplicitFinish(file) ? music.finishDefaults(file) : [];
     startup.push(functionCode('arcade_start', dispatch([
+        'arcade_startup_loop_budget = ARCADE_STARTUP_LOOP_LIMIT;',
         ...trackSpriteBindings, ...trackImageBindings, ...trackLists, ...registerGlyphs, ...finishDefaults, ...start.slice(0, startupWaits[0]?.next)
-    ])));
+    ], true)));
     const hasEntryPoint = Boolean(start.length > inertNamespaceStores || handlers.size ||
         overlaps.length || wallHits.length || tileOverlaps.length || statusEvents.length || infoEvents.length);
     // A handler may replace its slot. Dispatching another handler could re-enter a
@@ -4638,7 +4650,7 @@ arcade_resume_${step}:;`);
         ...worldmapInitializers, ...[...emittedImages.values()].flatMap(image => image.declarations),
         ...[...sourceImageBindings.values()].map(symbol => `static const struct arcade_image *${symbol};`),
         ...animationFrames, ...movementPaths, ...music.declarations, ...registrationFlags, ...intervalDeclarations,
-        'static unsigned arcade_loop_budget, arcade_script_depth;'
+        'static unsigned *arcade_loop_budget, arcade_startup_loop_budget;'
     ];
     const definitions = [
         ...spriteBindings, ...declared, ...namespaceStates, ...handlerDeclarations, ...lifecycleDeclarations,

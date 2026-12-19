@@ -134,14 +134,16 @@ static inline int32_t arcade_constrain(int32_t value, int32_t low, int32_t high)
     return value < low ? low : value > high ? high : value;
 }
 
-enum { ARCADE_LOOP_LIMIT = 10000 };
+enum { ARCADE_LOOP_LIMIT = 10000, ARCADE_STARTUP_LOOP_LIMIT = 2000000 };
 
-static inline void arcade_loop_step(unsigned *remaining, const char *source, int line) {
-    if (!*remaining) {
-        fprintf(stderr, "%s:%d: Arcade loop budget exceeded in one event.\n", source, line);
+static inline void arcade_loop_step(unsigned *remaining, bool startup, const char *source, int line) {
+    if (!remaining || !*remaining) {
+        fprintf(stderr, "%s:%d: %s\n", source, line,
+            startup ? "Arcade startup loop budget exceeded." : "Arcade loop budget exceeded in one event.");
         exit(EXIT_FAILURE);
     }
     --*remaining;
+    if (startup && *remaining % 4096u == 0) game_poll_startup_quit();
 }
 
 #endif

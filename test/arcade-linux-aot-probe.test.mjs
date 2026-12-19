@@ -1647,8 +1647,8 @@ test('Arcade loops lower to C control flow with one shared event budget', () => 
     const c = lowerArcadeProbe(loopSource, 'loops.ts');
     assert.match(c, /for \(int32_t value_1 = 0;/);
     assert.match(c, /for \(int32_t value_2 = 2;/);
-    assert.equal(c.match(/arcade_loop_step\(&arcade_loop_budget/g)?.length, 6);
-    assert.match(c, /arcade_loop_budget = ARCADE_LOOP_LIMIT;[\s\S]*?while/);
+    assert.equal(c.match(/arcade_loop_step\(arcade_loop_budget/g)?.length, 6);
+    assert.match(c, /arcade_event_loop_budget = ARCADE_LOOP_LIMIT;[\s\S]*?while/);
     assert.match(c, /do \{[\s\S]*?continue;[\s\S]*?while/);
     assert.match(c, /arcade_remainder\(value_\d+, 4,/);
     assert.match(c, /arcade_min\(8, arcade_max\(0,/);
