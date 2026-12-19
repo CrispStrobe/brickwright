@@ -6893,9 +6893,10 @@ const guiCuiSelection = (dependency='bw-circuit-ui') => {
         json('vendor-pins.json')[dependency]];
 };
 const assertGuiCuiSelection = (consumer, selected, dependency='bw-circuit-ui') => {
+    const repo=dependency.replace(/^bw-/,'cw-');
     assert.match(consumer,/^[0-9a-f]{40}$/);
-    assert.deepEqual(selected,[...Array(4).fill('github:CrispStrobe/'+dependency+'#'+consumer),
-        ...Array(2).fill('git+ssh://git@github.com/CrispStrobe/'+dependency+'.git#'+consumer),consumer]);
+    assert.deepEqual(selected,[...Array(4).fill('github:CrispStrobe/'+repo+'#'+consumer),
+        ...Array(2).fill('git+ssh://git@github.com/CrispStrobe/'+repo+'.git#'+consumer),consumer]);
 };
 test('live GUI declarations and frozen finite-v10 consumers retain independent identities', () => {
     // These sealed consumers validate the already measured finite-v10 role.

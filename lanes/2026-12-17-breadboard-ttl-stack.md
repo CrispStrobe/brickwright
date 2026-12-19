@@ -875,5 +875,11 @@ standalone pure-JS modules as breadboard/circuit labs. They are superseded:
   (LAB-32 oracle).
 - `cw-board/docs/BREADBOARD-ROADMAP.md` and `docs/BREADBOARD-LABS.md` now
   distinguish the real `BoardImpl` benches from these oracles; LAB-19,
-  LAB-22..24, LAB-27, LAB-28 and LAB-30 remain kinetic/circuit integration
-  open, and the six real benches await merge/UI fixture integration.
+  LAB-22..24 and LAB-27 remain kinetic/circuit integration open, and the
+  six real benches await merge/UI fixture integration.
+- Follow-up `cw-board` PR #911 (commit `1e4a4505`, branch
+  `feat/real-labs-28-30-and-spice-noise`) adds two more real `BoardImpl`
+  benches: LAB-28 (`createLab28MotorSpeedBench`: `dc_motor_encoder` +
+  `h_bridge` + physical encoder feedback switches) and LAB-30
+  (`createLab30PlcBench`: input switches, relays and LEDs with scan phases).
+  Their standalone JavaScript modules remain oracles only.

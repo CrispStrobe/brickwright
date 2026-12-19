@@ -99,7 +99,7 @@ const ARTIFACTS = [
     ...['i8086-bios.bin', 'i8086-bios.asm', 'i8086-bios.provenance.json', 'i8086-demos.provenance.json',
         ...['blink', 'cga-gfx', 'desk', 'ega', 'hercules', 'keyboard', 'vga'].map(name => `i8086-${name}-demo.bin`)]
         .map(name => `static/roms/${name}`),
-    ...['bw-board.MIT.txt', 'bw-circuit-ui.MPL-2.0.txt', 'bw-packages.sources.json']
+    ...['bw-board.MPL-2.0.txt', 'bw-circuit-ui.MPL-2.0.txt', 'bw-packages.sources.json']
         .map(name => `static/licenses/${name}`)
 ];
 export const FORWARD_OUTPUTS = Object.freeze([
