@@ -13,7 +13,7 @@ sections below when PLAN.md and ROADMAP.md were restructured.
 - Qualify the hosted editor: deployed compiler accepts mixed BASIC/6502 debug requests, cancellation and project replay from the isolated editor.
   *Done when:* a hosted check against the deployed compiler passes all three; original Electron RAM/timing work stays under IDE-08.
 - Land the Electron gallery/ports work with green hosted checks on the current head (EGallery-04, CPC 6128 ports).
-  *Done when:* exact-head hosted CI is green and the integration is merged (verify whether done).
+  *Done when:* exact-head hosted CI is green and the integration is merged. Done; see the verification below.
 - EGallery-03 and physical media: check physical timing, sustained play, additional ROM revisions, hardware key scans, and DODGEMS cached comparisons/data on physical media.
   *Done when:* results recorded in docs/ELECTRON-ROM-RUNNER.md / ELECTRON-MOTION-6502.md for each item.
 - CPC follow-ups: check other help/editor states and adjacent GRID stamps, monitor German SOLVER gap, speed up initial CLOCK face (~8 emulated s) and check large digits.
@@ -79,3 +79,12 @@ separate Electron dropdown and packaged-IDE qualification. All editions
 must use Code → BAS → Examples Gallery; preserve the full-featured/high-
 resolution sources and add machine-specific variants without downgrading
 them. Implementation remains open; use exact-head green CI for merging.
+
+## Verification of 19 December 2026
+
+Checked on main `cd11d893e` for the PLAN.md "(verify whether done)" audit.
+
+- EGallery-04 / CPC 6128 ports: #2668 closed on 2026-12-12 with every commit an ancestor of main,
+  landed through integration #2687 (`913a5bd68`). #2668's own head had 23 successful and 0 failed
+  checks; #2687 itself merged with 3 failed checks, which belong to the other integrated branches.
+  Moved to HISTORY.md.
