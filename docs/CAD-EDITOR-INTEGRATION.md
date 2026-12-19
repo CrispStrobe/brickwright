@@ -887,14 +887,17 @@ The CAD tab's host session (`sdk.createCadSession(doc)`) declares the pinned
 exact kernel by default, so Edit → Fillet, chamfer, shell works in Lite without
 host code declaring a kernel.
 
-### 2026-12-19 — CrispCAD `beb72a77c6` (kernel 0.1.19, P9 arc-sampling & axial helix sweeps, built-in & lazy Kiri:Moto FDM slicer)
+### 2026-12-19 — CrispCAD `dbdcf89960` (document version 80, kernel 0.1.19, P9 closed loops, P42 slicer, P43a–P43e MBD workflow)
 
-Pinned CrispCAD `beb72a77c65e4f9c199dfcf2c6b19566183594da` (document version 77,
+Pinned CrispCAD `dbdcf899607de0729a01abb339282c8a308bcdee` (document version 80,
 `@crispcad/exact-kernel` 0.1.19). Highlights: Properties-panel mesh bar, drag/resize
 flicker & snap-back fixes, skip exact part selection on imported meshes, `…` (*More
 tools*) menu with dynamic narrow-width toolbar overflow, clean-room Manifold FDM
-G-code slicer with 3D layer preview and Moonraker/OctoPrint/PrusaLink/Bambu Lab LAN
-upload, the lazy-loaded MIT Kiri:Moto 4.7.0 headless FDM worker chunk
-(`kiri-fdm-engine-*.js`) with overhang supports, gyroid/hex/cubic infill, and 7
-curated printer presets, plus P9 long shallow arc sampling (≤ 0.01 mm chord sagitta
-error) and axial helix sweeps for profiles with holes, circles, and hollow rings.
+G-code slicer + lazy MIT Kiri:Moto 4.7.0 headless FDM engine with Moonraker/OctoPrint/
+PrusaLink/Bambu Lab LAN upload, P9 arc sampling, axial helix sweeps, and closed kinematic
+mate loop solving, plus the complete clean-room MBD preprocessor workflow:
+- **P43a**: Pre-solve mechanism DOF, $t=0$ alignment, and constraint Jacobian rank/redundancy diagnostics.
+- **P43b (v78)**: Per-body mass, centre-of-mass, and diagonal inertia overrides in Jolt Physics, URDF, and Properties UI.
+- **P43c (v79)**: Joint spring-dampers and time-profiled (`constant`/`sine`/`ramp`) position/velocity/torque actuators in Jolt Physics.
+- **P43d (v80)**: Per-body collision proxy modes (`compound`/`convex-hull`/`box`/`none`), jointed-body toggle, and explicit collision pair exclusions.
+- **P43e**: Closed-loop-capable MuJoCo MJCF XML exporter (`<equality><connect>`/`<weld>`/`<joint>`) and inline SVG joint telemetry sparkline plotter + CSV export.

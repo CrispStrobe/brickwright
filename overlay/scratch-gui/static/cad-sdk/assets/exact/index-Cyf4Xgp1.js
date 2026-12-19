@@ -1,7 +1,7 @@
 var wf = Object.defineProperty;
 var xf = (e, t, n) => t in e ? wf(e, t, { enumerable: !0, configurable: !0, writable: !0, value: n }) : e[t] = n;
 var Ve = (e, t, n) => xf(e, typeof t != "symbol" ? t + "" : t, n);
-import { B as io, t as $, C as Tr, E as hi, F as Rt, G as jn, H as ys, J as xn, K as Mf, L as vf, O as kn, P as Ps, Q as di, R as Vi, T as cr, U as ss, V as So, W as Xn, X as Ar, Y as vc, Z as $f, _ as $c, $ as Ec, a0 as Ef, a1 as Xi, a2 as Sf, a3 as Tf, a4 as pi, a5 as Sc, a6 as Tc, a7 as Ac, a8 as Ir, a9 as zt, aa as Vo, ab as Ic, ac as Af, ad as kc, ae as _s, af as Jo, ag as Zs, ah as Cs, ai as kr, aj as If, ak as kf, al as Nf, am as Pf, an as mi, u as Vt, ao as _f, ap as Hn, aq as Cf, ar as Oo, as as Os, at as gi, au as Of, av as Ff, aw as Rf, ax as Df, ay as zf, az as Nc, aA as Hi, aB as Ze, aC as Ki, aD as Lf, aE as Bf, aF as Uf, aG as Gf, aH as jf, aI as Vf, aJ as Nr, aK as Xf, aL as Hf, aM as Kf, aN as lr, A as Wf, aO as Yf, aP as Zf, aQ as qf, aR as bi, aS as ge, aT as yi, aU as Jf, aV as Qf, aW as qs, aX as Wi, aY as Pc, aZ as Yi, a_ as eu, a$ as tu, b0 as Zi, b1 as Rn, b2 as rs, b3 as qi, b4 as nu, b5 as ou, b6 as su, f as ru } from "../geometry.worker-CXu7fbYA.js";
+import { B as io, t as $, C as Tr, E as hi, F as Rt, G as jn, H as ys, J as xn, K as Mf, L as vf, O as kn, P as Ps, Q as di, R as Vi, T as cr, U as ss, V as So, W as Xn, X as Ar, Y as vc, Z as $f, _ as $c, $ as Ec, a0 as Ef, a1 as Xi, a2 as Sf, a3 as Tf, a4 as pi, a5 as Sc, a6 as Tc, a7 as Ac, a8 as Ir, a9 as zt, aa as Vo, ab as Ic, ac as Af, ad as kc, ae as _s, af as Jo, ag as Zs, ah as Cs, ai as kr, aj as If, ak as kf, al as Nf, am as Pf, an as mi, u as Vt, ao as _f, ap as Hn, aq as Cf, ar as Oo, as as Os, at as gi, au as Of, av as Ff, aw as Rf, ax as Df, ay as zf, az as Nc, aA as Hi, aB as Ze, aC as Ki, aD as Lf, aE as Bf, aF as Uf, aG as Gf, aH as jf, aI as Vf, aJ as Nr, aK as Xf, aL as Hf, aM as Kf, aN as lr, A as Wf, aO as Yf, aP as Zf, aQ as qf, aR as bi, aS as ge, aT as yi, aU as Jf, aV as Qf, aW as qs, aX as Wi, aY as Pc, aZ as Yi, a_ as eu, a$ as tu, b0 as Zi, b1 as Rn, b2 as rs, b3 as qi, b4 as nu, b5 as ou, b6 as su, f as ru } from "../geometry.worker-B6CuyHQO.js";
 const iu = 1, fr = 1e-6, is = (e) => [...e.matchAll(/'((?:[^']|'')*)'/g)].map((t) => t[1].replace(/''/g, "'"));
 function au(e) {
   const t = /HEADER\s*;([\s\S]*?)ENDSEC\s*;/i.exec(e.slice(0, 65536))?.[1] ?? "", n = (l) => new RegExp(`${l}\\s*\\(([\\s\\S]*?)\\)\\s*;`, "i").exec(t)?.[1], o = n("FILE_DESCRIPTION"), s = n("FILE_NAME"), r = n("FILE_SCHEMA"), i = s ? is(s) : [], a = o ? is(o) : [], c = (l, h) => h && h.trim() ? { [l]: h.trim().slice(0, 200) } : {}, f = s ? [...s.matchAll(/\(([^()]*)\)/g)].map((l) => l[0]) : [], u = s ? is(s.replace(/\([^()]*\)/g, "")) : [];
@@ -2447,10 +2447,10 @@ async function Jh(e) {
   if (e.wasmBinary) return e.wasmBinary;
   const t = qh(), n = e.locateFile ? e.locateFile("smlibwasm.wasm", new URL(".", t).href) : t.href, o = !!globalThis.process?.versions?.node;
   if (n.startsWith("file:") || o && !/^[a-z]+:/i.test(n)) {
-    const { readFile: r } = await import("../geometry.worker-CXu7fbYA.js").then(function(a) {
-      return a.e0;
-    }), { fileURLToPath: i } = await import("../geometry.worker-CXu7fbYA.js").then(function(a) {
-      return a.e0;
+    const { readFile: r } = await import("../geometry.worker-B6CuyHQO.js").then(function(a) {
+      return a.e4;
+    }), { fileURLToPath: i } = await import("../geometry.worker-B6CuyHQO.js").then(function(a) {
+      return a.e4;
     });
     return r(n.startsWith("file:") ? i(n) : n);
   }
@@ -10249,7 +10249,7 @@ function gf(e, t, n = e.maxMemoryBytes) {
 let gs;
 function bf(e = {}) {
   const { mesh: t, ...n } = e;
-  return gs ?? (gs = Promise.all([Sd(n), t ?? import("../dist-Bkni40lD.js").then((o) => o.createGeometryKernel())]).then(([o, s]) => gf(o, s), (o) => {
+  return gs ?? (gs = Promise.all([Sd(n), t ?? import("../dist-w-wPRl_W.js").then((o) => o.createGeometryKernel())]).then(([o, s]) => gf(o, s), (o) => {
     throw gs = void 0, o;
   })), gs;
 }
