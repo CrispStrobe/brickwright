@@ -1959,7 +1959,7 @@ diagnostic in two unsupported projects. VPS evidence is at
 Numeric `||` keeps the first truthy numeric value, evaluates its left
 operand once and evaluates the right operand only if necessary. The replay
 compares integers, fractional results, signed zero, NaN and infinities.
-In `Quarequin/snes-mode7` both fallbacks now lower. The first refusal is the
+In `Quarequin/snes-mode7` both fallbacks now lower. At that checkpoint the first refusal was the
 fractional constant `390625e-8`.
 
 Procedures can return `Sprite[]` through inferred results, including an
@@ -1998,15 +1998,22 @@ previous passes. Pinned offline PXT compiled all 6 new native
 passes. Audit evidence is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-parallel-qualification/`.
 
+### Fractional local literals and sprite event scope
+
+A fractional scientific-notation literal in a local declaration uses
+double storage through numeric procedures and motion. Integer-only calls
+still need an explicit projection. `Quarequin/snes-mode7` passes its
+`390625e-8` declaration and reaches `pins.createBuffer`.
+
+Sprite parameters in overlap, lifecycle, status, tile and wall callbacks
+can shadow an authored sprite name. Callback mutations use the event's
+sprite, while separately authored procedures still resolve the outer
+sprite when inlined across a pause. Four headless replays matched 47
+frames. The unchanged `GiovanniPanaino/spritekind` snapshot passed
+native smoke and compiled under pinned MakeCode.
+
 ### Next Linux Arcade capabilities
 
-- **Sprite callback parameter scope.** Use the overlap callback in
-  `GiovanniPanaino/spritekind` where the two callback arguments differ
-  from each other and one name collides with an outer sprite. Resolve
-  callback-local names before outer bindings while preserving access to
-  the outer sprite from other callbacks. Compare argument order, sprite
-  identity and the external binding after the callback returns. Re-audit
-  the unchanged project and confirm pinned PXT compilation.
 - **Versioned package gaps.** Rank the exact dependency and version groups
   in `unsupportedDependencyCounts`. Distinguish unsupported packages from
   unqualified versions of already integrated packages. For each admitted
@@ -2037,13 +2044,12 @@ passes. Audit evidence is at
   replacement, deletion and a later overlap against the new sprite.
   Check generation reuse and behaviors after a wait before re-auditing
   both examples.
-- **Mode 7 fractional constants and image row buffers.** Extend inferred
-  fractional local constants while preserving the integer requirements of
-  indices and bitwise operations. Compare scientific notation and the exact
-  literal `390625e-8` against PXT. Then trace `pins.createBuffer` and
-  image row reads and writes in `Quarequin/snes-mode7`. Record the original
-  archive's first remaining failure and verify pixels for any admitted
-  rendering path.
+- **Mode 7 image row buffers.** Trace `pins.createBuffer` and `Image.getRows`
+  and `Image.setRows` in pinned PXT using `Quarequin/snes-mode7`. Compare
+  zero-filled allocation, indexed byte reads and writes, column selection
+  and pixel order. Qualify an original small rendered image with positive
+  and negative offsets, then build and replay the unchanged archive and
+  record its next blocker if one remains.
 - **Fighting-game callback operations.** Trace the first unsupported
   callback operation after the attacker identity check in
   `lithawk007/fighting-game`. Resolve whether the unchanged snapshot can
