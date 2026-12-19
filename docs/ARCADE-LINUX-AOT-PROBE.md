@@ -2020,6 +2020,16 @@ The 1,199-snapshot corpus audit found
 VPS evidence is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-local-scope-qualification/`.
 
+### Managed replacements during sprite callbacks
+
+Synchronous lifecycle and contact callbacks can install a new
+`sprites.create` result in a managed global binding or clear it.
+Creation callbacks observe the previous binding until the new sprite
+returns. During a wall hit, each handler keeps the original participant
+even if an earlier handler destroys it and allocates another sprite.
+The Snake Remastered snapshot passed native smoke and pinned MakeCode
+compilation. The Bloby snapshot reached the wall callback movement guard.
+
 ### Next Linux Arcade capabilities
 
 - **Versioned package gaps.** Rank the exact dependency and version groups
@@ -2045,13 +2055,14 @@ VPS evidence is at
   Cover storage captured by a callback and report invalid lengths at the
   authored location. Re-audit the original source and record whether
   `LightSource` classes or a graphics API are the next blocker.
-- **Managed sprite replacement in collision scripts.** Use the two
-  newly exposed blockers in `BOU-CIEL1/Stage-Decouverte-Ynov-Snake-Remastered`
-  and `cioffstix/bloby-bloblob-lobby`. Trace PXT replacement and removal
-  order while a callback retains the old collision participants. Replay
-  replacement, deletion and a later overlap against the new sprite.
-  Check generation reuse and behaviors after a wait before re-auditing
-  both examples.
+- **Position and velocity after a wall replacement.** Use
+  `cioffstix/bloby-bloblob-lobby`, which creates a replacement projectile
+  and calls `tiles.placeOnTile` and `setVelocity` from a wall callback.
+  Trace the pinned physics order for the struck projectile and the new
+  one. Match movement and collision effects in the same frame and after
+  the next physics step. Include a tile handler that waits to verify
+  that its continuation keeps the original contact and pending move.
+  Re-audit the unchanged project after those checks.
 - **Mode 7 image row buffers.** Trace `pins.createBuffer` and `Image.getRows`
   and `Image.setRows` in pinned PXT using `Quarequin/snes-mode7`. Compare
   zero-filled allocation, indexed byte reads and writes, column selection
