@@ -1849,31 +1849,44 @@ callback signature in `jwunderl/arcade-github-pages-messages`.
 VPS evidence is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-numeric-handler-qualification/`.
 
+### Compact numeric lists
+
+Numeric lists store signed 32-bit entries. Typed constructors
+identify numeric, image, sprite, and row lists so the collector
+can follow the references in each kind. Numeric allocations have
+a limit of 2,097,152 entries per list and 64 MiB of total allocated
+numeric capacity.
+
+The native storage stress test builds seven rows with 1,825,520
+entries each. It checks row aliases, indexed reads and writes,
+negative search offsets, shift, and the diagnostic from a request
+over the aggregate allocation budget. The unchanged `datetime`
+snapshot gets past the old row limit. It reaches the per-event
+loop budget at line 58 during startup.
+
+The stress run used about 57 MiB peak resident memory. All 255
+probe tests passed, and the namespace-list and ordered-local
+replays matched 91 MakeCode frames. The 1,199-snapshot audit
+preserved all 381 native smoke passes and their frame hashes.
+`datetime` was the only changed diagnostic. VPS evidence is at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-compact-list-qualification/`.
+
 ### Next Linux Arcade capabilities
 
-- **Compact storage for large numeric lists.** Start from the
-  `Quarequin/datetime` diagnostic at line 62. Give each list a
-  known element kind in `host.h` and `list-host.inc`, and pass
-  that kind from list constructors in `lower.mjs`. Store each
-  numeric element as one signed 32-bit value. Keep nested list,
-  sprite, and image storage traceable by the collector. Qualify
-  aliasing, append, set, search, iteration, and list and image
-  roots across a pause. Measure peak resident memory for a
-  table with the archive's seven rows and about 1.83 million
-  entries per row under a documented byte and element budget.
-  Verify the authored diagnostic for an allocation over budget.
-
-- **Bounded initialization of large Arcade tables.** Continue with
-  the unchanged `datetime` snapshot after compact list storage.
-  Measure the iterations in `setup(1, 5000)` and trace where the
-  standalone loop budget is consumed. Choose a bounded startup
-  execution policy and keep the regular callback watchdog covered
-  by tests. Prove that the initialized table is visible before a
-  consumer reads it. Verify the table length, first and last
-  values, and a seven-argument `getdateinzone` callback against
-  pinned MakeCode on a small table. Measure startup time and
-  memory for the original archive. Record its full native smoke
-  result or next authored diagnostic and publish the corpus delta.
+- **Bounded initialization of large Arcade tables.** Reproduce the
+  startup loop diagnostic on the unchanged `datetime` snapshot.
+  The three loop bodies in `setup(1, 5000)` account for 1,891,250
+  iterations by source inspection. Measure where the standalone
+  loop budget is consumed and choose a bounded startup execution
+  policy. Cover the regular callback watchdog with tests. Verify
+  initialization order and a seven-argument `getdateinzone` call
+  against pinned MakeCode on a small table. The full archive should
+  produce seven rows of length 1,825,520, with first column
+  `[1, 1, 3, 7, 7, 1, 1]` and last column
+  `[31, 12, 5000, 1, 1, 377, 1890492]` by source inspection.
+  Measure startup time and memory for the original archive.
+  Record its full native smoke result or next authored diagnostic
+  and publish the corpus delta.
 
 - **Per-iteration and suspending frame callback captures.** Extend the setup
   closure to bindings declared inside loops and to setup procedures
