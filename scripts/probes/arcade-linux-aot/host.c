@@ -608,6 +608,11 @@ void game_camera_precise(double x, double y) {
     game_camera_at((int32_t)floor(x), (int32_t)floor(y));
 }
 
+int32_t game_tilemap_data_scale(const struct arcade_tilemap *map) {
+    // All admitted TileMapData definitions use power-of-two sizes from 4 to 32.
+    return map->size == 4 ? 2 : map->size == 8 ? 3 : map->size == 16 ? 4 : 5;
+}
+
 void game_set_tilemap(struct arcade_tilemap *map) {
     if (!tilemap_generation) tilemap_generation = ++sprite_generation;
     tilemap = map;

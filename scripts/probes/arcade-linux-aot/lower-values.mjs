@@ -2,6 +2,7 @@
 
 export const IMAGE_REFERENCE = 'Image';
 export const BUFFER_REFERENCE = 'Buffer';
+export const TILEMAP_DATA = 'tiles.TileMapData';
 export const TILE_LOCATION = 'tile location';
 export const SPRITE_REFERENCE = 'sprite reference';
 export const SPRITE_LIST = 'Sprite[]';
@@ -18,7 +19,7 @@ export const LIST_ELEMENTS = new Map([
 export const BACKGROUND_WORKER = 'background callback';
 const TYPES = {[SCENE_KIND_INDEX]: 'struct arcade_scene_kind_index', number: 'int32_t', wide: 'int64_t', real: 'double', boolean: 'bool', text: 'struct arcade_text_value',
     [IMAGE_REFERENCE]: 'const struct arcade_image *', [BUFFER_REFERENCE]: 'struct arcade_list *',
-    [TILE_LOCATION]: 'struct arcade_tile_location',
+    [TILE_LOCATION]: 'struct arcade_tile_location', [TILEMAP_DATA]: 'struct arcade_tilemap *',
     [SPRITE_REFERENCE]: 'struct arcade_sprite_ref', [BACKGROUND_WORKER]: 'struct arcade_worker'};
 
 export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequence, temporary, numericEnums, namespaceBinding, hasImageValue, isMotionBinding, coordinateValue) {
@@ -57,6 +58,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         if (node?.kind === kinds.BooleanKeyword) return 'boolean';
         if (node?.kind === kinds.StringKeyword) return 'text';
         if (node?.getText(file) === 'tiles.Location') return TILE_LOCATION;
+        if (node?.getText(file) === TILEMAP_DATA) return TILEMAP_DATA;
         if (node?.getText(file) === 'Image') return IMAGE_REFERENCE;
         if (node?.getText(file) === 'Buffer') return BUFFER_REFERENCE;
         const list = listType(node);
@@ -302,6 +304,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             let type = null;
             if (annotation === 'Image') type = IMAGE_REFERENCE;
             else if (annotation === 'Buffer') type = BUFFER_REFERENCE;
+            else if (annotation === TILEMAP_DATA) type = TILEMAP_DATA;
             else if (annotation === 'Sprite') type = SPRITE_REFERENCE;
             else if (node.type?.kind === kinds.BooleanKeyword) type = 'boolean';
             else if (node.type?.kind === kinds.NumberKeyword || numericEnums.has(annotation)) type = 'number';
@@ -352,8 +355,12 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
                     if (item.type === element && node.elements.every(entry => infer(entry) === element)) return type;
                 }
             }
-            if (ts.isPropertyAccessExpression(node) && ['width', 'height'].includes(node.name.text) &&
-                infer(node.expression) === IMAGE_REFERENCE) return 'number';
+            if (ts.isPropertyAccessExpression(node)) {
+                const receiver = infer(node.expression);
+                const field = node.name.text;
+                if ((receiver === IMAGE_REFERENCE || receiver === TILEMAP_DATA) && ['width', 'height'].includes(field)) return 'number';
+                if (receiver === TILEMAP_DATA && field === 'scale') return 'number';
+            }
             if (ts.isElementAccessExpression(node) && !node.questionDotToken) {
                 return LIST_ELEMENTS.get(infer(node.expression))?.type ?? null;
             }
