@@ -1680,6 +1680,16 @@ frame comparisons to samples after the first screen flush.
 The unchanged `J-Han69/adventure-Nickle` source advances past its two
 prompts to the unannotated image array at line 598.
 
+The four prompt replays matched 37 sampled RGB frames. The numeric
+prompt regression matched 29 more. The full audit increased from 362
+to 363 native smoke passes out of 1,199 with every prior frame hash
+preserved. The unchanged `virtual-mad-libs` also compiled in pinned
+MakeCode. Native desktop input completed its five questions and
+displayed the first story screen. Default keyboard mode showed
+different prompt pixels in MakeCode and SDL. The evidence includes
+both prompt frames and the native trace at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-string-prompt-qualification/`.
+
 ### Next Linux Arcade capabilities
 
 - **Infer lists of image literals.** Resolve the declaration at line 598
