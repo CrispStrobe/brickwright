@@ -1,19 +1,19 @@
-# Brickwright App Store metadata
+# CrispWright App Store metadata
 
 Canonical copy for App Store Connect. Keep the TestFlight app description,
 per-build testing notes, App Store listing, and Beta App Review notes aligned with
-this file. Brickwright Lite uses permissively licensed Scratch components but is
-not a TurboWarp fork.
+this file. CrispWright (formerly Brickwright) uses permissively licensed Scratch
+components but is not a TurboWarp fork.
 
 ## TestFlight app description — en-US
 
-Brickwright turns your Mac into a hands-on lab for code, circuits, and machines.
+CrispWright turns your Mac, iPad, or iPhone into a hands-on lab for code, circuits, and machines.
 
 Build on a virtual breadboard, inspect the matching schematic, run the circuit,
 and measure what happens. Use a multimeter, function generator, oscilloscope,
 sweep tools, and design checks that point out common wiring mistakes.
 
-Program with Scratch-style blocks and Brickwright Code, work with Python,
+Program with Scratch-style blocks and CrispWright Code, work with Python,
 JavaScript, and C representations where supported, and see how a project reaches
 the machine. Pause, step, set breakpoints, watch values, and inspect pins,
 registers, memory, serial output, and instruction traces.
@@ -26,17 +26,17 @@ ask you to predict, build, run, observe, and explain in the live editor.
 The native app works offline, opens and saves .sb3 projects, and connects directly
 to supported LEGO® SPIKE™, BOOST, WeDo, and Powered Up hubs over Bluetooth.
 
-Brickwright Lite is free and open source. It combines the last permissively
-licensed Scratch codebase with Brickwright's own editors, circuit engine,
-simulators, debuggers, lessons, device runtimes, and native shell. It is not a
-TurboWarp fork and is not affiliated with Scratch, MIT, the LEGO Group, STC,
+CrispWright (formerly Brickwright) is free and open source. It combines the last
+permissively licensed Scratch codebase with CrispWright's own editors, circuit
+engine, simulators, debuggers, lessons, device runtimes, and native shell. It is
+not a TurboWarp fork and is not affiliated with Scratch, MIT, the LEGO Group, STC,
 Arduino, or Raspberry Pi. LEGO®, MINDSTORMS, SPIKE, WeDo, BOOST, Powered Up and
 Technic are trademarks of the LEGO Group, which does not sponsor, authorize or
 endorse this project.
 
 ## TestFlight app description — de-DE
 
-Brickwright macht den Mac zu einem Experimentierplatz für Code, Schaltungen und
+CrispWright macht Mac, iPad und iPhone zu einem Experimentierplatz für Code, Schaltungen und
 Maschinen.
 
 Baue auf einem virtuellen Steckbrett, betrachte den passenden Schaltplan, starte
@@ -44,7 +44,7 @@ die Simulation und miss, was geschieht. Dafür gibt es Multimeter,
 Funktionsgenerator, Oszilloskop, Sweep-Werkzeuge und Entwurfsprüfungen, die auf
 häufige Verdrahtungsfehler hinweisen.
 
-Programmiere mit Scratch-ähnlichen Blöcken und Brickwright Code, arbeite – soweit
+Programmiere mit Scratch-ähnlichen Blöcken und CrispWright Code, arbeite – soweit
 unterstützt – mit Darstellungen in Python, JavaScript und C und verfolge den Weg
 bis zur Maschine. Halte Programme an, führe sie schrittweise aus, setze
 Haltepunkte und untersuche Werte, Pins, Register, Speicher, serielle Ausgaben und
@@ -60,19 +60,19 @@ Die native App funktioniert offline, öffnet und speichert .sb3-Projekte und
 verbindet sich per Bluetooth direkt mit unterstützten LEGO® SPIKE™-, BOOST-,
 WeDo- und Powered-Up-Hubs.
 
-Brickwright Lite ist kostenlos und quelloffen. Es verbindet die letzte frei
-lizenzierte Scratch-Codebasis mit Brickwrights eigenen Editoren, Schaltungs-
-engine, Simulatoren, Debuggern, Lernpfaden, Gerätelaufzeiten und nativer App-Hülle.
-Es ist kein TurboWarp-Fork und steht in keiner Verbindung zu Scratch, MIT, der
-LEGO Gruppe, STC, Arduino oder Raspberry Pi. LEGO®, MINDSTORMS, SPIKE, WeDo,
-BOOST, Powered Up und Technic sind Marken der LEGO Gruppe, die dieses Projekt
+CrispWright (ehemals Brickwright) ist kostenlos und quelloffen. Es verbindet die
+letzte frei lizenzierte Scratch-Codebasis mit CrispWrights eigenen Editoren,
+Schaltungsengine, Simulatoren, Debuggern, Lernpfaden, Gerätelaufzeiten und nativer
+App-Hülle. Es ist kein TurboWarp-Fork und steht in keiner Verbindung zu Scratch,
+MIT, der LEGO Gruppe, STC, Arduino oder Raspberry Pi. LEGO®, MINDSTORMS, SPIKE,
+WeDo, BOOST, Powered Up und Technic sind Marken der LEGO Gruppe, die dieses Projekt
 weder sponsert noch autorisiert oder unterstützt.
 
 ## App Store description — en-US
 
 BUILD CIRCUITS. PROGRAM MACHINES. SEE HOW THEY WORK.
 
-Brickwright is an open-source studio for learning and creating with code,
+CrispWright is an open-source studio for learning and creating with code,
 electronics, simulation, and real devices.
 
 BUILD AND MEASURE CIRCUITS
@@ -82,7 +82,7 @@ oscilloscope, sweeps, and design checks to turn invisible electrical behavior
 into evidence you can inspect.
 
 PROGRAM AT YOUR LEVEL
-Start with Scratch-style blocks or Brickwright Code. Work with Python,
+Start with Scratch-style blocks or CrispWright Code. Work with Python,
 JavaScript, and C representations where the project supports them, while clear
 labels distinguish editable source from generated views. One workspace keeps
 the program, circuit, controls, and machine together.
@@ -106,12 +106,12 @@ blocks and code.
 
 NATIVE, OFFLINE, AND OPEN
 Work without a browser, open and save .sb3 projects, and keep the tools and
-included examples available offline. Brickwright Lite is free and open source.
-It combines permissively licensed Scratch components with Brickwright's own
-editors, circuit engine, simulations, debuggers, lessons, device runtimes, and
-native shell. It is not a TurboWarp fork.
+included examples available offline. CrispWright (formerly Brickwright) is free
+and open source. It combines permissively licensed Scratch components with
+CrispWright's own editors, circuit engine, simulations, debuggers, lessons, device
+runtimes, and native shell. It is not a TurboWarp fork.
 
-Brickwright is not affiliated with or endorsed by Scratch, MIT, the LEGO Group,
+CrispWright is not affiliated with or endorsed by Scratch, MIT, the LEGO Group,
 STC, Arduino, or Raspberry Pi, nor by the makers of the circuit file formats it
 imports and exports (KiCad, EasyEDA, EAGLE, LTspice). LEGO®, MINDSTORMS, SPIKE,
 WeDo, BOOST, Powered Up and Technic are trademarks of the LEGO Group, which does
@@ -122,7 +122,7 @@ their owners.
 
 SCHALTUNGEN BAUEN. MASCHINEN PROGRAMMIEREN. VERSTEHEN, WAS GESCHIEHT.
 
-Brickwright ist ein quelloffenes Studio zum Lernen und Gestalten mit Code,
+CrispWright ist ein quelloffenes Studio zum Lernen und Gestalten mit Code,
 Elektronik, Simulation und echten Geräten.
 
 SCHALTUNGEN BAUEN UND MESSEN
@@ -132,7 +132,7 @@ Multimeter, Funktionsgenerator, Oszilloskop, Sweeps und Entwurfsprüfungen
 sichtbar.
 
 PROGRAMMIEREN AUF DEINEM NIVEAU
-Beginne mit Scratch-ähnlichen Blöcken oder Brickwright Code. Nutze Python-,
+Beginne mit Scratch-ähnlichen Blöcken oder CrispWright Code. Nutze Python-,
 JavaScript- und C-Darstellungen, soweit das jeweilige Projekt sie unterstützt.
 Eindeutige Hinweise unterscheiden bearbeitbaren Quelltext von erzeugten
 Ansichten. Ein Arbeitsbereich hält Programm, Schaltung, Bedienelemente und
@@ -157,12 +157,12 @@ Code.
 
 NATIV, OFFLINE UND OFFEN
 Arbeite ohne Browser, öffne und speichere .sb3-Projekte und nutze Werkzeuge sowie
-Beispiele offline. Brickwright Lite ist kostenlos und quelloffen. Es verbindet
-frei lizenzierte Scratch-Komponenten mit Brickwrights eigenen Editoren,
+Beispiele offline. CrispWright (ehemals Brickwright) ist kostenlos und quelloffen.
+Es verbindet frei lizenzierte Scratch-Komponenten mit CrispWrights eigenen Editoren,
 Schaltungsengine, Simulationen, Debuggern, Lernpfaden, Gerätelaufzeiten und
 nativer App-Hülle. Es ist kein TurboWarp-Fork.
 
-Brickwright steht in keiner Verbindung zu Scratch, MIT, der LEGO Gruppe, STC,
+CrispWright steht in keiner Verbindung zu Scratch, MIT, der LEGO Gruppe, STC,
 Arduino oder Raspberry Pi und wird von diesen nicht unterstützt, ebenso wenig
 von den Herstellern der Schaltungs-Dateiformate, die es importiert und
 exportiert (KiCad, EasyEDA, EAGLE, LTspice). LEGO®, MINDSTORMS, SPIKE, WeDo,
