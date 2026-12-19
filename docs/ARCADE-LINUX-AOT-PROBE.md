@@ -2086,6 +2086,13 @@ namespace. Both larger legacy-gallery projects compile with pinned
 MakeCode. Circle reaches a class-valued result. Bigger Tilemaps reaches
 a result switch whose five enum cases lack a fallback path.
 
+All 271 Arcade unit tests passed. Fifteen headless replays matched 223
+MakeCode frames. The 1,199-snapshot corpus audit found
+397 native smoke passes and preserved the frame hashes of all
+395 prior passes. Pinned offline PXT compiled all
+2 new passes. VPS evidence is at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-scope-motion-gallery-followup/`.
+
 ### Next Linux Arcade capabilities
 
 - **Versioned package gaps.** Rank the exact dependency and version groups
