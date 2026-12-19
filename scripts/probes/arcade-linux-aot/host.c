@@ -4602,15 +4602,22 @@ void game_sprite_say_legacy(unsigned slot, const char16_t *value, int32_t durati
     raster_legacy_speech(speech, &sprites[bubble.slot]);
 }
 
-static bool legacy_speech_draw_expired(const struct arcade_sprite *owner, unsigned depth) {
+static bool legacy_speech_draw_expired(const struct arcade_sprite *owner) {
     return owner->legacy_speech && !(owner->flags & ARCADE_INVISIBLE) && owner->speech_deadline &&
-        clock_millis + (depth == current_dialog_depth()) >= owner->speech_deadline;
+        clock_millis >= owner->speech_deadline - 1;
 }
 
 static void expire_legacy_speech_for_draw(unsigned depth) {
     for (unsigned index = draw_count; index > 0; index--) {
         struct arcade_sprite *owner = &sprites[creation_order[index - 1]];
-        if (owner->dialog_depth == depth && legacy_speech_draw_expired(owner, depth)) {
+        if (owner->dialog_depth == depth && legacy_speech_draw_expired(owner)) {
+            struct arcade_legacy_speech *speech = owner->legacy_speech;
+            if (live_sprite_ref(speech->bubble) && sprites[speech->bubble.slot].dialog_depth != current_dialog_depth()) {
+                // PXT destroys in the active scene. A covered ghost stays
+                // attached to the scene that actually owns its render object.
+                destroy_sprite_in_scene(speech->bubble.slot);
+                speech->bubble = (struct arcade_sprite_ref){0};
+            }
             clear_legacy_speech(owner);
             owner->speech_deadline = 0;
         }
@@ -4626,7 +4633,7 @@ static void update_legacy_speech(unsigned depth, const struct arcade_camera *vie
             clear_legacy_speech(owner);
             continue;
         }
-        const bool draw_expired = legacy_speech_draw_expired(owner, depth);
+        const bool draw_expired = legacy_speech_draw_expired(owner);
         if (draw_expired || (speech->timed && (int64_t)clock_millis >= speech->end)) {
             clear_legacy_speech(owner);
             if (draw_expired) owner->speech_deadline = 0;
