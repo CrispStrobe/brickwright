@@ -1416,7 +1416,7 @@ game_continue_after_tile_move(${resume});`));
         }
         if (!ts.isBinaryExpression(node)) return false;
         const operator = name(node.operatorToken);
-        return operator === '/' || COORDINATE_ARITHMETIC.has(operator) &&
+        return operator === '/' || (operator === '||' || COORDINATE_ARITHMETIC.has(operator)) &&
             (coordinateOperand(node.left, scope) || coordinateOperand(node.right, scope));
     }
 
@@ -1449,8 +1449,11 @@ game_continue_after_tile_move(${resume});`));
         if (ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.MinusToken) {
             return readsMotionValue(node.operand, scope);
         }
-        if (ts.isBinaryExpression(node) && COORDINATE_ARITHMETIC.has(name(node.operatorToken))) {
-            return readsMotionValue(node.left, scope) || readsMotionValue(node.right, scope);
+        if (ts.isBinaryExpression(node)) {
+            if (node.operatorToken.kind === ts.SyntaxKind.BarBarToken) return coordinateOperand(node, scope);
+            if (COORDINATE_ARITHMETIC.has(name(node.operatorToken))) {
+                return readsMotionValue(node.left, scope) || readsMotionValue(node.right, scope);
+            }
         }
         return Boolean(motionMath(node, scope) || realProcedureCall(node, scope));
     }
@@ -1484,6 +1487,9 @@ game_continue_after_tile_move(${resume});`));
             return `game_sprite_coordinate(${slot}, ARCADE_COORD_${member.toUpperCase()})`;
         }
         const operator = name(node.operatorToken);
+        if (operator === '||') {
+            return values.numericFallback(coordinateExpression(node.left, scope), coordinateExpression(node.right, scope), 'real').code;
+        }
         return orderedCoordinates([node.left, node.right], scope, ([left, right]) =>
             operator === '%' ? `fmod((${left}), (${right}))` : `((${left}) ${operator} (${right}))`);
     }
@@ -1523,7 +1529,8 @@ game_continue_after_tile_move(${resume});`));
             if (operator === '|' && ts.isNumericLiteral(form.right) && Number(form.right.text) === 0) {
                 return {type: 'number', code: `game_to_int32(${coordinateExpression(form.left, scope)})`};
             }
-            if (COORDINATE_ARITHMETIC.has(operator) && readsMotionValue(form, scope)) {
+            if ((operator === '||' && coordinateOperand(form, scope)) ||
+                (COORDINATE_ARITHMETIC.has(operator) && readsMotionValue(form, scope))) {
                 return {type: 'real', code: coordinateExpression(form, scope)};
             }
             const compare = COUNTDOWN_COMPARISONS.get(operator);

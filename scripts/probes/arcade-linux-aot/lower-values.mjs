@@ -118,6 +118,12 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         return {type: 'number', code};
     }
 
+    function numericFallback (left, right, type) {
+        const saved = temporary(type);
+        const truthy = type === 'real' ? `${saved} != 0 && !isnan(${saved})` : `${saved} != 0`;
+        return {type, code: `((${saved} = (${left})), (${truthy}) ? ${saved} : (${right}))`};
+    }
+
     function expression (node, scope, expectedType) {
         if (ts.isParenthesizedExpression(node)) return expression(node.expression, scope, expectedType);
         if (expectedType === 'real') {
@@ -231,6 +237,10 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             }
             const left = expression(node.left, scope);
             const right = expression(node.right, scope);
+            if (op === kinds.BarBarToken && [left.type, right.type].every(type => type === 'number' || type === 'real')) {
+                const type = left.type === 'real' || right.type === 'real' ? 'real' : 'number';
+                return numericFallback(requireType(node.left, left, type), requireType(node.right, right, type), type);
+            }
             const orderedPair = emit => sequence([node.left, node.right], [left, right], emit);
             if (op === kinds.PercentToken) {
                 requireType(node.left, left, 'number');
@@ -355,8 +365,11 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             if (ts.isBinaryExpression(node)) {
                 const op = node.operatorToken.kind;
                 if (ordered.has(op) || equality.has(op)) return 'boolean';
-                if (logical.has(op)) return combine(infer(node.left), infer(node.right)) === IMAGE_REFERENCE ?
-                    IMAGE_REFERENCE : 'boolean';
+                if (logical.has(op)) {
+                    const type = combine(infer(node.left), infer(node.right));
+                    if (type === IMAGE_REFERENCE || op === kinds.BarBarToken && (type === 'number' || type === 'real')) return type;
+                    return 'boolean';
+                }
                 if (op === kinds.PlusToken) {
                     const left = infer(node.left), right = infer(node.right);
                     if (left === 'text' || right === 'text') return 'text';
@@ -597,6 +610,6 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         return ts.isBinaryExpression(node) && namespaceBinding(node.left, scope) ? assignment(node, scope) : null;
     }
 
-    return {expression, condition, emptyImage, inferResult, requireType, declaration, declare, declareBinding, stateDeclaration, parameter, parameterType, handlerType, handlerArity, handlerTypes, isWorkerType, listType,
+    return {expression, numericFallback, condition, emptyImage, inferResult, requireType, declaration, declare, declareBinding, stateDeclaration, parameter, parameterType, handlerType, handlerArity, handlerTypes, isWorkerType, listType,
         assignment, assignNamespace, update, isUpdate, iteratorBinding, mutableValue, writeBinding, cType: type => LIST_ELEMENTS.has(type) ? 'struct arcade_list *' : handlerArity(type) ? type : TYPES[type]};
 }

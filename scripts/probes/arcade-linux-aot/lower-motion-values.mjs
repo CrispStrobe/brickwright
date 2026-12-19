@@ -89,9 +89,14 @@ export function motionValueDeclarations (ts, file, coordinates, arithmetic, proc
         if (ts.isConditionalExpression(node)) {
             return readsMotion(node.whenTrue, boundary) || readsMotion(node.whenFalse, boundary);
         }
-        if (ts.isBinaryExpression(node) && arithmetic.has(node.operatorToken.getText(file))) {
-            return boundary && node.operatorToken.kind === ts.SyntaxKind.SlashToken ||
-                readsMotion(node.left, boundary) || readsMotion(node.right, boundary);
+        if (ts.isBinaryExpression(node)) {
+            if (node.operatorToken.kind === ts.SyntaxKind.BarBarToken) {
+                return readsMotion(node.left, true) || readsMotion(node.right, true);
+            }
+            if (arithmetic.has(node.operatorToken.getText(file))) {
+                return boundary && node.operatorToken.kind === ts.SyntaxKind.SlashToken ||
+                    readsMotion(node.left, boundary) || readsMotion(node.right, boundary);
+            }
         }
         if (!ts.isCallExpression(node) || node.questionDotToken || node.typeArguments) return false;
         const callee = calledDefinition(node);

@@ -2716,6 +2716,35 @@ test('fractional procedure signatures propagate through calls, returns and store
     assert.match(c, /game_number_round\(value_0, ARCADE_FLOOR/);
 });
 
+test('Arcade numeric fallback returns either operand and keeps the right call lazy', () => {
+    const source = [
+        'function next() { return 7 }',
+        'function select(value: number) { return value++ || next() }',
+        'scene.setBackgroundColor(select(3))'
+    ].join('\n');
+    const c = lowerArcadeProbe(source, 'numeric-fallback.ts');
+    assert.match(c, /int32_t arcade_procedure_1\(int32_t value_\d+\)/);
+    assert.match(c, /return \(\((arcade_argument_\d+) = \(arcade_update_number\(&value_\d+, 1, true, __FILE__, __LINE__\)\)\), \(\1 != 0\) \? \1 : \(arcade_procedure_0\(\)\)\);/);
+});
+
+test('Arcade numeric fallback propagates fractional centers through procedure parameters', () => {
+    const source = [
+        'function center(offset: number, width: number) { return offset + 0.5 * width }',
+        'function origin(art: Image, offset: number, x: number) {',
+        '    x = x || center(offset, art.width)',
+        '    return x',
+        '}',
+        'const canvas = img`7 7 7`',
+        'const originX = origin(canvas, 10, 0)',
+        'scene.setBackgroundColor(Math.floor(originX))'
+    ].join('\n');
+    const c = lowerArcadeProbe(source, 'fallback-center.ts');
+    assert.match(c, /double arcade_procedure_0\(int32_t value_\d+, int32_t value_\d+\)/);
+    assert.match(c, /double arcade_procedure_1\(const struct arcade_image \* value_\d+, int32_t value_\d+, double value_\d+\)/);
+    assert.match(c, /\((arcade_argument_\d+) != 0 && !isnan\(\1\)\) \? \1 : \(arcade_procedure_0\(/);
+    assert.match(c, /static double value_\d+;/);
+});
+
 test('fractional returns respect lexical names, integer projections and callback boundaries', () => {
     const source = [
         'let angle = 0',
