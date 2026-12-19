@@ -62,6 +62,20 @@ int32_t game_list_length(const struct arcade_list *list) {
     return list ? (int32_t)list->length : 0;
 }
 
+int32_t game_list_number_index_of(const struct arcade_list *list, int32_t number, int32_t from,
+                                  const char *source, int line) {
+    if (!list) {
+        SDL_SetError("%s:%d: Cannot search an uninitialized Arcade list", source, line);
+        fail("Search Arcade list");
+        return -1;
+    }
+    const int64_t start = from < 0 ? (int64_t)list->length + from : from;
+    for (size_t index = start < 0 ? 0 : (size_t)start; index < list->length; ++index) {
+        if (list->items[index].number == number) return (int32_t)index;
+    }
+    return -1;
+}
+
 static void require_list_index(const struct arcade_list *list, int32_t index, const char *source, int line) {
     if (!list || index < 0 || (size_t)index >= list->length) {
         SDL_SetError("%s:%d: Arcade list index %d is out of bounds", source, line, index);

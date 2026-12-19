@@ -1197,12 +1197,27 @@ game_continue_after_tile_move(${resume});`));
             `game_list_set(${receiver}, ${offset}, ${packListValue(field, value)}, __FILE__, __LINE__)`) + ';';
     }
 
+    function listIndexOf (form, list, scope) {
+        const [item, from] = call(form, form.arguments.length === 2 ? 2 : 1);
+        if (list.type !== NUMBER_LIST) refuse(form, 'Use indexOf on a numeric Arcade list.');
+        const nodes = [form.expression.expression, item];
+        const args = [list, listValue(item, scope, 'number')];
+        if (from) {
+            nodes.push(from);
+            args.push(listValue(from, scope, 'number'));
+        }
+        const code = sequence(nodes, args, ([receiver, value, start = '0']) =>
+            `game_list_number_index_of(${receiver}, ${value}, ${start}, __FILE__, __LINE__)`);
+        return {type: 'number', code};
+    }
+
     function listMethod (form, scope) {
         const method = form.expression;
         if (!ts.isPropertyAccessExpression(method)) return null;
         const list = listExpression(method.expression, scope);
         if (!list) return null;
         if (method.questionDotToken) refuse(method, 'Update an Arcade list directly.');
+        if (method.name.text === 'indexOf') return '(void)' + listIndexOf(form, list, scope).code + ';';
         if (method.name.text === 'shift') {
             call(form, 0);
             return `(void)game_list_shift(${list.code}, true, __FILE__, __LINE__);`;
@@ -1610,6 +1625,13 @@ game_continue_after_tile_move(${resume});`));
         }
         const api = name(form.expression);
         const member = form.expression;
+        if (ts.isPropertyAccessExpression(member) && member.name.text === 'indexOf') {
+            const list = listExpression(member.expression, scope);
+            if (list) {
+                if (member.questionDotToken) refuse(member, 'Search an Arcade list directly.');
+                return listIndexOf(form, list, scope);
+            }
+        }
         if (motionMath(form, scope)) return {type: 'real', code: coordinateExpression(form, scope)};
         if (api === 'image.create' && !functions.has(api) && !scope.has('image') && !sprites.has('image') &&
             !callbackSprites.has('image') && !namespaceBinding(member.expression, scope) && !imageAssets.has('image')) {
@@ -2702,6 +2724,9 @@ game_continue_after_tile_move(${resume});`));
             continue;
         }
         if (ts.isVariableStatement(statement)) {
+            if (statement.declarationList.declarations.length !== 1) {
+                refuse(statement, 'Declare each top-level Arcade value in its own statement.');
+            }
             const [declaration] = statement.declarationList.declarations;
             const initializer = declaration.initializer;
             const prompt = initializer && promptCall(initializer);
@@ -3060,7 +3085,7 @@ game_continue_after_tile_move(${resume});`));
             if (isLoop(node)) return false;
         }
         value.intervalMember = value.symbol;
-        intervalActivation.fields.push({type: value.type, member: value.intervalMember});
+        intervalActivation.fields.push({type: value.type, storage: storageType(value), member: value.intervalMember});
         value.symbol = 'interval_context->' + value.intervalMember;
         return true;
     }
@@ -3738,7 +3763,11 @@ ${located(statement.expression, `while (${test});`)}`);
         ]));
     }
 
-    function persistFiberValue (fiber, value, type = values.cType(value.type)) {
+    function storageType (value) {
+        return value.state ? 'struct arcade_scalar_state' : values.cType(value.type);
+    }
+
+    function persistFiberValue (fiber, value, type = storageType(value)) {
         fiber.fields.push(`${type} ${value.symbol};`);
         if (type === 'struct arcade_sprite_ref') (fiber.spriteFields ||= []).push(value.symbol);
         if (value.type === IMAGE_REFERENCE) (fiber.imageFields ||= []).push(value.symbol);
@@ -3791,7 +3820,7 @@ if (game_has_ended()) goto arcade_script_end;`;
             if (lines.some(line => line.includes('arcade_call_number_pair_handler('))) procedure.dispatchesHandler = true;
             const fields = intervalActivation?.fields;
             if (!fields?.length) return lines;
-            intervalDeclarations.push(`struct ${type} ${body(fields.map(field => `${values.cType(field.type)} ${field.member};`))};`);
+            intervalDeclarations.push(`struct ${type} ${body(fields.map(field => `${field.storage} ${field.member};`))};`);
             // A setup may use fields only for ordinary code if all its registrations were unreachable.
             if (intervalActivation.registers) {
                 const roots = [];
@@ -3840,6 +3869,54 @@ if (game_has_ended()) goto arcade_script_end;`;
         return body([...bindings, ...effects]);
     }
 
+    function localDeclaration (bar, statement, scope, fiber) {
+        const source = statement.declarationList.declarations.length === 1 ? statement : bar;
+        const prompt = bar.initializer && promptCall(bar.initializer);
+        if (prompt) {
+            const promptScope = new Map(scope);
+            const value = values.declareBinding(bar, scope, promptInitializer(prompt), true);
+            if (fiber) persistFiberValue(fiber, value);
+            return located(source, entryPromptEffect(prompt, promptScope, fiber, value));
+        }
+        if (isPlayerSelector(bar.initializer)) {
+            if (statement.declarationList.declarations.length !== 1) {
+                refuse(bar, 'Declare the Arcade player in its own statement.');
+            }
+            declarePlayer(statement, scope);
+            return '';
+        }
+        const playerLookup = isPlayerSpriteLookup(bar.initializer);
+        if (playerLookup || isStatusInitializer(bar.initializer) || isStatusLookup(bar.initializer) || isSpriteInitializer(bar.initializer)) {
+            const status = isStatusInitializer(bar.initializer) || isStatusLookup(bar.initializer);
+            if (!ts.isIdentifier(bar.name) ||
+                scope.has(bar.name.text) || reserved.has(bar.name.text) ||
+                bar.type && !['Sprite', status ? 'StatusBarSprite' : 'TextSprite'].includes(name(bar.type))) {
+                refuse(statement, 'Declare one local Arcade sprite or status bar with a unique name.');
+            }
+            const storage = {name: bar.name.text, type: SPRITE_REFERENCE, mutable: false,
+                symbol: (status ? 'arcade_local_status_' : 'arcade_local_sprite_') + spriteLocalCount++};
+            const captured = !status && intervalBinding(storage, statement);
+            if (fiber) persistFiberValue(fiber, storage, 'struct arcade_sprite_ref');
+            const id = storage.symbol;
+            const lookup = playerLookup || isStatusLookup(bar.initializer);
+            if (!lookup && !canCreateInCallback(bar.initializer)) {
+                refuse(statement, 'This sprite creation is outside the callback subset.');
+            }
+            const symbol = `game_resolve_sprite(${id}, __FILE__, __LINE__)`;
+            const init = lookup ? `${id} = ${playerLookup ? playerSprite(bar.initializer, scope) : statusLookup(bar.initializer, scope)};` :
+                createSprite(bar.initializer, {managed: true, slot: id}, scope);
+            scope.set(bar.name.text, captured ? storage :
+                {name: bar.name.text, symbol, ref: id, type: status ? 'status' : 'sprite', mutable: false});
+            const declaration = fiber || captured ? '' : lookup ? 'struct arcade_sprite_ref ' : `struct arcade_sprite_ref ${id}; `;
+            return located(source, declaration + init + ` (void)${id};`);
+        }
+        const value = values.declareBinding(bar, scope, undefined, true);
+        const type = storageType(value);
+        const captured = intervalBinding(value, statement);
+        if (fiber) persistFiberValue(fiber, value);
+        return located(source, `${fiber || captured ? '' : type + ' '}${value.symbol} = ${value.initializer}; (void)${value.symbol};`);
+    }
+
     function statements (block, scope, callback = false, allowTone = false, inLoop = false, fiber = null, inSwitch = false) {
         // The supported game-over operation ends the script. A branch gets its own block.
         const finish = block.statements.findIndex(statement =>
@@ -3847,48 +3924,8 @@ if (game_has_ended()) goto arcade_script_end;`;
         const reachable = finish < 0 ? block.statements : block.statements.slice(0, finish + 1);
         return reachable.map((statement, index) => {
             if (ts.isVariableStatement(statement)) {
-                const [bar] = statement.declarationList.declarations;
-                const prompt = bar.initializer && promptCall(bar.initializer);
-                if (prompt) {
-                    const promptScope = new Map(scope);
-                    const value = values.declaration(statement, scope, promptInitializer(prompt));
-                    if (fiber) persistFiberValue(fiber, value);
-                    return located(statement, entryPromptEffect(prompt, promptScope, fiber, value));
-                }
-                if (isPlayerSelector(bar.initializer)) {
-                    declarePlayer(statement, scope);
-                    return '';
-                }
-                const playerLookup = isPlayerSpriteLookup(bar.initializer);
-                if (playerLookup || isStatusInitializer(bar.initializer) || isStatusLookup(bar.initializer) || isSpriteInitializer(bar.initializer)) {
-                    const status = isStatusInitializer(bar.initializer) || isStatusLookup(bar.initializer);
-                    if (statement.modifiers || statement.declarationList.declarations.length !== 1 || !ts.isIdentifier(bar.name) ||
-                        scope.has(bar.name.text) || reserved.has(bar.name.text) ||
-                        bar.type && !['Sprite', status ? 'StatusBarSprite' : 'TextSprite'].includes(name(bar.type))) {
-                        refuse(statement, 'Declare one local Arcade sprite or status bar with a unique name.');
-                    }
-                    const storage = {name: bar.name.text, type: SPRITE_REFERENCE, mutable: false,
-                        symbol: (status ? 'arcade_local_status_' : 'arcade_local_sprite_') + spriteLocalCount++};
-                    const captured = !status && intervalBinding(storage, statement);
-                    if (fiber) persistFiberValue(fiber, storage, 'struct arcade_sprite_ref');
-                    const id = storage.symbol;
-                    const lookup = playerLookup || isStatusLookup(bar.initializer);
-                    if (!lookup && !canCreateInCallback(bar.initializer)) {
-                        refuse(statement, 'This sprite creation is outside the callback subset.');
-                    }
-                    const symbol = `game_resolve_sprite(${id}, __FILE__, __LINE__)`;
-                    const init = lookup ? `${id} = ${playerLookup ? playerSprite(bar.initializer, scope) : statusLookup(bar.initializer, scope)};` :
-                        createSprite(bar.initializer, {managed: true, slot: id}, scope);
-                    scope.set(bar.name.text, captured ? storage :
-                        {name: bar.name.text, symbol, ref: id, type: status ? 'status' : 'sprite', mutable: false});
-                    const declaration = fiber || captured ? '' : lookup ? 'struct arcade_sprite_ref ' : `struct arcade_sprite_ref ${id}; `;
-                    return located(statement, declaration + init + ` (void)${id};`);
-                }
-                const value = values.declaration(statement, scope);
-                const type = values.cType(value.type);
-                const captured = intervalBinding(value, statement);
-                if (fiber) persistFiberValue(fiber, value);
-                return located(statement, `${fiber || captured ? '' : type + ' '}${value.symbol} = ${value.initializer}; (void)${value.symbol};`);
+                if (statement.modifiers) refuse(statement, 'Declare local Arcade values with let or const.');
+                return statement.declarationList.declarations.map(node => localDeclaration(node, statement, scope, fiber)).join('\n');
             }
             if (isLoop(statement)) return loopStatement(statement, scope, callback, fiber);
             if (ts.isReturnStatement(statement)) {

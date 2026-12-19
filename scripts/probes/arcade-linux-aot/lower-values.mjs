@@ -149,7 +149,8 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             }
             const candidate = undefinedValue(node.right, scope) ? node.left :
                 undefinedValue(node.left, scope) ? node.right : null;
-            const binding = candidate && namespaceBinding(candidate, scope);
+            const binding = candidate && (namespaceBinding(candidate, scope) ??
+                (ts.isIdentifier(candidate) ? scope.get(candidate.text) : null));
             if (binding?.state) {
                 return {type: 'boolean', code: equality.get(node.operatorToken.kind) === '==' ?
                     `!${binding.symbol}.defined` : `${binding.symbol}.defined`};
@@ -168,7 +169,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         if (ts.isIdentifier(node)) {
             const found = lookup(node, scope);
             if (found.type === NUMBER_PAIR_HANDLER) refuse(node, 'Use an Arcade handler in an assignment or call.');
-            return {type: found.type, code: found.symbol};
+            return {type: found.type, code: readBinding(found)};
         }
         if (node.kind === kinds.NullKeyword) {
             return {type: TILE_LOCATION, code: '(struct arcade_tile_location){0}', isNull: true};
@@ -283,6 +284,8 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             else if (node.type?.kind === kinds.StringKeyword) type = 'text';
             else if (node.type) type = listType(node.type);
             else if (node.initializer) type = infer(node.initializer);
+            else if (ts.isVariableDeclaration(node) && (node.parent.flags & ts.NodeFlags.Let) &&
+                ts.isBlock(node.parent.parent.parent)) type = 'number';
             inferredBindings.set(node, type);
             return type;
         }
@@ -318,8 +321,12 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             if (node.kind === kinds.NullKeyword) return empty;
             if (ts.isIdentifier(node)) return identifierType(node) ?? (node.text === 'undefined' ? empty : null);
             if (imageSource(node)) return IMAGE_REFERENCE;
-            if (ts.isArrayLiteralExpression(node) && node.elements.length &&
-                node.elements.every(item => infer(item) === IMAGE_REFERENCE)) return IMAGE_LIST;
+            if (ts.isArrayLiteralExpression(node) && node.elements.length) {
+                const element = infer(node.elements[0]);
+                for (const [type, item] of LIST_ELEMENTS) {
+                    if (item.type === element && node.elements.every(entry => infer(entry) === element)) return type;
+                }
+            }
             if (ts.isPropertyAccessExpression(node) && ['width', 'height'].includes(node.name.text) &&
                 infer(node.expression) === IMAGE_REFERENCE) return 'number';
             if (ts.isElementAccessExpression(node) && !node.questionDotToken) {
@@ -336,6 +343,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
                     if (target.name.text === 'shift' || target.name.text === '_pickRandom') {
                         return LIST_ELEMENTS.get(receiver)?.type ?? null;
                     }
+                    if (receiver === NUMBER_LIST && target.name.text === 'indexOf') return 'number';
                 }
                 return callType(node);
             }
@@ -388,14 +396,28 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
     }
 
     function declare (list, scope, suppliedInitializer) {
-        const [node] = list.declarations;
-        if (list.declarations.length !== 1 ||
-            !(list.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const)) ||
-            !ts.isIdentifier(node.name) || node.exclamationToken ||
-            !node.initializer && (node.type?.getText(file) !== 'Image' || !(list.flags & ts.NodeFlags.Let))) {
-            refuse(list, 'Declare one initialized let or const value.');
+        if (list.declarations.length !== 1) refuse(list, 'Declare one initialized let or const value.');
+        return declareBinding(list.declarations[0], scope, suppliedInitializer);
+    }
+
+    function declareBinding (node, scope, suppliedInitializer, allowUndefinedScalar = false) {
+        const list = node.parent;
+        if (!(list.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const)) ||
+            !ts.isIdentifier(node.name) || node.exclamationToken) {
+            refuse(node, 'Declare an Arcade binding with let or const and an identifier.');
         }
         const annotation = isMotionBinding(node) ? 'real' : declaredType(node.type);
+        if (!node.initializer) {
+            if (!(list.flags & ts.NodeFlags.Let)) refuse(node, 'Initialize each Arcade const.');
+            if (allowUndefinedScalar && (!annotation || annotation === 'number' || annotation === 'boolean')) {
+                const type = annotation || 'number';
+                const value = {...binding(node.name, scope), type, mutable: true, state: true,
+                    initializer: '(struct arcade_scalar_state){0}'};
+                scope.set(value.name, value);
+                return value;
+            }
+            if (annotation !== IMAGE_REFERENCE) refuse(node, 'Initialize this Arcade value when declaring it.');
+        }
         const runtimeImage = !annotation && node.initializer && (list.flags & ts.NodeFlags.Let) &&
             hasImageValue(node.initializer, scope);
         const initial = suppliedInitializer ?? (node.initializer ?
@@ -571,6 +593,6 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         return ts.isBinaryExpression(node) && namespaceBinding(node.left, scope) ? assignment(node, scope) : null;
     }
 
-    return {expression, condition, emptyImage, inferResult, requireType, declaration, declare, stateDeclaration, parameter, parameterType, handlerType, isWorkerType, listType,
+    return {expression, condition, emptyImage, inferResult, requireType, declaration, declare, declareBinding, stateDeclaration, parameter, parameterType, handlerType, isWorkerType, listType,
         assignment, assignNamespace, update, isUpdate, iteratorBinding, mutableValue, writeBinding, cType: type => LIST_ELEMENTS.has(type) ? 'struct arcade_list *' : TYPES[type]};
 }

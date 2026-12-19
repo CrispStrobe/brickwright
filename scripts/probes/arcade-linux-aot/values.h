@@ -78,7 +78,7 @@ struct arcade_scalar_state {
 
 static inline int32_t arcade_read_state(const struct arcade_scalar_state *state, const char *source, int line) {
     if (!state->defined) {
-        fprintf(stderr, "%s:%d: Read an undefined Arcade namespace value.\n", source, line);
+        fprintf(stderr, "%s:%d: Read an undefined Arcade scalar value.\n", source, line);
         exit(EXIT_FAILURE);
     }
     return state->value;

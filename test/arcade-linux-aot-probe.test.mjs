@@ -3110,3 +3110,40 @@ scene.setBackgroundImage(make(original))
 `;
     assert.throws(() => lowerArcadeProbe(source), /Use an Image binding name other than “img”/);
 });
+
+test('Arcade local declaration groups keep per-binding initialization and undefined state', () => {
+    const c = lowerArcadeProbe(`
+function height(option: boolean) {
+    let result, offset = 2
+    const base = offset + 5, extra = base + 11
+    if (option) result = extra
+    if (result === undefined) result = offset
+    return result
+}
+scene.setBackgroundColor(height(false))
+`);
+    assert.match(c, /struct arcade_scalar_state (value_\d+) = \(struct arcade_scalar_state\)\{0\};/);
+    assert.match(c, /arcade_write_state\(&value_\d+, value_\d+\);/);
+    assert.match(c, /!value_\d+\.defined/);
+    assert.match(c, /return arcade_read_state\(&value_\d+,/);
+    assert.throws(() => lowerArcadeProbe(`
+function load() {
+    const first = later, later = 1
+    scene.setBackgroundColor(first)
+}
+load()
+`), /Arcade value “later” is outside this scope/);
+});
+
+test('Arcade numeric list search checks receiver type and arity before emitting C', () => {
+    const numeric = `function find(numbers: number[]): number {
+        return numbers.indexOf(7, -2)
+    }
+    const numbers: number[] = [7, 2, 7]
+    scene.setBackgroundColor(find(numbers))`;
+    assert.match(lowerArcadeProbe(numeric), /game_list_number_index_of\(value_\d+, 7, -2, __FILE__, __LINE__\)/);
+    assert.throws(() => lowerArcadeProbe(numeric.replace('7, -2', '7, -2, 1')), /Expected an Arcade call with 1 argument/);
+    const images = `const pictures: Image[] = [img\`2\`]
+    scene.setBackgroundColor(pictures.indexOf(7))`;
+    assert.throws(() => lowerArcadeProbe(images), /Use indexOf on a numeric Arcade list/);
+});
