@@ -5096,6 +5096,71 @@ static void draw_hud(SDL_Renderer *renderer) {
 #include "status-bar-host.inc"
 #include "finish-host.inc"
 
+enum { MAX_RENDER_CALLBACKS = 16, ON_PAINT_Z = -20, ON_SHADE_Z = 80 };
+static struct render_callback {
+    void (*run)(void *);
+    uint64_t generation;
+    int32_t z;
+} render_callbacks[MAX_RENDER_CALLBACKS];
+static unsigned render_callback_count;
+
+void game_register_render_callback(void (*run)(void *), bool shade) {
+    if (render_callback_count == MAX_RENDER_CALLBACKS) {
+        SDL_SetError("Too many Arcade render callbacks");
+        fail("Register Arcade render callback");
+    }
+    render_callbacks[render_callback_count++] = (struct render_callback){
+        run, ++sprite_generation, shade ? ON_SHADE_Z : ON_PAINT_Z
+    };
+}
+
+static int32_t clamp_paint_coordinate(int32_t value) {
+    // Pinned screen.fillRect uses the same clamped signed coordinate packing as Image.fillRect.
+    return smaller64(larger64(value, -30000), 30000);
+}
+
+void game_render_fill(void *target, int32_t x, int32_t y, int32_t width, int32_t height, int32_t ink) {
+    x = clamp_paint_coordinate(x);
+    y = clamp_paint_coordinate(y);
+    width = clamp_paint_coordinate(width);
+    height = clamp_paint_coordinate(height);
+    const int32_t left = larger64(x, 0), top = larger64(y, 0);
+    const int32_t right = smaller64(x + width, WIDTH), bottom = smaller64(y + height, HEIGHT);
+    if (left >= right || top >= bottom) return;
+    const SDL_Rect region = {left, top, right - left, bottom - top};
+    color(target, (unsigned)ink & 15);
+    if (SDL_RenderFillRect(target, &region) < 0) fail("Fill Arcade paint rectangle");
+}
+
+void game_render_print(void *target, const char16_t *text, int32_t x, int32_t y, int32_t ink) {
+    int height = 8, width = HUD_CHARACTER_WIDTH;
+    for (const char16_t *glyph = text; *glyph; glyph++) {
+        if (*glyph > 0x2000) {
+            height = 12;
+            width = 12;
+            break;
+        }
+    }
+    int64_t column = x, row = y;
+    color(target, (unsigned)(ink ? ink : 1) & 15);
+    for (; *text; text++) {
+        if (*text == '\n') {
+            row += height + 2;
+            column = x;
+        }
+        if (*text < 32) continue;
+        for (int dx = 0; dx < width; dx++) {
+            if (column + dx < 0 || column + dx >= WIDTH) continue;
+            const unsigned bits = arcade_text_column(*text, height, dx);
+            for (int dy = 0; dy < height; dy++) {
+                if ((bits & (1u << dy)) && row + dy >= 0 && row + dy < HEIGHT &&
+                    SDL_RenderDrawPoint(target, column + dx, row + dy) < 0) fail("Print Arcade paint text");
+            }
+        }
+        column += width;
+    }
+}
+
 static void draw(SDL_Renderer *renderer, uint64_t delta) {
     expire_legacy_speech_for_draw(0);
     // Dialog scenes are see-through. They own their background values,
@@ -5109,19 +5174,24 @@ static void draw(SDL_Renderer *renderer, uint64_t delta) {
     }
 
     // Keep creation order intact for contact checks. Sort the visible subset by depth.
-    struct render_entry {unsigned slot; int32_t z; uint64_t generation; bool effect;};
-    struct render_entry items[MAX_SPRITES + MAX_EFFECT_SOURCES];
+    enum render_kind { RENDER_SPRITE, RENDER_PARTICLE, RENDER_CALLBACK };
+    struct render_entry {unsigned slot; int32_t z; uint64_t generation; enum render_kind kind;};
+    struct render_entry items[MAX_SPRITES + MAX_EFFECT_SOURCES + MAX_RENDER_CALLBACKS];
     unsigned visible = 0;
     for (unsigned index = 0; index < draw_count; index++) {
         const unsigned slot = creation_order[index];
         const struct arcade_sprite *sprite = &sprites[slot];
         if (sprite->dialog_depth || (sprite->flags & ARCADE_INVISIBLE)) continue;
-        items[visible++] = (struct render_entry){slot, sprite->z, sprite->generation, false};
+        items[visible++] = (struct render_entry){slot, sprite->z, sprite->generation, RENDER_SPRITE};
     }
     for (unsigned index = 0; index < MAX_EFFECT_SOURCES; index++) {
         const struct effect_source *source = &effect_sources[index];
         if (!source->particles) continue;
-        items[visible++] = (struct render_entry){index, effect_definitions[source->kind].z, source->generation, true};
+        items[visible++] = (struct render_entry){index, effect_definitions[source->kind].z, source->generation, RENDER_PARTICLE};
+    }
+    for (unsigned index = 0; index < render_callback_count; index++) {
+        const struct render_callback callback = render_callbacks[index];
+        items[visible++] = (struct render_entry){index, callback.z, callback.generation, RENDER_CALLBACK};
     }
     for (unsigned index = 1; index < visible; index++) {
         const struct render_entry entry = items[index];
@@ -5148,7 +5218,11 @@ static void draw(SDL_Renderer *renderer, uint64_t delta) {
             draw_hud(renderer);
             draw_info = false;
         }
-        if (entry.effect) {
+        if (entry.kind == RENDER_CALLBACK) {
+            render_callbacks[entry.slot].run(renderer);
+            continue;
+        }
+        if (entry.kind == RENDER_PARTICLE) {
             struct effect_source *source = &effect_sources[entry.slot];
             if (source->generation == entry.generation) draw_effect(renderer, source);
             continue;

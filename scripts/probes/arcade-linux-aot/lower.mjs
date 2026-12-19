@@ -265,6 +265,7 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
     };
     const handlers = new Map();
     const frameRegistrations = new Map();
+    const renderCallbacks = [];
     const intervalOwners = new Map();
     const intervalDeclarations = [];
     const spriteFilters = [];
@@ -2592,6 +2593,19 @@ game_continue_after_tile_move(${resume});`));
                 `${method}(${[...ordered, ...options].join(', ')}, __FILE__, __LINE__)`) + ';';
         }
         const api = name(form.expression);
+        if ((api === 'game.onPaint' || api === 'game.onShade') && !scope.has('game') && !functions.has(api)) {
+            const [callback] = call(form, 1);
+            if (form.parent.parent !== file || !syncCallback(callback)) {
+                refuse(form, 'Register a parameterless Arcade paint callback at the top level.');
+            }
+            if (renderCallbacks.length === 16) refuse(form, 'Use at most 16 Arcade paint callbacks.');
+            const symbol = 'arcade_render_' + renderCallbacks.length;
+            renderCallbacks.push({symbol, callback});
+            return `game_register_render_callback(${symbol}, ${api === 'game.onShade'});`;
+        }
+        if (/^screen\.(?:fill|fillRect|print|clearScreen|printString)$/.test(api) && !scope.has('screen') && !functions.has(api)) {
+            refuse(form, 'Draw with screen.fill, screen.fillRect or screen.print inside game.onPaint or game.onShade.');
+        }
         if (api === 'helpers.imageFillPolygon4' && !scope.has('helpers') && !functions.has(api)) {
             const nodes = call(form, 10);
             const [image, ...coordinates] = nodes;
@@ -5359,6 +5373,49 @@ arcade_resume_${step}:;`);
         ...[...debounceKeys.values()].map(symbol => `static struct arcade_fiber *${symbol};`),
         ...[...throttleKeys.values()].map(symbol => `static uint64_t ${symbol};`)
     ];
+    function renderStatement (node) {
+        const scope = globals;
+        const readOnly = expression => {
+            if (containsOperation(expression, child => ts.isCallExpression(child) ||
+                values.isUpdate(child) || ts.isBinaryExpression(child) &&
+                child.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
+                child.operatorToken.kind <= ts.SyntaxKind.LastAssignment)) {
+                refuse(expression, 'Use side-effect-free Arcade paint expressions.');
+            }
+        };
+        if (ts.isBlock(node)) return body(node.statements.map(renderStatement));
+        if (ts.isIfStatement(node)) {
+            readOnly(node.expression);
+            const test = booleanCondition(node.expression, scope);
+            return `if (${test}) ${body([renderStatement(node.thenStatement)])}` +
+                (node.elseStatement ? ` else ${body([renderStatement(node.elseStatement)])}` : '');
+        }
+        if (!ts.isExpressionStatement(node) || !ts.isCallExpression(node.expression) || scope.has('screen')) {
+            refuse(node, 'Draw with screen.fill, screen.fillRect or screen.print inside an Arcade paint callback.');
+        }
+        const form = node.expression;
+        const api = name(form.expression);
+        for (const operand of form.arguments) readOnly(operand);
+        const integer = operand => coordinateOperand(operand, scope) ?
+            `game_to_int32(${coordinateExpression(operand, scope)})` : integerExpression(operand, scope);
+        let effect;
+        if (api === 'screen.fill') {
+            const [color] = call(form, 1);
+            effect = `game_render_fill(target, 0, 0, 160, 120, ${integer(color)});`;
+        } else if (api === 'screen.fillRect') {
+            effect = `game_render_fill(target, ${call(form, 5).map(integer).join(', ')});`;
+        } else if (api === 'screen.print' && form.arguments.length >= 3 && form.arguments.length <= 4) {
+            const [message, x, y, color] = call(form, form.arguments.length);
+            const text = textSpriteArgument(message, scope);
+            const print = `game_render_print(target, ${text.code}, ${integer(x)}, ${integer(y)}, ${color ? integer(color) : 1});`;
+            effect = text.setup ? body([text.setup, print]) : print;
+        } else {
+            refuse(form, 'Use screen.fill, screen.fillRect or screen.print with the default font in an Arcade paint callback.');
+        }
+        return located(node, effect);
+    }
+    const renderDefinitions = renderCallbacks.map(({symbol, callback}) =>
+        `static void ${symbol}(void *target) ${body(['(void)target;', renderStatement(callback.body)])}`);
     const glyphs = emitDialogGlyphs(dialogCodes);
     const registerGlyphs = glyphs ?
         ['game_set_dialog_glyphs(arcade_dialog_glyphs, sizeof(arcade_dialog_glyphs) / sizeof(*arcade_dialog_glyphs));'] : [];
@@ -5415,13 +5472,14 @@ arcade_resume_${step}:;`);
         ...[...sourceImageBindings.values()].map(symbol => `static const struct arcade_image *${symbol};`),
         ...animationFrames, ...movementPaths, ...music.declarations, ...registrationFlags, ...intervalDeclarations,
         ...spriteFilters.map(filter => filter.prototype),
+        ...renderCallbacks.map(({symbol}) => `static void ${symbol}(void *);`),
         'static unsigned *arcade_loop_budget, arcade_startup_loop_budget;'
     ];
     const definitions = [
         ...spriteBindings, ...declared, ...namespaceStates, ...handlerDeclarations, ...lifecycleDeclarations,
         ...timerKeys, ...timerDeclarations, ...backgroundDeclarations, ...procedureSignatures, ...procedures, ...spriteFilters.map(filter => filter.definition), ...compiledHandlers.values(), ...hudHandlers,
         ...lifecycleHandlers, ...statusHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers,
-        ...generatedBackground, ...startupPredicates, ...startup, ...frameCode, ...timerCode, ...controllerHandlers,
+        ...generatedBackground, ...startupPredicates, ...renderDefinitions, ...startup, ...frameCode, ...timerCode, ...controllerHandlers,
         `const struct arcade_player_input arcade_player_inputs[ARCADE_PLAYERS] = ${controllerTable};`
     ].join('\n\n');
     // Operand inspection can reserve a temporary while deciding how to

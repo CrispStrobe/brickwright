@@ -10,6 +10,10 @@
 #define ARCADE_MAX_TILE_OVERLAP_HANDLERS 64
 #define ARCADE_MAX_WORLD_MAPS 32
 
+void game_register_render_callback(void (*run)(void *), bool shade);
+void game_render_fill(void *target, int32_t x, int32_t y, int32_t width, int32_t height, int32_t ink);
+void game_render_print(void *target, const char16_t *text, int32_t x, int32_t y, int32_t ink);
+
 enum arcade_dialog_layout {
     ARCADE_DIALOG_BOTTOM, ARCADE_DIALOG_LEFT, ARCADE_DIALOG_RIGHT,
     ARCADE_DIALOG_TOP, ARCADE_DIALOG_CENTER, ARCADE_DIALOG_FULL
