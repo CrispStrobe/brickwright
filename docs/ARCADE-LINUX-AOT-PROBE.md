@@ -1902,15 +1902,44 @@ dialog chains. The 1,199-snapshot audit increased from 381 to
 VPS evidence is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-startup-budget-qualification/`.
 
+### Loop bindings in registered callbacks
+
+A synchronous setup procedure can register frame, interval and
+background callbacks from a loop. Bindings declared in a loop body
+have fresh storage on each iteration. A list `for…of` binding also
+has per-iteration storage. The classic `for` initializer binding
+is shared across that loop, as it is in pinned MakeCode. Callbacks
+from the same iteration see writes to the same binding, and
+callbacks from different iterations can share an enclosing local.
+
+Escaping loop contexts retain their parent environments. The
+collector follows those links to keep sprites, images, lists and
+workers reachable. The replays cover nested loops, mutation
+after registration, `continue`, a destroyed sprite held by a
+callback, and a fresh set of contexts after an in-app restart.
+
+All 256 probe tests passed. Interval and worker replays matched
+140 RGB frames with pinned MakeCode. The loop worker test
+reclaimed both iteration contexts and their shared parent after
+the workers completed. The full audit preserved all 382 native
+smoke passes and their frame hashes across 1,199 archived
+snapshots. VPS evidence is at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-loop-capture-qualification/`.
+
 ### Next Linux Arcade capabilities
 
-- **Per-iteration and suspending frame callback captures.** Extend the setup
-  closure to bindings declared inside loops and to setup procedures
-  that suspend or are inlined into a continuation. Use PXT replays
-  with two closures capturing a fresh loop counter, two capturing a
-  shared outer counter, and a setup that waits both before and after
-  registering. Check that each closure keeps the correct sprite
-  generation across scene updates and an internal restart.
+- **Callbacks registered by suspending setup procedures.** Extend
+  `inlineProcedure` and `procedureStatements` in `lower.mjs` to
+  preserve each setup activation and its active loop scopes across
+  fiber waits. Track any promoted setup contexts stored in fiber
+  locals as collector roots until those scopes end. Qualify two
+  invocations of the same setup procedure, a setup that waits both
+  before and after registration, a registration in a loop that
+  suspends, and an inlined setup called from a sprite event. Check
+  that callbacks observe writes after resume, share enclosing
+  bindings within one activation, and retain sprite, image and
+  list references across frame collection. Compare replays
+  with pinned MakeCode and publish the corpus delta.
 
 - **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
   with its own lifetime, position and draw order. Trace the pinned legacy
