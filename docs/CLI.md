@@ -8,12 +8,12 @@ using the `bwlite` alias. If you previously linked this checkout as
 npm can update both command links.
 
 The separate [sb3-creator compiler](https://github.com/CrispStrobe/sb3-creator)
-provides the `bw` executable. Brickwright pseudocode files use the `.bw`
-extension. The Brickwright CLI calls the same pinned compiler and language
+provides the `bw` executable. CrispWright pseudocode files use the `.bw`
+extension. The CrispWright CLI calls the same pinned compiler and language
 readers as the app. Its `compile` and `transpile` subcommands are aliases for
 `convert`. Use `8051 build` or a toolchain command to build firmware.
 
-| Task | Brickwright command |
+| Task | CrispWright command |
 | --- | --- |
 | Validate pseudocode | `brickwright check program.bw` |
 | Convert pseudocode to a Scratch project | `brickwright convert program.bw --to sb3 --out program.sb3` |
@@ -54,7 +54,7 @@ the general pseudocode compiler, as described in the
 ## Guest arguments
 
 Use `--args TEXT` to supply the guest command line after the program name.
-Quote the whole string in your host shell. Brickwright trims outer spaces
+Quote the whole string in your host shell. CrispWright trims outer spaces
 and accepts up to 125 printable ASCII characters. DOS preserves letter case.
 CP/M uppercases the text and initializes the two default file control blocks
 from the first two fields. The guest runtime parses the arguments.
@@ -103,7 +103,7 @@ Modula-2 definition files with repeatable `--include FILE` options. All
 sources in one build use the same language. Paths inside the compiler are
 relative to the current directory or `--root DIRECTORY` if specified.
 With `--root`, relative input paths are resolved from that directory, and
-`--out` is resolved from the directory where you invoke Brickwright.
+`--out` is resolved from the directory where you invoke CrispWright.
 
 ```sh
 brickwright ack build main.c src/math.c --include include/math.h \

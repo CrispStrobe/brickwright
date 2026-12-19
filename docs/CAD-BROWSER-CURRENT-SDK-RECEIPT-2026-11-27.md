@@ -3,7 +3,7 @@
 ## Result and exact scope
 
 **Both unchanged CAD browser journeys passed** on clean published consumer
-[`dd65496e36e98b3e48642eed025ad0cbe3cefbeb`](https://github.com/CrispStrobe/brickwright/commit/dd65496e36e98b3e48642eed025ad0cbe3cefbeb),
+[`dd65496e36e98b3e48642eed025ad0cbe3cefbeb`](https://github.com/CrispStrobe/crispwright/commit/dd65496e36e98b3e48642eed025ad0cbe3cefbeb),
 tree `70abbf347c29452ff1e4c7d5dce044243122e411`, after the incoming main adopted CrispCAD SDK
 `02287df59bdb8ba7f3685a9241dd6b299276b1c3`. Classification: `diagnostic-current-sdk-checkpoint`;
 `shippingEvidence: false`.

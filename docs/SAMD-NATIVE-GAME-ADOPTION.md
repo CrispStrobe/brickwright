@@ -7,24 +7,24 @@ original engine, source, frontend and executable identities.
 
 ## Current 9c supplier admission
 
-Immutable [release `labwired-wasm-9c420649`](https://github.com/CrispStrobe/bw-board/releases/tag/labwired-wasm-9c420649),
+Immutable [release `labwired-wasm-9c420649`](https://github.com/CrispStrobe/cw-board/releases/tag/labwired-wasm-9c420649),
 ID `430923343`, uses Core
 `9c4206499a39a04f56cd11c0b8c9b4cb94a06e62`.
-[Producer 41359378516](https://github.com/CrispStrobe/bw-board/actions/runs/41359378516)
+[Producer 41359378516](https://github.com/CrispStrobe/cw-board/actions/runs/41359378516)
 passed two fresh independent builds, deterministic executable/configuration/
 license comparison, 127 engine cases without failures/skips, six SAMD profile
 controls and three actual producer game samples. All nine published assets
 match the admitted originals; the fresh SAMD audit joined 565 source-fixture
 files and independently decoded 51 frames. These are producer results.
 
-[bw-board PR723](https://github.com/CrispStrobe/bw-board/pull/723) merged at
+[bw-board PR723](https://github.com/CrispStrobe/cw-board/pull/723) merged at
 `cda9d13b3e5b4a3e40854f45e04d110ab2a57ef3`, with build PIN, generated catalog
 and fixture engine identities aligned.
-[Run 41374193811](https://github.com/CrispStrobe/bw-board/actions/runs/41374193811)
+[Run 41374193811](https://github.com/CrispStrobe/cw-board/actions/runs/41374193811)
 passed all four required supplier CI jobs and their named steps in one run;
 Lite's unchanged `verifyBwBoardCi` admitted that exact head.
-[S040 41374193796](https://github.com/CrispStrobe/bw-board/actions/runs/41374193796)
-passed 31 cases; [S3 41374193817](https://github.com/CrispStrobe/bw-board/actions/runs/41374193817)
+[S040 41374193796](https://github.com/CrispStrobe/cw-board/actions/runs/41374193796)
+passed 31 cases; [S3 41374193817](https://github.com/CrispStrobe/cw-board/actions/runs/41374193817)
 passed 23 retained-flash cases plus the original ELF case, all without skips.
 These S040/S3 results qualify the supplier routes and do not replace SAMD
 consumer acceptance.
@@ -106,7 +106,7 @@ runs40826297334 (Chromium) and40828345515 (installed Tauri/WebKit) passed three
 fresh instances each. Independent audits decoded all 102 original RGB frames,
 verified press/release and sampled RSS, and joined source/frontend/executable/
 engine/profile/firmware identities. Consumer
-[PR1533](https://github.com/CrispStrobe/brickwright/pull/1533) folds the
+[PR1533](https://github.com/CrispStrobe/crispwright/pull/1533) folds the
 SPIKE support closure and merged as
 `9f1a620f2aae5ee988ed02069a8bf34c18949123`. Seventeen final-head checks passed,
 but the enabled `full CI requested` check failed before that merge. The source
@@ -150,17 +150,17 @@ RGBSET table. No host-installed default LUT is permitted.
    [Results and limits](https://github.com/CrispStrobe/codal-samd/blob/35ca8138ae4f7b9b9ecb5dc9a1d04dbf02e5619f/docs/SAMD-NATIVE-GAME-RESULTS.md)
    establish functional execution, not real-time playability or Lite acceptance.
 3. **Done — production WASM and immutable release.**
-   [BW PR711](https://github.com/CrispStrobe/bw-board/pull/711) merged after its
+   [BW PR711](https://github.com/CrispStrobe/cw-board/pull/711) merged after its
    enabled checks and independent retained-original audit.
-   [Producer40699886470](https://github.com/CrispStrobe/bw-board/actions/runs/40699886470)
+   [Producer40699886470](https://github.com/CrispStrobe/cw-board/actions/runs/40699886470)
    passed two hosted builds, determinism, 125 legacy tests and three production
    game samples. Engine, glue, Node loader marker and exact-source profile bytes
    match across builds. The
-   [locked release](https://github.com/CrispStrobe/bw-board/releases/tag/labwired-wasm-3b655aef-locked)
+   [locked release](https://github.com/CrispStrobe/cw-board/releases/tag/labwired-wasm-3b655aef-locked)
    has API `immutable: true`; its nine asset digests match the qualified originals.
    Motion qualification remains deferred. Keep component notices and the narrow
    Node 22 inlining workaround documented by the
-   [producer handoff](https://github.com/CrispStrobe/bw-board/blob/master/docs/SAMD-ENGINE-RELEASE-HANDOFF.md).
+   [producer handoff](https://github.com/CrispStrobe/cw-board/blob/master/docs/SAMD-ENGINE-RELEASE-HANDOFF.md).
 4. **Done — source, emitted assets and original native identity.** The full
    source run40783464522 and native40803428616 passed on consumer48df0f93.
    Independent original audit verified all 8,563 frontend files, 184 native sources

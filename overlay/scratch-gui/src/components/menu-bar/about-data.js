@@ -9,7 +9,7 @@
  * arrays alphabetical within each group.
  */
 
-const REPO = 'https://github.com/CrispStrobe/brickwright-lite';
+const REPO = 'https://github.com/CrispStrobe/crispwright';
 
 const ABOUT_GROUPS = [
     // ── Emulation engines ───────────────────────────────────────
@@ -467,8 +467,8 @@ const ABOUT_GROUPS = [
 
     // ── BrickWright own modules ─────────────────────────────────
     {
-        title: 'BrickWright modules',
-        titleDe: 'BrickWright-Module',
+        title: 'CrispWright modules',
+        titleDe: 'CrispWright-Module',
         entries: [
             {
                 name: 'sb3-creator (transpiler)',
@@ -479,14 +479,14 @@ const ABOUT_GROUPS = [
             },
             {
                 name: 'bw-board (simulation engine)',
-                url: 'https://github.com/CrispStrobe/bw-board',
+                url: 'https://github.com/CrispStrobe/cw-board',
                 license: 'MIT',
                 licenseUrl: 'static/licenses/bw-board.MIT.txt',
                 role: 'Netlist inference, MNA solver, device drivers, emulator adapters'
             },
             {
                 name: 'bw-circuit-ui (circuit designer)',
-                url: 'https://github.com/CrispStrobe/bw-circuit-ui',
+                url: 'https://github.com/CrispStrobe/cw-circuit-ui',
                 license: 'MPL-2.0',
                 licenseUrl: 'static/licenses/bw-circuit-ui.MPL-2.0.txt',
                 role: 'Board canvas, schematic view, part models, wokwi element wrappers'
@@ -534,7 +534,7 @@ const ABOUT_GROUPS = [
                 role: 'Part geometry for the Sim Lab (unmodified official parts; credit: The LDraw Parts Library). Parts added from the whole catalogue are fetched unmodified from the ldraw-stl mirror (https://github.com/CrispStrobe/ldraw-stl); their authors are named in each file and in the palette\'s catalogue view'
             },
             {
-                name: 'Jolt Physics (JoltPhysics.js, Brickwright fork)',
+                name: 'Jolt Physics (JoltPhysics.js, CrispWright fork)',
                 url: 'https://github.com/CrispStrobe/JoltPhysics.js',
                 license: 'MIT',
                 licenseUrl: 'https://github.com/CrispStrobe/JoltPhysics.js/blob/brickwright/gear-mesh/LICENSE',

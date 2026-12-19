@@ -79,7 +79,7 @@ across the capacitor. Both channels use circuit ground. Keep the generator
 settings, measurement points, and acquisition window with your notes.
 
 For a repeatable acquisition, run the installed circuit package's CLI from
-the [prepared Brickwright checkout](DEVELOPMENT.md#source-only-checks).
+the [prepared CrispWright checkout](DEVELOPMENT.md#source-only-checks).
 
 ```sh
 node node_modules/bw-circuit-ui/bin/bwc.mjs measure \
@@ -93,7 +93,7 @@ period after the startup transient. With the example's 100 Hz input, expect
 about 0.78 V peak-to-peak across the capacitor from a 5 V peak-to-peak input.
 An unavailable capture calls for checking the circuit and probe selectors.
 The [RC example notes](../overlay/scratch-gui/examples/50-rc-scope/EXPECTED.md)
-explain the approximation. The [instrument manual](https://github.com/CrispStrobe/bw-circuit-ui/blob/master/docs/CLI-INSTRUMENTS.md)
+explain the approximation. The [instrument manual](https://github.com/CrispStrobe/cw-circuit-ui/blob/master/docs/CLI-INSTRUMENTS.md)
 covers acquisition limits, additional channels, and reference comparisons.
 
 ## Check an unmodified gallery example
@@ -117,6 +117,6 @@ models, component values, and connectivity after import or export. Use
 **Save circuit** for circuit data, or save the `.sb3` project to keep the
 circuit alongside Code, Blocks, and other project state.
 
-See the [format and instrument workflows](https://github.com/CrispStrobe/bw-circuit-ui/blob/master/docs/WORKFLOWS.md)
+See the [format and instrument workflows](https://github.com/CrispStrobe/cw-circuit-ui/blob/master/docs/WORKFLOWS.md)
 and the [Circuit and CAD guide](CIRCUIT-CAD-CO-SIMULATION.md) when a circuit
 drives a 3D assembly.

@@ -687,7 +687,7 @@ class MenuBar extends React.Component {
                                             this.props.onRequestCloseFile();
                                         }}>
                                             <FormattedMessage
-                                                defaultMessage="Brickwright lessons…"
+                                                defaultMessage="CrispWright lessons…"
                                                 description="Open the interactive Brickwright lessons library"
                                                 id="gui.menuBar.brickwrightLessons"
                                             />
@@ -1054,8 +1054,8 @@ class MenuBar extends React.Component {
                         type="button"
                         className={classNames(styles.menuBarItem, styles.globalUndoButton)}
                         data-testid="bw-workspace-reload"
-                        aria-label={this.props.intl.formatMessage({id: 'gui.menuBar.reloadBrickwright', defaultMessage: 'Reload BrickWright'})}
-                        title={this.props.intl.formatMessage({id: 'gui.menuBar.reloadBrickwright', defaultMessage: 'Reload BrickWright'})}
+                        aria-label={this.props.intl.formatMessage({id: 'gui.menuBar.reloadBrickwright', defaultMessage: 'Reload CrispWright'})}
+                        title={this.props.intl.formatMessage({id: 'gui.menuBar.reloadBrickwright', defaultMessage: 'Reload CrispWright'})}
                         onClick={() => hardReload({resetCode: true})}
                     >
                         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">

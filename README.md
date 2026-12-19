@@ -93,8 +93,8 @@ qualification records.
 
 | Companion project | What CrispWright uses it for |
 | --- | --- |
-| [bw-board](https://github.com/CrispStrobe/bw-board) | Emulated machines, boards, and debug adapters |
-| [bw-circuit-ui](https://github.com/CrispStrobe/bw-circuit-ui) | Circuit models, instrument tools, and editor components |
+| [cw-board](https://github.com/CrispStrobe/cw-board) | Emulated machines, boards, and debug adapters |
+| [cw-circuit-ui](https://github.com/CrispStrobe/cw-circuit-ui) | Circuit models, instrument tools, and editor components |
 | [sb3-creator](https://github.com/CrispStrobe/sb3-creator) | Conversion between blocks and text representations |
 | [ACK](https://github.com/CrispStrobe/ack) | Native and EM artifacts from several languages |
 | [Cowgol](https://github.com/CrispStrobe/cowgol) | A small-system language with native, C, and EM workflows |

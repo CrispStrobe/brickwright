@@ -73,7 +73,7 @@ generated C and other unmapped output have no authored-source link.
 
 **Remaining:** qualify additional compiler/parser providers and migrate legacy
 runtime error highlighting into Problems. Hosted qualification is pending in
-[integration PR #2609](https://github.com/CrispStrobe/brickwright/pull/2609).
+[integration PR #2609](https://github.com/CrispStrobe/crispwright/pull/2609).
 The [lane record](../lanes/2026-12-09-code-ide-problems.md) contains the bounded
 slice's Node, browser and dependency evidence.
 
@@ -288,7 +288,7 @@ is visible, shows the chosen position and prints its index. The engine
 qualification sends `7\r` and expects `8` from a separate BASIC calculation,
 then checks all 25 matrix positions and both buttons.
 Physical-board execution remains unqualified.
-[LabWired WASM build and release](https://github.com/CrispStrobe/bw-board/releases/tag/labwired-wasm-71be0f25).
+[LabWired WASM build and release](https://github.com/CrispStrobe/cw-board/releases/tag/labwired-wasm-71be0f25).
 
 1. **Render firmware VDU in Controller.** Add a byte-preserving subscription at
    the LabWired serial boundary in
