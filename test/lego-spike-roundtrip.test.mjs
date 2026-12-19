@@ -419,9 +419,11 @@ test('vendored SPIKE compiler emits a canonical executable round-trip artifact',
     // -> 677a889e (2026-12-17): add the Z80 and W65C02 gallery examples; src/ is unchanged.
     // -> fd384ef1 (2026-12-18): wire PS/2 DA in the Z80 example; src/ is unchanged.
     // -> 788e8c73 (2026-12-18): music source profiles + pinRoleParts/sb3-creator C sync.
+    // -> 1ed2db67 (2026-12-19): devices_definepart block & alias-preserving part/pin binding (#312). SPIKE unchanged.
+    // -> e21098d6 (2026-12-19): extend devices_definepart & alias preservation across all device families (#313). SPIKE unchanged.
     // Keep the exact supplier identity gate and every SPIKE artifact assertion below.
     assert.equal(JSON.parse(readFileSync(new URL('../vendor-pins.json', import.meta.url)))['sb3-creator'],
-        '788e8c73c4051be547d957a2fedef58d49eb01be');
+        'e21098d620d37c32aed1e8184b462c6150b0a16d');
 
     const creator = new SB3Creator();
     creator.parse(PROGRAM);
