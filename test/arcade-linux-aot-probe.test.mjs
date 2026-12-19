@@ -617,7 +617,7 @@ test('Arcade number tables lower rows as nested tracked lists', () => {
         'scene.setBackgroundColor(row.length + row[0])'
     ].join('\n');
     const code = lowerArcadeProbe(source, 'namespace-number-table.ts');
-    assert.match(code, /\.list = game_create_list\(2,/);
+    assert.match(code, /\.list = game_create_list\(ARCADE_LIST_NUMBER, 2, \(int32_t\[\]\) \{-1, 0\}/);
     assert.match(code, /game_list_get\(game_list_get\(arcade_namespace_value_0, 0, __FILE__, __LINE__\)\.list, 1,/);
     assert.match(code, /game_track_lists\(lists, 2\)/);
     assert.equal(lowerArcadeProbeResult('namespace Tables { const directions: number[][] = [[-1], [1]] }').hasEntryPoint, false);
@@ -2995,7 +2995,7 @@ test('Arcade infers image lists from literals, clones and returned local lists',
         'for (const frame of gallery) { actor.x += frame.width }'
     ].join('\n');
     const code = lowerArcadeProbe(source, 'image-array.ts');
-    assert.match(code, /game_create_list\(2, \(struct arcade_list_item\[\]\)/);
+    assert.match(code, /game_create_list\(ARCADE_LIST_IMAGE, 2, \(struct arcade_list_item\[\]\)/);
     assert.match(code, /struct arcade_list \* arcade_procedure_0\(void\)/);
     assert.match(code, /game_list_pick_random\(value_\d+, true, __FILE__, __LINE__\)\.image/);
     for (const expression of ['[]', '[img`7`, 1]']) {

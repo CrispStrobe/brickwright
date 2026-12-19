@@ -1172,10 +1172,13 @@ game_continue_after_tile_move(${resume});`));
     function listLiteral (node, scope, listType) {
         const {type, field} = LIST_ELEMENTS.get(listType);
         const entries = node.elements.map(item => listValue(item, scope, type));
-        const code = sequence(node.elements, entries, items =>
-            `game_create_list(${items.length}, ${items.length ?
-                '(struct arcade_list_item[]) {' + items.map(item => `{.${field} = ${item}}`).join(', ') + '}' :
-                'NULL'}, __FILE__, __LINE__)`);
+        const numeric = field === 'number';
+        const kind = field === 'list' ? 'ROWS' : field.toUpperCase();
+        const code = sequence(node.elements, entries, items => {
+            const storage = numeric ? '(int32_t[]) {' + items.join(', ') + '}' :
+                '(struct arcade_list_item[]) {' + items.map(item => `{.${field} = ${item}}`).join(', ') + '}';
+            return `game_create_list(ARCADE_LIST_${kind}, ${items.length}, ${items.length ? storage : 'NULL'}, __FILE__, __LINE__)`;
+        });
         return {type: listType, code};
     }
 

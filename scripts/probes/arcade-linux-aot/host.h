@@ -408,7 +408,9 @@ struct arcade_list_item {
     int32_t number;
     struct arcade_list *list;
 };
-struct arcade_list *game_create_list(size_t count, const struct arcade_list_item *items,
+enum arcade_list_kind { ARCADE_LIST_NUMBER, ARCADE_LIST_SPRITE, ARCADE_LIST_IMAGE, ARCADE_LIST_ROWS };
+/* Numeric items use an int32_t array. Other kinds use arcade_list_item entries. */
+struct arcade_list *game_create_list(enum arcade_list_kind kind, size_t count, const void *items,
     const char *source, int line);
 struct arcade_list *game_sprites_of_kind(int32_t kind, const char *source, int line);
 int32_t game_list_length(const struct arcade_list *list);
