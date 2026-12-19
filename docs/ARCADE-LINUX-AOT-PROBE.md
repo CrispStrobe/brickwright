@@ -1735,7 +1735,25 @@ list receivers still use the checked path.
 The unchanged `RandyCHS/arrays-challenge-1-demo` now passes its native
 smoke run and compiles in pinned MakeCode.
 
+The focused replays matched 30 RGB frames against pinned PXT. The
+archived original matched 21 additional samples across forward and
+reverse passes through the image list, including both upper-bound
+reads. The full audit increased from 380 to 381 native smoke passes
+out of 1,199 with every prior frame hash preserved. Evidence is at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-coordinate-boundary-qualification/`.
+
 ### Next Linux Arcade capabilities
+
+- **Typed lists in namespace state.** Start with `mt4: Image[]` at
+  line 5 in `Quarequin/betterimage`. Extend namespace declaration and
+  lookup to typed number, image and sprite lists. Preserve declaration
+  order, private and exported access, lexical shadowing, and aliases
+  while writes change a list or replace its binding. Include namespace
+  lists in frame-boundary root collection. Compare PXT after an indexed
+  image mutation, a namespace list replacement with the old alias
+  retained, and a frame delay that proves the live list keeps its
+  images and sprites. Re-audit the archive and record its next
+  diagnostic or passing route.
 
 - **Per-iteration and suspending frame callback captures.** Extend the setup
   closure to bindings declared inside loops and to setup procedures
