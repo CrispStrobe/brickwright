@@ -2013,6 +2013,13 @@ frames. The unchanged `GiovanniPanaino/spritekind` snapshot passed
 native smoke and compiled under pinned MakeCode. Its replay matched 38
 frames through both startup splashes, movement and shooting.
 
+The 1,199-snapshot corpus audit found
+392 native smoke passes and preserved the frame hashes of all
+388 previous passes. Pinned offline PXT compiled all
+4 new passes. All 266 probe unit tests passed.
+VPS evidence is at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-local-scope-qualification/`.
+
 ### Next Linux Arcade capabilities
 
 - **Versioned package gaps.** Rank the exact dependency and version groups
