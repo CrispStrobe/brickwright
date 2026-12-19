@@ -7,6 +7,8 @@ repair PR #2887, on branch `fix/main-red-followup`. The lane covers:
   "BrickWright Project", and the ADC point-mode publication timeout.
 - The deploy step "Write GUI build source manifest" failing on stale
   translation files after the CrispWright rename.
+- `test/lanes-claims.test.mjs`: local machine paths in the arcade-aot claim
+  files from #2884.
 - Whatever main's Build (permissive base) still shows red once #2887 lands.
 
 Out of scope, left for the owner: VM support for machine-bus verbs (the two
