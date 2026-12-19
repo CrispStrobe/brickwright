@@ -1478,6 +1478,24 @@ test('Arcade local scientific literals use fractional storage and integer consum
         /Expected an Arcade number value/);
 });
 
+test('Arcade synchronous sprite events can install and clear managed sprite bindings', () => {
+    const source = [
+        'let replacement: Sprite = null',
+        'sprites.onCreated(SpriteKind.Player, original => {',
+        '    replacement = sprites.create(img`7`, SpriteKind.Food)',
+        '    replacement.x = 24',
+        '})',
+        'sprites.onDestroyed(SpriteKind.Player, original => { replacement = null })',
+        'let player = sprites.create(img`2`, SpriteKind.Player)'
+    ].join('\n');
+    const result = lowerArcadeProbe(source, 'sprite-replacement.ts');
+    assert.match(result, /arcade_sprite_binding_0 = game_spawn_sprite\(1, 1, pixels, 1001,/);
+    assert.match(result, /game_set_axis\(game_resolve_sprite\(arcade_sprite_binding_0, __FILE__, __LINE__\), true, 24\)/);
+    assert.match(result, /arcade_sprite_binding_0 = \(struct arcade_sprite_ref\)\{0\};/);
+    assert.throws(() => lowerArcadeProbe(source.replace('replacement = sprites.create', 'original = sprites.create')),
+        /cannot replace its binding/);
+});
+
 test('Arcade overlap parameters can shadow global sprites without replacing the outer binding', () => {
     const source = [
         'let enemy = sprites.create(img`2`, SpriteKind.Player)',

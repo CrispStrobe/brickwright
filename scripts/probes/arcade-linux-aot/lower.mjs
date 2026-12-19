@@ -1619,8 +1619,9 @@ game_continue_after_tile_move(${resume});`));
             }
             const compare = COUNTDOWN_COMPARISONS.get(operator);
             if (compare === '==' || compare === '!=') {
-                const candidate = form.right.kind === ts.SyntaxKind.NullKeyword ? form.left :
-                    form.left.kind === ts.SyntaxKind.NullKeyword ? form.right : null;
+                const left = unwrapHandler(form.left), right = unwrapHandler(form.right);
+                const nullOnLeft = left.kind === ts.SyntaxKind.NullKeyword;
+                const candidate = nullOnLeft ? right : right.kind === ts.SyntaxKind.NullKeyword ? left : null;
                 if (candidate && ts.isIdentifier(candidate)) {
                     const ref = localSpriteRef(candidate, scope);
                     if (ref) return {type: 'boolean', code: `(${ref}.generation ${compare} 0)`};
@@ -1633,6 +1634,10 @@ game_continue_after_tile_move(${resume});`));
                 const nodes = [form.left, form.right];
                 const refs = nodes.map(node => spriteIdentity(node, scope));
                 if (refs.some(Boolean)) {
+                    if (candidate) {
+                        const ref = nullOnLeft ? refs[1] : refs[0];
+                        return {type: 'boolean', code: `((${ref}).generation ${compare} 0)`};
+                    }
                     const operands = nodes.map((node, index) => refs[index] ?
                         {type: SPRITE_REFERENCE, code: refs[index]} :
                         {type: SPRITE_REFERENCE, code: values.requireType(node,
@@ -4229,11 +4234,10 @@ if (game_has_ended()) goto arcade_script_end;`;
                         return located(statement, `${local.symbol} = ${spriteArgument(operation.right, scope)};`);
                     }
                     const actor = sprites.get(operation.left.text);
-                    const tileRebind = contact?.kind === 'tile overlap' &&
-                        (operation.right.kind === ts.SyntaxKind.NullKeyword ||
-                            (isSpriteInitializer(operation.right) && canCreateInCallback(operation.right)));
+                    const safeRebind = operation.right.kind === ts.SyntaxKind.NullKeyword ||
+                        (isSpriteInitializer(operation.right) && name(operation.right.expression) === 'sprites.create');
                     if (callbackSprites.has(operation.left.text) ||
-                        (actor && inSpriteCallback && !(actor.managed && (inDeferredOverlap || tileRebind)))) {
+                        (actor && inSpriteCallback && !(actor.managed && (inDeferredOverlap || safeRebind)))) {
                         refuse(operation, 'A collision callback can change a sprite in place but cannot replace its binding.');
                     }
                     if (actor) {
