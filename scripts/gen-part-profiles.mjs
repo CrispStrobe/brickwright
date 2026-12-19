@@ -72,10 +72,13 @@ const FAMS = Object.values(FAMILY);   // ['8051','avr','6502','z80','arm']
 // a typed line) and `printPieces` (print a join of text and numbers); #55
 // (task B12) adds `chipTemp`, the chip reading its own on-die sensor -- no part.
 // #155 adds `timer`, the Scratch timer on the STM32 millisecond tick -- a
-// language-level clock like `now`, no part.
+// language-level clock like `now`, no part. sb3-creator #312 (#2883) adds `gpio`,
+// the generic devices-extension pin helpers (bw_pin_mode, bw_digital_read, ...)
+// declared as stubs after the per-core pin paths miss -- like `devices`, no part.
 const CONTROL = new Set([
     'delay', 'blockDelay', 'blockingDelay', 'now', 'print', 'printNumber', 'printText',
-    'printPieces', 'ask', 'chipTemp', 'numericLists', 'random', 'table', 'devices', 'timer'
+    'printPieces', 'ask', 'chipTemp', 'numericLists', 'random', 'table', 'devices', 'timer',
+    'gpio'
 ]);
 // Machine-bus primitives are not part verbs either. sb3-creator 04bfa317 gave the
 // breadboard computers `machine_*` blocks that read and write a DECLARED machine
