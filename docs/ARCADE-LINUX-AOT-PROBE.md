@@ -1761,6 +1761,13 @@ point on their own.
 `DirT: number[][]` direction table. Its first remaining diagnostic
 is the enum switch in `ImgSize` at line 161.
 
+The new replays matched 36 RGB frames against pinned PXT. The
+full Cycle112 audit preserved all 381 native smoke passes and their
+frame hashes across 1,199 archived snapshots. `betterimage` was the
+one snapshot that reached a different first diagnostic. VPS evidence
+is at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-namespace-list-qualification/`.
+
 ### Next Linux Arcade capabilities
 
 - **Numeric and enum switches.** Use `ImgSize` in
