@@ -1464,6 +1464,20 @@ test('Arcade projects honor the active editor when both Python and TypeScript ar
     assert.doesNotMatch(lowerArcadeProbe(blank['main.ts'], 'main.ts', blank), /game_background\(8\)/);
 });
 
+test('Arcade Sprite equality uses captured identity even when a target is a fixed sprite', () => {
+    const source = `
+let fixed = sprites.create(img\`2\`, SpriteKind.Player)
+function matches(other: Sprite): boolean {
+    return other === fixed && fixed != null
+}
+if (matches(fixed)) scene.setBackgroundColor(9)
+`;
+    const c = lowerArcadeProbe(source);
+    assert.match(c, /game_same_sprite\([^,]+, game_capture_sprite\(0\)\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('other === fixed', 'other === 1')),
+        /Expected an Arcade sprite reference value/);
+});
+
 test('Arcade parameters can shadow procedure names without rebinding the outer procedure', () => {
     const source = `
 function value(): number { return 7 }

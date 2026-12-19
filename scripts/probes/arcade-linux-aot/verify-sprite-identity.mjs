@@ -37,7 +37,9 @@ function replace(saved: Sprite) {
     attack(right, target)
     attack(left, target)
 }
-controller.B.onEvent(ControllerButtonEvent.Pressed, () => replace(target))
+controller.B.onEvent(ControllerButtonEvent.Pressed, () => {
+    replace(target)
+})
 `;
 const identity = await replay('sprite-identity-after-destruction-and-replacement', source, 15,
     {2: '+a', 3: '-a', 7: '+b', 8: '-b', 10: '+a', 11: '-a'});
