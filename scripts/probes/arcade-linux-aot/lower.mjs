@@ -3076,7 +3076,7 @@ game_continue_after_tile_move(${resume});`));
         }
         return null;
     };
-    function declareNamespaceState (member, declaration, namespace) {
+    function declareNamespaceState (member, declaration, namespace, packedImage = false) {
         const exported = Boolean(member.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword));
         if (!privateNamespaceState.has(declaration)) privateNamespaceState.set(declaration, new Map());
         const privateMembers = privateNamespaceState.get(declaration);
@@ -3091,7 +3091,7 @@ game_continue_after_tile_move(${resume});`));
                 refuse(item, 'Declare one Arcade namespace handler with let and assign it separately.');
             }
             value = {name: item.name.text, symbol, type, mutable: true};
-        } else value = values.stateDeclaration(member, globals, symbol);
+        } else value = values.stateDeclaration(member, globals, symbol, packedImage);
         const qualified = namespace + '.' + value.name;
         if (privateMembers.has(value.name) || namespacePrivate.get(declaration)?.has(value.name) ||
             publicNamespaceState.get(qualified)?.declaration === declaration ||
@@ -3232,12 +3232,17 @@ game_continue_after_tile_move(${resume});`));
                 namespaces.add(namespace);
             }
             for (const member of statement.body.statements) {
+                if (ts.isInterfaceDeclaration(member)) continue;
                 if (ts.isFunctionDeclaration(member)) declareProcedure(member, namespace);
                 else if (ts.isEnumDeclaration(member)) declareEnum(member, namespace);
                 else if (ts.isVariableStatement(member)) {
-                    if (isStaticImageDeclaration(member)) {
+                    const [item] = member.declarationList.declarations;
+                    const privatePackedImage = !member.modifiers?.length &&
+                        Boolean(member.declarationList.flags & ts.NodeFlags.Const) &&
+                        (!item.type || name(item.type) === 'Image') && isPackedImage(item.initializer);
+                    if (isStaticImageDeclaration(member) && !privatePackedImage) {
                         declareImage(member, namespace);
-                    } else declareNamespaceState(member, statement, namespace);
+                    } else declareNamespaceState(member, statement, namespace, privatePackedImage);
                 }
                 else refuse(member, 'Use procedures, exported numeric enums or exported const images in an Arcade namespace.');
             }

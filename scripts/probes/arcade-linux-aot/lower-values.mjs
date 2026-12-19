@@ -525,7 +525,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             ts.isPrefixUnaryExpression(node) && node.operator === kinds.MinusToken && ts.isNumericLiteral(node.operand);
     }
 
-    function stateDeclaration (statement, scope, symbol) {
+    function stateDeclaration (statement, scope, symbol, packedImage = false) {
         const {declarations, flags} = statement.declarationList;
         const [node] = declarations;
         const mutable = Boolean(flags & ts.NodeFlags.Let);
@@ -534,7 +534,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             statement.modifiers?.some(modifier => modifier.kind !== kinds.ExportKeyword)) {
             refuse(statement, 'Declare one Arcade namespace number or boolean using let or const.');
         }
-        if (node.type?.getText(file) === 'Image') {
+        if (packedImage || node.type?.getText(file) === 'Image') {
             if (!node.initializer && !mutable) refuse(node, 'Initialize an Arcade Image constant.');
             const reference = node.initializer ? requireType(node.initializer, expression(node.initializer, scope, IMAGE_REFERENCE),
                 IMAGE_REFERENCE) : 'NULL';
