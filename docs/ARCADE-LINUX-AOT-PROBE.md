@@ -1983,16 +1983,23 @@ The Python measurement converter
 (`diegoarteagaITB/mp15-uf1-ta03-conversor-de-mesura-c-f-diego-arteaga-quevedo`)
 still reaches a suspending result procedure first.
 
+Legacy `sprite.say` creates a ghost sprite that keeps its position,
+depth and lifetime behavior in its owning scene. Four headless replays
+matched 41 MakeCode frames across creation, repeated calls, replacement,
+expiry, scrolling, camera edges and a covered scene. The native run and
+pinned PXT compilation pass for `mjcipriano/makecode-testfourplayer` and
+`pslib-cz/2020p2web-makecode-project-filcast019`. `GiovanniPanaino/spritekind`
+passes speech lowering and reaches a callback parameter naming restriction.
+
 ### Next Linux Arcade capabilities
 
-- **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
-  with its own lifetime, position and draw order. Trace the pinned legacy
-  renderer's text scrolling, edge clamping and placement below a speaker
-  at the top edge. Replay creation, update, replacement and destruction,
-  including camera and modal paths. Compare sprite identity and RGB
-  frames, then re-audit `GiovanniPanaino/spritekind`,
-  `mjcipriano/makecode-testfourplayer`, and
-  `pslib-cz/2020p2web-makecode-project-filcast019`.
+- **Sprite callback parameter scope.** Use the overlap callback in
+  `GiovanniPanaino/spritekind` where the two callback arguments differ
+  from each other and one name collides with an outer sprite. Resolve
+  callback-local names before outer bindings while preserving access to
+  the outer sprite from other callbacks. Compare argument order, sprite
+  identity and the external binding after the callback returns. Re-audit
+  the unchanged project and confirm pinned PXT compilation.
 - **Versioned package gaps.** Rank the exact dependency and version groups
   in `unsupportedDependencyCounts`. Distinguish unsupported packages from
   unqualified versions of already integrated packages. For each admitted
