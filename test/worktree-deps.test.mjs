@@ -145,7 +145,7 @@ test('vendor-pins.json: a non-npm pin bump keeps the key, an npm pin bump moves 
 // normalised nor keyed through vendor-pins.json, and verify would not check it.
 test('GIT_DEPS is the set integrate.mjs installs from vendor-pins.json', () => {
     const src = readFileSync(path.join(REPO, 'scripts/integrate.mjs'), 'utf8');
-    const m = /for \(const name of \[([^\]]*)\]\) \{\s*const sha = pins\[name\];[\s\S]*?github:CrispStrobe\/\$\{name\}#\$\{sha\}/.exec(src);
+    const m = /for \(const name of \[([^\]]*)\]\) \{\s*const sha = pins\[name\];[\s\S]*?github:CrispStrobe\/\$\{(?:REPO_FOR\[name\] \|\| )?name\}#\$\{sha\}/.exec(src);
     assert.ok(m, 'integrate.mjs no longer has the vendor-pins -> github:CrispStrobe/<name>#<sha> loop; update this parse and GIT_DEPS');
     const integrateSet = [...m[1].matchAll(/'([^']+)'/g)].map(x => x[1]).sort();
     assert.deepEqual([...GIT_DEPS].sort(), integrateSet);
