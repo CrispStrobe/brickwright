@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {mkdtemp, readFile, realpath, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {dirname, join, relative, resolve, sep} from 'node:path';
-import {buildArcadeProbe, compileArcadeProbeHost} from './build.mjs';
+import {compileArcadeProbeHost, compileArcadeProbeProgram} from './build.mjs';
 import {lowerArcadeProbeResult} from './lower.mjs';
 import {readArcadeProbeInput, verifyArcadeProbeCompanions} from './project.mjs';
 
@@ -62,8 +62,10 @@ async function nativeRun (source, row, archiveFiles, preparedHost) {
             return {stage: 'project', diagnostic: error.message, ...(unsupportedDependencies && {unsupportedDependencies})};
         }
     }
+    let program;
     try {
-        if (!lowerArcadeProbeResult(source, name, files).hasEntryPoint) return {stage: 'empty-program'};
+        program = lowerArcadeProbeResult(source, name, files);
+        if (!program.hasEntryPoint) return {stage: 'empty-program'};
     } catch (error) {
         return {stage: 'lowering', diagnostic: error.message};
     }
@@ -81,7 +83,7 @@ async function nativeRun (source, row, archiveFiles, preparedHost) {
     try {
         let build;
         try {
-            build = await buildArcadeProbe(source, join(temporary, 'build'), name, files, preparedHost);
+            build = await compileArcadeProbeProgram(program.code, join(temporary, 'build'), preparedHost);
         } catch (error) {
             return {stage: 'compile', diagnostic: error.message};
         }

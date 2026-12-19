@@ -34,8 +34,11 @@ export function compileArcadeProbeHost (object) {
 }
 
 export async function buildArcadeProbe (source, outputDirectory, filename, projectFiles, preparedHost) {
+    return compileArcadeProbeProgram(lowerArcadeProbe(source, filename, projectFiles), outputDirectory, preparedHost);
+}
+
+export async function compileArcadeProbeProgram (c, outputDirectory, preparedHost) {
     const {cc, flags, libraries} = preparedHost || compilerConfig();
-    const c = lowerArcadeProbe(source, filename, projectFiles);
     const work = resolve(outputDirectory);
     await mkdir(work);
     const cPath = join(work, 'game.c');
