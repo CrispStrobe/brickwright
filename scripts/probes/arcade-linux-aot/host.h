@@ -406,6 +406,7 @@ struct arcade_list_item {
     struct arcade_sprite_ref sprite;
     const struct arcade_image *image;
     int32_t number;
+    struct arcade_list *list;
 };
 struct arcade_list *game_create_list(size_t count, const struct arcade_list_item *items,
     const char *source, int line);

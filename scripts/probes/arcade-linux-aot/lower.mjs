@@ -296,7 +296,7 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
     const emittedImages = new Map();
     const animationFrames = [];
     const movementPaths = [];
-    const namespaceImageRoots = [];
+    const namespaceImageRoots = [], namespaceListRoots = [];
     const namedAnimations = new Map();
     const actionAnimations = new Map();
     const emittedAnimations = new Map();
@@ -1109,8 +1109,10 @@ game_continue_after_tile_move(${resume});`));
         if (ts.isParenthesizedExpression(node)) return listExpression(node.expression, scope);
         if (ts.isArrayLiteralExpression(node) && node.elements.length &&
             node.elements.every(item => hasImageValue(item, scope))) return listLiteral(node, scope, IMAGE_LIST);
-        const binding = ts.isIdentifier(node) && scope.get(node.text);
+        const binding = namespaceBinding(node, scope) ?? (ts.isIdentifier(node) && scope.get(node.text));
         if (binding && LIST_ELEMENTS.has(binding.type)) return {type: binding.type, code: binding.symbol};
+        const row = listItem(node, scope, NUMBER_LIST);
+        if (row) return row;
         if (ts.isCallExpression(node)) {
             const procedure = functions.get(procedureId(node));
             if (procedure && LIST_ELEMENTS.has(procedure.resultType)) {
@@ -2592,8 +2594,9 @@ game_continue_after_tile_move(${resume});`));
             reserved.add(qualified);
         } else privateMembers.set(value.name, value);
         if (value.type === IMAGE_REFERENCE) namespaceImageRoots.push(symbol);
+        if (LIST_ELEMENTS.has(value.type)) namespaceListRoots.push(symbol);
         if (value.type === NUMBER_PAIR_HANDLER) handlerSlots.push(value);
-        else namespaceStates.push(value.type === IMAGE_REFERENCE ? `static ${values.cType(value.type)} ${symbol};` :
+        else namespaceStates.push(value.type === IMAGE_REFERENCE || LIST_ELEMENTS.has(value.type) ? `static ${values.cType(value.type)} ${symbol};` :
             `static struct arcade_scalar_state ${symbol};`);
         if (value.initializer) {
             start.push(located(member, value.initializer));
@@ -4465,9 +4468,10 @@ arcade_resume_${step}:;`);
         `static const struct arcade_image *const *const image_bindings[] = {${imageRoots.map(symbol => '&' + symbol).join(', ')}};`,
         `game_track_image_bindings(image_bindings, ${imageRoots.length});`
     ] : [];
-    const listRoots = [...globals.values()].filter(value => LIST_ELEMENTS.has(value.type));
+    const listRoots = [...namespaceListRoots,
+        ...[...globals.values()].filter(value => LIST_ELEMENTS.has(value.type)).map(value => value.symbol)];
     const trackLists = listRoots.length ? [
-        `static struct arcade_list *const *const lists[] = {${listRoots.map(({symbol}) => '&' + symbol).join(', ')}};`,
+        `static struct arcade_list *const *const lists[] = {${listRoots.map(symbol => '&' + symbol).join(', ')}};`,
         `game_track_lists(lists, ${listRoots.length});`
     ] : [];
     const finishDefaults = authoredFinish || hasImplicitFinish(file) ? music.finishDefaults(file) : [];

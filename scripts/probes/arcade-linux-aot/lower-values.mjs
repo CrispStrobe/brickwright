@@ -6,10 +6,12 @@ export const SPRITE_REFERENCE = 'sprite reference';
 export const SPRITE_LIST = 'Sprite[]';
 export const IMAGE_LIST = 'Image[]';
 export const NUMBER_LIST = 'number[]';
+export const NUMBER_LISTS = 'number[][]';
 export const LIST_ELEMENTS = new Map([
     [SPRITE_LIST, {type: SPRITE_REFERENCE, field: 'sprite', annotation: 'Sprite'}],
     [IMAGE_LIST, {type: IMAGE_REFERENCE, field: 'image', annotation: 'Image'}],
-    [NUMBER_LIST, {type: 'number', field: 'number', annotation: 'number'}]
+    [NUMBER_LIST, {type: 'number', field: 'number', annotation: 'number'}],
+    [NUMBER_LISTS, {type: NUMBER_LIST, field: 'list', annotation: NUMBER_LIST}]
 ]);
 export const BACKGROUND_WORKER = 'background callback';
 export const NUMBER_PAIR_HANDLER = 'number pair handler';
@@ -40,7 +42,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
 
     function listType (node) {
         if (!node || !ts.isArrayTypeNode(node)) return null;
-        const element = node.elementType.getText(file);
+        const element = ts.isArrayTypeNode(node.elementType) ? listType(node.elementType) : node.elementType.getText(file);
         for (const [type, {annotation}] of LIST_ELEMENTS) if (annotation === element) return type;
         return null;
     }
@@ -148,9 +150,12 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             const candidate = undefinedValue(node.right, scope) ? node.left :
                 undefinedValue(node.left, scope) ? node.right : null;
             const binding = candidate && namespaceBinding(candidate, scope);
-            if (binding && binding.type !== NUMBER_PAIR_HANDLER && binding.type !== IMAGE_REFERENCE) {
+            if (binding?.state) {
                 return {type: 'boolean', code: equality.get(node.operatorToken.kind) === '==' ?
                     `!${binding.symbol}.defined` : `${binding.symbol}.defined`};
+            }
+            if (binding && LIST_ELEMENTS.has(binding.type)) {
+                return {type: 'boolean', code: `(${binding.symbol} ${equality.get(node.operatorToken.kind)} NULL)`};
             }
         }
         if (ts.isCallExpression(node) || ts.isPropertyAccessExpression(node) || ts.isIdentifier(node) ||
@@ -424,6 +429,12 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         return declare(statement.declarationList, scope, suppliedInitializer);
     }
 
+    function literalList (node) {
+        if (ts.isArrayLiteralExpression(node)) return node.elements.every(literalList);
+        return ts.isNumericLiteral(node) || ts.isTaggedTemplateExpression(node) ||
+            ts.isPrefixUnaryExpression(node) && node.operator === kinds.MinusToken && ts.isNumericLiteral(node.operand);
+    }
+
     function stateDeclaration (statement, scope, symbol) {
         const {declarations, flags} = statement.declarationList;
         const [node] = declarations;
@@ -443,11 +454,18 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
                     /^&arcade_tile_\d+$/.test(reference)};
         }
         const uninitialized = !node.initializer || undefinedValue(node.initializer, scope);
+        const explicitList = listType(node.type);
         if (uninitialized && (!mutable || !node.type)) {
             refuse(node, 'Declare an uninitialized Arcade namespace variable with an explicit number or boolean type.');
         }
-        const initial = uninitialized ? null : expression(node.initializer, scope);
+        const initial = uninitialized ? null : expression(node.initializer, scope, explicitList);
         const type = declaredType(node.type) ?? initial.type;
+        if (LIST_ELEMENTS.has(type)) {
+            const code = uninitialized ? 'NULL' : requireType(node.initializer, initial, type);
+            const literal = !uninitialized && ts.isArrayLiteralExpression(node.initializer) && literalList(node.initializer);
+            return {name: node.name.text, symbol, type, mutable, initializer: `${symbol} = ${code};`,
+                inertInitializer: uninitialized || literal};
+        }
         if (type !== 'number' && type !== 'boolean') refuse(node, 'Use a number or boolean for Arcade namespace state.');
         const value = {name: node.name.text, symbol, type, mutable, state: true};
         const initializer = initial ? writeBinding(value, requireType(node.initializer, initial, type)) :
@@ -529,6 +547,9 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         const op = node.operatorToken.kind;
         if (op === kinds.EqualsToken && value.state && undefinedValue(node.right, scope)) {
             return `${value.symbol}.defined = false;`;
+        }
+        if (op === kinds.EqualsToken && LIST_ELEMENTS.has(value.type) && undefinedValue(node.right, scope)) {
+            return writeBinding(value, 'NULL');
         }
         const right = expression(node.right, scope, value.type);
         if (op === kinds.EqualsToken) return writeBinding(value, requireType(node.right, right, value.type));

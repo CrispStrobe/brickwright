@@ -132,11 +132,18 @@ static bool list_keeps_sprite(struct arcade_sprite_ref ref) {
     return false;
 }
 
+static void mark_list(struct arcade_list *list) {
+    if (!list || list->marked) return;
+    list->marked = true;
+    // A numeric table keeps its referenced rows alive.
+    for (size_t index = 0; index < list->length; index++) mark_list(list->items[index].list);
+}
+
 static void mark_lists(const void *storage, const size_t *offsets, size_t count) {
     const unsigned char *locals = storage;
     for (size_t index = 0; index < count; index++) {
         struct arcade_list *const *binding = (const void *)(locals + offsets[index]);
-        if (*binding) (*binding)->marked = true;
+        mark_list(*binding);
     }
 }
 
@@ -155,8 +162,7 @@ static void release_list(struct arcade_list **link) {
 static void collect_lists(void) {
     if (!lists) return;
     for (size_t index = 0; index < global_list_count; index++) {
-        struct arcade_list *list = *global_lists[index];
-        if (list) list->marked = true;
+        mark_list(*global_lists[index]);
     }
     for (const struct arcade_callback_context *context = callback_contexts; context; context = context->next) {
         mark_lists(context->locals, context->roots->list_offsets, context->roots->list_count);
@@ -165,7 +171,7 @@ static void collect_lists(void) {
         if (!sprites[slot].alive) continue;
         for (unsigned depth = 0; depth <= MAX_DIALOG_DEPTH; depth++) {
             struct arcade_list *frames = sprites[slot].animations[depth].list;
-            if (frames) frames->marked = true;
+            mark_list(frames);
         }
     }
     mark_fiber_lists(&startup_script);

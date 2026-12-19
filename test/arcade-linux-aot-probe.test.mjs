@@ -556,6 +556,43 @@ scene.setBackgroundColor(amount)
     assert.match(c, /arcade_argument_\d+ = \(arcade_update_number\(&value_0, 1, true,[^)]+\)\)\), \(arcade_argument_\d+ = \(arcade_update_number\(&value_0, 1, false/);
 });
 
+test('Arcade namespace lists use global roots and respect private and const bindings', () => {
+    const source = [
+        'namespace Frames {',
+        '    let privateFrames: Image[] = [img`7`]',
+        '    export let active = privateFrames',
+        '    export const labels: number[] = [3]',
+        '    export function width(): number { return privateFrames[0].width }',
+        '}',
+        'let alias = Frames.active',
+        'Frames.active = [img`5`]',
+        'Frames.labels[0] = 8',
+        'scene.setBackgroundColor(Frames.width() + Frames.labels[0])'
+    ].join('\n');
+    const code = lowerArcadeProbe(source, 'namespace-lists.ts');
+    assert.match(code, /game_track_lists\(lists, 4\)/);
+    assert.match(code, /lists\[\] = \{&arcade_namespace_value_0, &arcade_namespace_value_1, &arcade_namespace_value_2, &value_\d+\}/);
+    assert.match(code, /game_list_image_at\(arcade_namespace_value_0, 0,/);
+    assert.match(code, /game_list_set\(arcade_namespace_value_2, 0,/);
+    assert.throws(() => lowerArcadeProbe(source + '\nFrames.labels = [4]'), /“labels” is a const value/);
+    assert.throws(() => lowerArcadeProbe(source + '\nlet inaccessible = Frames.privateFrames.length'));
+    assert.equal(lowerArcadeProbeResult('namespace Tables { export const values: number[] = [1, 2] }').hasEntryPoint, false);
+});
+
+test('Arcade number tables lower rows as nested tracked lists', () => {
+    const source = [
+        'namespace Tables { export let directions: number[][] = [[-1, 0], [1, 2]] }',
+        'let row = Tables.directions[1]',
+        'row[0] = Tables.directions[0][1]',
+        'scene.setBackgroundColor(row.length + row[0])'
+    ].join('\n');
+    const code = lowerArcadeProbe(source, 'namespace-number-table.ts');
+    assert.match(code, /\.list = game_create_list\(2,/);
+    assert.match(code, /game_list_get\(game_list_get\(arcade_namespace_value_0, 0, __FILE__, __LINE__\)\.list, 1,/);
+    assert.match(code, /game_track_lists\(lists, 2\)/);
+    assert.equal(lowerArcadeProbeResult('namespace Tables { const directions: number[][] = [[-1], [1]] }').hasEntryPoint, false);
+});
+
 test('reopened Arcade namespaces preserve one private helper per declaration', () => {
     const source = `
 namespace Dial {

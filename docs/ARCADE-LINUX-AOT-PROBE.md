@@ -1742,18 +1742,36 @@ reads. The full audit increased from 380 to 381 native smoke passes
 out of 1,199 with every prior frame hash preserved. Evidence is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-coordinate-boundary-qualification/`.
 
+### Namespace lists and numeric tables
+
+Private and exported Arcade namespace bindings can hold typed number,
+image and sprite lists. Namespace lists initialize in source order.
+The compiler resolves private references inside their declaring
+namespace and respects local shadowing. Replacing a mutable binding
+keeps any aliases to the previous list. A const list can still have
+its elements updated.
+
+Explicit `number[][]` declarations support indexing, replacing and
+iterating rows. Namespace, global and continuation list roots keep
+reachable rows and images alive across frame boundaries. Pure
+namespace list declarations in an extension add no runnable entry
+point on their own.
+
+`Quarequin/betterimage` now lowers both its `mt4: Image[]` list and
+`DirT: number[][]` direction table. Its first remaining diagnostic
+is the enum switch in `ImgSize` at line 161.
+
 ### Next Linux Arcade capabilities
 
-- **Typed lists in namespace state.** Start with `mt4: Image[]` at
-  line 5 in `Quarequin/betterimage`. Extend namespace declaration and
-  lookup to typed number, image and sprite lists. Preserve declaration
-  order, private and exported access, lexical shadowing, and aliases
-  while writes change a list or replace its binding. Include namespace
-  lists in frame-boundary root collection. Compare PXT after an indexed
-  image mutation, a namespace list replacement with the old alias
-  retained, and a frame delay that proves the live list keeps its
-  images and sprites. Re-audit the archive and record its next
-  diagnostic or passing route.
+- **Numeric and enum switches.** Use `ImgSize` in
+  `Quarequin/betterimage` as the first archived case. Evaluate the
+  discriminant once and resolve case labels against the active
+  namespace. Cover default dispatch, grouped cases, fallthrough and
+  explicit break. Make the result-path check accept switches that
+  return on every reachable path and report a missing return
+  otherwise. Compare pinned PXT output with a side-effecting
+  discriminant and with both matching and default cases. Re-audit
+  the unchanged extension and record the next diagnostic or pass.
 
 - **Per-iteration and suspending frame callback captures.** Extend the setup
   closure to bindings declared inside loops and to setup procedures
