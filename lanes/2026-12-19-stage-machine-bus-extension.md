@@ -19,3 +19,10 @@ chip model's register state.
 
 **Status** Claimed 2026-12-19. Interim: the two examples are marked
 `compileOnly` (sb3-creator #314) until this lands.
+
+2026-12-19: design written first (`notes/stage-machine-bus-design.md`).
+Blocked on an owner decision before code: who owns the chips when a full
+example runs both the Stage program and the ROM on one green flag, where the
+Stage's CPU-less chip models come from (cw-board has no board bus API), and
+whether the `z80_*` opcodes get their own `z80` extension (a `machine`
+extension cannot define them).
