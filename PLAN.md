@@ -26,7 +26,8 @@ Rules for this file (read before editing):
 - Handoff T1, T4–T8 (docs/HANDOFF-2026-12-11-MAIN-GREEN.md): bw-board pin #2665 for `browser (light2)`, P21 blocking again, new circuit not inheriting the previous clock, device reset audit, census drift, Robot Lab speed wait.
   *Done when:* each meets its definition of done in the handoff doc (verify whether T1 is done).
 - Get main's CrispBASIC production step green: the scripts after `verify-code-machine-profile-regressions` (list in the notes).
-  *Done when:* every workflow on main is success or skipped, each fix saying whether product or script changed (verify whether done).
+  Owned by branch `fix/main-red-crispbasic-routes`.
+  *Done when:* every workflow on main is success or skipped, each fix saying whether product or script changed.
 - Owner decides on required status checks for main (T11) and on fanning browser gates out beyond the two shards.
   *Done when:* both decisions are recorded in the notes.
 - Make the deploy guard check deployment success, not record existence, so a failed newest `deploy-pages` cannot leave the site a commit behind.
@@ -89,8 +90,6 @@ Rules for this file (read before editing):
   *Done when:* a parity check passes and those lessons use circuit-driven I/O.
 - Adopt the bw-board functional PC worker in Machines/Controller; qualify boot, pause, Stop, reset, keyboard, mouse, debugger stops, floppy export.
   *Done when:* the pin includes the worker and each interaction has a passing check.
-- Give the 386 debugger pump the 8086's cooperative wall-time budget.
-  *Done when:* it uses the shared budget and a test pins it (verify whether done by f76cbc71bb).
 - Prototype Tiny386 as functional PC backend; evaluate ao486 (W386-14) as an RTL target.
   *Done when:* benchmark and DOS/ELKS results for browser and native are in the notes, and the ao486 evaluation is recorded.
 
@@ -111,8 +110,6 @@ Rules for this file (read before editing):
 
 ## Electron in Code and the Examples gallery — [notes](notes/electron.md)
 
-- Land the gallery and CPC 6128 ports work (EGallery-04) with green hosted checks on its head.
-  *Done when:* it is merged (verify whether done).
 - Qualify the hosted editor against the deployed compiler: mixed BASIC/6502 debug, cancellation, project replay.
   *Done when:* one hosted check passes all three.
 - Physical and ROM checks: EGallery-03 timing and key scans, BASIC II tours with local ROMs, BIORHYTHMS default, PicoBB terminal on a board.
@@ -159,8 +156,8 @@ Rules for this file (read before editing):
   *Done when:* both replays pass with recorded hashes and the job succeeds.
 - Qualify the next CrispLib driver batch (environmental sensor, buffered SSD1306, timed actuator) in five languages; make the three skipped STC cases run.
   *Done when:* recorded in docs/CRISPLIB-CIRCUIT-QUALIFICATION.md and the STC cases pass instead of skipping.
-- Older campaign residue: PR1536 deployment and reconciliation, FPGA flag-on acceptance, causes of failed Build 40869128682, CUI S040 adoption via PR1622.
-  *Done when:* each is recorded as done or has a cause in docs/CIRCUIT-INSTRUMENT-REGRESSION.md (verify whether done).
+- Older campaign residue: the causes of the four failed gates in Build 40869128682 (from the retained originals), the profiling-build initial-JavaScript byte guard, and reconciliation notes on the closed PRs #1515, #1516, #1517 and #1538.
+  *Done when:* docs/CIRCUIT-INSTRUMENT-REGRESSION.md names a cause per failed gate (or the owner closes them as superseded by green Build 41735633603), a hosted run shows the byte guard failing on growth, and each closed PR names its landing.
 - Owner chooses the next circuit priority from the candidates in the notes.
   *Done when:* the decision is recorded and a lane claim is opened.
 
@@ -181,8 +178,6 @@ Rules for this file (read before editing):
 
 ## Logo — [notes](notes/logo.md)
 
-- Confirm pico-logo PR #4 (CL02 serial session) merged in the supplier.
-  *Done when:* its landing commit is in docs/LOGO-LANGUAGE-PLAN.md (verify whether done).
 - CL04: qualify the Logo Code/Controller route (authored source, console, turtle, save/reopen).
   *Done when:* edited Logo runs with both outputs, survives reopen, and Berkeley Logo launch does not regress.
 - CL05: source stepping through the shared IDE adapter.
@@ -194,8 +189,8 @@ Rules for this file (read before editing):
 
 ## Languages across Simulator and silicon, ACK — [notes](notes/languages.md)
 
-- ACK: explicit language and DOS/CP/M ABI selection for C, Pascal and BASIC.
-  *Done when:* each offered pair has a compile/run receipt in docs/ACK-LANGUAGE-PLAN.md (verify whether done).
+- ACK runtime receipts: rerun the eight-cell matrix on a bw-board that contains the DOS handle fix (cw-board #792), and fix or refuse Pascal/DOS86 (exit 103) and ACK BASIC/CP/M (`TRAP!`).
+  *Done when:* docs/ACK-LANGUAGE-PLAN.md has a passing run receipt for every pair the service offers, and the service refuses by name any pair without one.
 - LP0: generate the visible language/device matrix from capability data.
   *Done when:* host, simulation, compile and silicon capabilities are separate, declared vs measured.
 - LP1 follow-up: license evidence per toolchain component and hosted SDCC managed-install qualification.
@@ -207,8 +202,8 @@ Rules for this file (read before editing):
 
 ## Code runtimes and game export — [notes](notes/game-export.md)
 
-- Hosted qualification of the first R1/R2/J1 console candidate and the JS console watchdog, incl. CSP.
-  *Done when:* hosted CI is green on the candidate head (verify whether done).
+- Qualify the owned JS console and watchdog beyond the server browser: the deployed site's CSP and the native WebViews.
+  *Done when:* a check against the deployed site passes the 16 CSP cases, and the console journey passes on each native WebView target.
 - R1: persist source, projections and runtime target; fix or refuse wrong Python conversions in sb3-creator.
   *Done when:* reopen tests pass and floor division, augmented assignment, loop control convert or refuse by name.
 - R3/R4/J2: selectable Pyodide and MicroPython runtimes and a shared versioned device bridge.
@@ -222,8 +217,8 @@ Rules for this file (read before editing):
   *Done when:* one test covers the full current count.
 - Translation review and learner field testing for waves 1–7.
   *Done when:* the ledger's Translation and Field test columns read done for every wave.
-- Confirm the Milestone 2 acceptance criteria hold on main.
-  *Done when:* each links to a passing test or is listed open in the notes (verify whether done).
+- Milestone 2 acceptance: add a test that every starter journey has at least one lesson, and show `test/guided-lesson-session.test.mjs` (per-version progress and Reset) passing in a green hosted unit run.
+  *Done when:* both tests pass in one hosted run on main.
 - Owner decides the Academy authoring format and content license (EDU-0).
   *Done when:* recorded in docs/ACADEMY-PLAN.md before any course asset ships.
 - EDU-9a then 9b: three, then twelve canonical Python lessons on the minimum EDU contracts.
@@ -235,10 +230,8 @@ Rules for this file (read before editing):
 
 - Extend the electrical-equivalence oracle from the STC12 buzzer bench to all 1,034 circuit variants.
   *Done when:* the gate solves every variant, a broken one turns it red, and the receipt names the denominator.
-- Run extension conformance in CI for every gallery device family with no silent skip.
-  *Done when:* it fails loudly where it cannot run (verify whether done).
 - Close lesson review debt: Wave 7 and its defects, `languages-pins-peripherals`, `machines-gates-registers`; reconcile "27 of 79 unreviewed".
-  *Done when:* no open wave is older than the newest shipped one (verify whether done).
+  *Done when:* docs/LESSON-REVIEW-WAVE-7.md records zero open defects (each fixed or decided), the two lesson re-checks are recorded, and the notes state the current unreviewed count in place of "27 of 79".
 - Work the open defects in docs/WAVE-OPEN-DEFECTS.md (D12, D-SMOKE1, D-EMU-BP1–3, D-CORPUS1, D-FIRSTLOAD1, D-METHOD1, D26, others in the notes).
   *Done when:* each is fixed with a gate or has a written decision there.
 - Owner decides labelled non-defects D13, D22, D30 and `75-battery-tester`.
@@ -256,8 +249,6 @@ Rules for this file (read before editing):
   *Done when:* the notes hold a task list with acceptance per task.
 - 68000 serial SBC (bw-board #818) to the acceptance bar; owner decides on asking for `SingleStepTests/680x0` permission.
   *Done when:* every 68000 acceptance bullet passes, and the decision is recorded.
-- Reconcile the three historical-priority tracks (bwcx refresh, FPGA canvas, Tang Nano USB id) with LANES.md.
-  *Done when:* each is in HISTORY.md or has a live owner (verify whether done).
 
 ## Hardware, debugger and the 8086 tier — [notes](notes/hardware-debugger.md)
 
@@ -271,8 +262,10 @@ Rules for this file (read before editing):
   *Done when:* receipts are recorded and a wrong hash fails closed.
 - Tang Nano 20K: identify the USB-JTAG bridge; TN3 refuses GPL cores by name.
   *Done when:* the bridge is in docs/TANG-NANO.md and the refusal is tested.
-- 8086 and circuit follow-ups: `pc84-led-herz` rail short plus a static check, `ne2000.js`, divergence files, asm symbols in the disassembler; 74-series example wave once its gates clear.
-  *Done when:* each is done or recorded as blocked in the notes (verify whether done).
+- Join the 8086 assembler's `symbols` to the disassembler's `labels`, so a learner's `delay_loop:` shows by name rather than as an address.
+  *Done when:* a test assembles a labelled program and the disassembly shows the label.
+- 74-series example wave: blocked on Milestone 0's review-debt rule (Wave 7 still open) and the bw-board gate-delay enablers.
+  *Done when:* the gates are clear and the wave is authored, or the owner drops it.
 
 ## Standing debt — [notes](notes/standing-debt.md)
 

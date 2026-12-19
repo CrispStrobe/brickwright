@@ -11,7 +11,7 @@ The fuller wording of the tasks that PLAN.md condenses, as extracted from the
 sections below when PLAN.md and ROADMAP.md were restructured.
 
 - ACK: add explicit language and DOS/CP/M ABI selection for C, Pascal and BASIC in the existing Pascal service and record real compile/run receipts (docs/ACK-LANGUAGE-PLAN.md).
-  *Done when:* each offered ACK language/ABI pair has a real compile/run receipt in docs/ACK-LANGUAGE-PLAN.md (verify whether done).
+  *Done when:* each offered ACK language/ABI pair has a real compile/run receipt in docs/ACK-LANGUAGE-PLAN.md. Selection done; receipts open (see the verification below).
 - LP0: reconcile the language/device matrix with actual callers, pins and firmware/transport paths and generate the visible matrix from capability data.
   *Done when:* matrix is generated from the capability registry, separating host, language simulation, firmware simulation, compile and silicon capabilities with declared vs measured support.
 - LP1 follow-up: complete compiler-component, linked-runtime and generated-output license evidence and hosted browser update/mutation qualification for optional toolchain packages.
@@ -260,3 +260,14 @@ Status: **planned; claim and land bounded slices in LP0/LP1 → LP2/LP3 →
 LP4 → LP5 order**, with R1/R2/J1 as dependencies for new execution behavior.
 No pending runtime, silicon, installed-application or license qualification is
 closed by this plan.
+
+## Verification of 19 December 2026
+
+Checked on main `cd11d893e` for the PLAN.md "(verify whether done)" audit.
+
+- Explicit language and platform/ABI selection landed in #1871 (`d90aa6ae`); see
+  services/pascal-ack-compiler/README.md (`language`, `platform`: `msdos86`, `cpm`, `z80bench`).
+- Receipts: docs/ACK-LANGUAGE-PLAN.md's only run matrix (2026-11-29) passes 6 of 8 on the
+  candidate compiler. Pascal/DOS86 fails with exit 103 and ACK BASIC/CP/M with `TRAP!`. The DOS
+  handle fix merged in cw-board #792 (`87a240db`), but no rerun receipt is recorded, and
+  `z80bench` and Modula-2 have no service receipt. Kept open in PLAN.md as the receipt task.

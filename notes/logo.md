@@ -25,7 +25,7 @@ sections below when PLAN.md and ROADMAP.md were restructured.
 - CL10–CL12: specify and implement Logo-to-JavaScript, Logo-to-C99 and compact bytecode/VM profiles, each refusing unsupported dynamic behavior.
   *Done when:* each declared profile has semantic comparison tests, source diagnostics and explicit refusals; MCU/retro targets only after measured capacity studies and destination execution.
 - Confirm whether pico-logo PR #4 (CL02 serial session, `85c19ea8`) has merged in the supplier.
-  *Done when:* PR #4 merge state and landing commit recorded in docs/LOGO-LANGUAGE-PLAN.md (verify whether done).
+  *Done when:* PR #4 merge state and landing commit recorded in docs/LOGO-LANGUAGE-PLAN.md. Done.
 
 <!-- moved verbatim from PLAN.md on 2026-12-15 -->
 ## Permissive Logo runtime and compiler programme — 2026-12-03
@@ -132,3 +132,10 @@ incremental remote checkpoints. CL05/CL06/CL07/CL09 can
 proceed as separately claimed slices on that host contract. CL10/CL11/CL12
 do not block useful interpreted products. A planned device cell, successful
 cross-build or firmware artifact is not a physical execution result.
+
+## Verification of 19 December 2026
+
+Checked on main `cd11d893e` for the PLAN.md "(verify whether done)" audit.
+
+- pico-logo #4 merged on 2026-12-03 at `7d003e4c` (from `gh pr view`); docs/LOGO-LANGUAGE-PLAN.md
+  section "CL02 serial session supplier checkpoint" records that commit. Moved to HISTORY.md.

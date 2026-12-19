@@ -25,8 +25,6 @@ the state of the earlier proposals.
   *Done when:* a parity check between clock-stepped and accelerated runs passes, and ISA/DOS/protected-mode lessons use circuit-driven I/O.
 - Adopt the bw-board functional PC worker in Machines/Controller after the pin advances; qualify boot, pause, Stop, reset, keyboard, mouse, debugger stops and floppy export.
   *Done when:* the pin includes the worker and each listed interaction has a passing check on the Machines route.
-- Give the synchronous 386 route's debugger pump the same cooperative wall-time budget as the 8086.
-  *Done when:* the 386 pump uses the shared budget and a test pins it.
 - Prototype Tiny386 as the functional PC backend and evaluate ao486 (W386-14) as a separate RTL target.
   *Done when:* Sieve/TOPBENCH/Whetstone and DOS/ELKS results for browser and native builds are recorded; ao486 interface, licenses and executable fixture evaluated in notes.
 
@@ -76,3 +74,11 @@ experiment. ao486 is a separate RTL-based 486 investigation.
   builds. [Tiny386 evaluation](../docs/TARGET-EMULATOR-PERFORMANCE.md#tiny386-native-backend-evaluation)
 - [ ] **RTL 486.** Evaluate ao486 as its own target, including the interface,
   source licenses and executable fixture. [W386-14](../docs/TARGET-EMULATOR-PERFORMANCE.md#wired-386dx-breadboard)
+
+## Verification of 19 December 2026
+
+Checked on main `cd11d893e` for the PLAN.md "(verify whether done)" audit.
+
+- 386 debugger pump: done in f76cbc71bb (on main). `wireMachineBench` gives `i8086` and `i80386`
+  the same `{wallBudgetMs: 8, maxQuantumNs: 1_000_000}`; the test "all 386 machine benches use the
+  capped x86 pump" in `test/i80386-debugger-user-paths.test.mjs` pins it. Moved to HISTORY.md.

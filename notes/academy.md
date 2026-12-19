@@ -27,7 +27,7 @@ sections below when PLAN.md and ROADMAP.md were restructured.
 - Run learner field testing for waves 1–7 and revise lessons from observed use (incl. Wave 4 hardware/accessibility review).
   *Done when:* the ledger's Field test column reads done for all seven waves, with findings and resulting content-version bumps recorded.
 - Confirm the Milestone 2 acceptance criteria hold on current main: a lesson per starter journey, circuit/runtime/connection observation, per-version local progress with reset, manual fallback, examples-gate validation.
-  *Done when:* each criterion is linked to a passing test or marked open in notes (verify whether done).
+  *Done when:* each criterion is linked to a passing test or marked open in notes. Linked below.
 - Scope the planned EDU/Academy track (docs/ACADEMY-PLAN.md, docs/PYTHON-CURRICULUM.md, docs/CURRICULUM-LICENSING.md) into concrete tasks.
   *Done when:* course/module manifests, typed activities, assessment and per-asset provenance each have a task with acceptance in notes/academy.md (verify whether partly done).
 
@@ -335,3 +335,17 @@ Use the [example gallery guide](../docs/EXAMPLE-SURFACES.md) to reproduce an
 example's normal entry point when checking a stale pane, incomplete bench,
 or undocumented setup step. Use the [repository transition plan](../docs/REPOSITORY-RENAME.md)
 for the Brickwright and Brickwright Legacy cutover.
+
+## Verification of 19 December 2026
+
+Checked on main `cd11d893e` for the PLAN.md "(verify whether done)" audit.
+
+Milestone 2 acceptance criteria:
+
+| Criterion | Evidence | State |
+| --- | --- | --- |
+| A lesson per starter journey | `test/starter-journeys.test.mjs` checks the six journeys' examples, not lessons; no test maps journeys to lessons | open |
+| Observe circuit, runtime, connection | `test/lessons.test.mjs` restricts `observe.event` to `circuit-ready`, `circuit-changed`, `project-run`, `project-stop`, `debug-phase`, `hardware-state` | passes locally (9/9) |
+| Per-version progress with Reset | `test/guided-lesson-session.test.mjs` (key `bw-lesson-progress:<id>:v<version>`, Reset test) | test exists; not run here (needs `react`); main's unit shards are currently red, so no green hosted run to cite |
+| Manual fallback on every checkpoint | `test/lessons.test.mjs` requires `copy.manual` in EN and DE | passes locally |
+| Lessons validated by the examples gate | `test/lessons.test.mjs` (shipped `exampleId`), `test/guided-lesson-catalog.test.mjs` (routes, translations, coverage) | passes locally (8/8) |

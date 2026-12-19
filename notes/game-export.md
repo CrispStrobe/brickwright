@@ -11,7 +11,7 @@ The fuller wording of the tasks that PLAN.md condenses, as extracted from the
 sections below when PLAN.md and ROADMAP.md were restructured.
 
 - Complete hosted qualification of the first R1/R2/J1 console candidate and the owned-JS-console/watchdog continuation (docs/CODE-RUNTIME-AND-GAME-EXPORT.md §8.1–8.2), including whole-app/deployed CSP policy and native qualification.
-  *Done when:* hosted CI green on the exact candidate head (112 source controls, 19+39 Chromium worker cases, 16 CSP cases) and the lane record notes landing on main (verify whether done).
+  *Done when:* hosted CI green on the exact candidate head (112 source controls, 19+39 Chromium worker cases, 16 CSP cases) and the lane record notes landing on main (verified 2026-12-19, see below).
 - Finish R1 source/target integrity: persist authored source/projections and explicit runtime/target; repair or refuse wrong Python conversions upstream in sb3-creator.
   *Done when:* save/tab/reopen tests pass, and floor division, augmented assignment and loop-control witnesses convert correctly or refuse by name. No diagnostics are lost silently.
 - Add Code-tab runtime mode selection and qualified lazily loaded runtimes (R3: Pyodide/CPython and lightweight MicroPython), and adopt the console supplier normally.
@@ -157,3 +157,14 @@ update:** current Code-tab actions now export the saved project as a
 wiring, not completion of all semantic or package qualification. The new
 [native app tasks](../docs/NATIVE-APP-COMPILATION-ROADMAP.md) add actual AOT
 delivery without closing those existing package gates by implication.
+
+## Verification of 19 December 2026
+
+Checked on main `cd11d893e` for the PLAN.md "(verify whether done)" audit.
+
+- The candidate landed: #1855 merged on 2026-11-29 (`8606edf9`), and the supplier side landed as
+  sb3-creator #250 (#246 closed as superseded). `code-execution-session.js` and its test are on
+  main. #1855's own head was not green (20 failed checks), so the exact-head condition was never
+  met. Main now runs "Browser gate — owned console Code tab journey" in the `lightartwork` shard,
+  and it passed in run 50442731076. The deployed-site CSP and native WebView qualification have no
+  receipt, so PLAN.md keeps only that part.

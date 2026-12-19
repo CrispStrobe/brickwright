@@ -37,11 +37,11 @@ sections below when PLAN.md and ROADMAP.md were restructured.
 - Supply an emu8051 build and prebuilt HEX inputs so the three skipped STC firmware headless cases run; then do the first physical-board comparison for a driver slice.
   *Done when:* the three STC cases pass headless instead of skipping, and one physical-board replay matches the golden input/output of the pin-driven circuit test (verify whether done).
 - Reconcile PR1516/1515/1517/1538 as integrated through the PR1536 landing and finish the four campaign documents of lanes/2026-10-26-reference-qualified-instrument-campaign.md.
-  *Done when:* each original PR carries a reconciliation note and the four campaign documents record PR1536 as the landing (verify whether done).
+  *Done when:* each original PR carries a reconciliation note and the four campaign documents record PR1536 as the landing. Open: see the verification below.
 - Verify that the PR1536 circuit/editor integration is actually deployed: guarded production deployment, live version endpoint and a live GUI journey.
-  *Done when:* the live version endpoint reports a main SHA that contains the PR1536 merge and an actual live GUI journey is recorded in the handoff (verify whether done).
+  *Done when:* the live version endpoint reports a main SHA that contains the PR1536 merge and an actual live GUI journey is recorded in the handoff. Done; see the verification below.
 - Complete FPGA flag-on browser acceptance and the unchanged profiling-build byte guard for the combined circuit/editor head.
-  *Done when:* hosted FPGA flag-on job and profiling-build byte guard pass on a recorded main head (verify whether done; main Build41735633603 FPGA surface job succeeded).
+  *Done when:* hosted FPGA flag-on job and profiling-build byte guard pass on a recorded main head. FPGA part done; byte guard open (see the verification below).
 - Find the causes of the failed gates in the full Build 40869128682 (Machine Loader, Circuit UX, Code chrome/Controller/Instruments, CPX circuit) using the retained originals only. Do not rerun the consumed study.
   *Done when:* docs/CIRCUIT-INSTRUMENT-REGRESSION.md names a cause per failed gate, or records it as undetermined, citing the retained original logs.
 - Adopt CUI S040 Stop/restart fix (CUI PR135, `9d7a9a26`) in Lite via existing PR1622: resolve 26 conflicts, qualify one package/lock update and firmware-to-screen GUI journey.
@@ -687,3 +687,23 @@ written down — which is the whole reason this file and `PLAN.md` must stay tru
 item marked with an agent name is being worked on.
 
 ---
+
+## Verification of 19 December 2026
+
+Checked on main `cd11d893e` for the PLAN.md "(verify whether done)" audit.
+
+- PR1536 merged as `81d8f4929a` and is on main. Main Build 41735633603 at `f17192e8` (which
+  contains it) passed every job, including `fpga surface (flag-on)`, `deploy` and `verify-gui`.
+  Recorded as done in HISTORY.md.
+- Profiling-build byte guard: no evidence. That run's `build` job has no step that guards the
+  profiling build's initial JavaScript, and today's `scripts/report-webpack-ownership.mjs` fails
+  (with `I8086_ENFORCE_WEBPACK_BOUNDARY=1`) only on module-boundary failures; it prints the
+  initial-JS bytes without a limit. Kept open in PLAN.md.
+- Build 40869128682 (2026-10-29, `2e7846f8`, failure): docs/CIRCUIT-INSTRUMENT-REGRESSION.md still
+  says the causes were not established from the retained originals. The later green run passes
+  the same gates, which is not a cause. Kept open.
+- #1515, #1516, #1517, #1538 were closed on 2026-10-29 with no comment naming PR1536 as their
+  landing (#1538's last comment is a check result). Kept open.
+- CUI S040 adoption: PR1622 was closed in favour of #1659, then #1691, which merged
+  (`e2cedcac`, 2026-11-10). Main adopted CUI `9d7a9a26` in `a1a02c8d2a` and later moved on to
+  `6b4d7029`. Recorded as done. The hosted S040 replay stays in the separate gallery task.
