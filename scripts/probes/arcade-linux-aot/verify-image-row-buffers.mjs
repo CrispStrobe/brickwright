@@ -66,7 +66,7 @@ function render(from: Image, to: Image, dx: number) {
             const sx = Math.trunc(offset * fixedScale * 256 * reciprocal)
             if (sx < 0 || sx >= from.width) continue
             const color = from.getPixel(sx, y)
-            if (color > 0) column[y] = color
+            if (color && color > 0) column[y] = color
         }
         to.setRows(x, column)
     }

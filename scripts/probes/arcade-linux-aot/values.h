@@ -8,6 +8,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+static inline bool arcade_real_truthy(double value) {
+    return value != 0 && !isnan(value);
+}
+
 static inline int32_t arcade_checked_number(int64_t value, const char *source, int line) {
     if (value < INT32_MIN || value > INT32_MAX) {
         fprintf(stderr, "%s:%d: Arcade integer result is outside the signed 32-bit subset.\n", source, line);

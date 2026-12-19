@@ -89,15 +89,16 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         return undefinedValue(node, scope) ? 'NULL' : null;
     }
 
-    function condition (node, scope) {
-        if (ts.isParenthesizedExpression(node)) return condition(node.expression, scope);
+    function condition (node, scope, allowNumeric = false) {
+        if (ts.isParenthesizedExpression(node)) return condition(node.expression, scope, allowNumeric);
         if (ts.isBinaryExpression(node)) {
             const op = logical.get(node.operatorToken.kind);
-            if (op) return `((${condition(node.left, scope)}) ${op} (${condition(node.right, scope)}))`;
+            if (op) return `((${condition(node.left, scope, true)}) ${op} (${condition(node.right, scope, true)}))`;
         }
         const value = expression(node, scope, 'boolean');
         if (value.type === IMAGE_REFERENCE) return `arcade_image_present(${value.code})`;
-        if (value.numericListItem) return `((${value.code}) != 0)`;
+        if (value.numericListItem || (allowNumeric && value.type === 'number')) return `((${value.code}) != 0)`;
+        if (allowNumeric && value.type === 'real') return `arcade_real_truthy(${value.code})`;
         return requireType(node, value, 'boolean');
     }
 
