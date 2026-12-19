@@ -5,7 +5,9 @@ machine-bus blocks sb3-creator 04bfa317 added (`machine_via_*`, `machine_vdp_*`,
 `machine_ay_write`, `machine_mem_*`, `z80_acia_write`, `z80_crtc_write`,
 `z80_input_read`), on branch `feat/stage-machine-bus`.
 
-The lane covers a new Stage extension that routes each register write or read
+The lane covers a new `machine` extension, authored in the CrispStrobe
+`extensions` repo and vendored into `overlay/scratch-vm/src/extensions/crispstrobe`
+as `devices` was (extensions #83). It routes each register write or read
 to the chip model the example's circuit declares (cw-board `ay-3-8912`,
 `tms9918`, `w65c22`, `mc6850`, `mc6845`, `buffer244`), and its tests. It does
 not change sb3-creator's emitter or the compiled ROM route.
