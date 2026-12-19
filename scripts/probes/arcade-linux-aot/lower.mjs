@@ -486,7 +486,13 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
             if (ts.isFunctionLike(child)) return;
             if (ts.isCallExpression(child)) {
                 const api = name(child.expression);
-                // Callback bodies run in their own script. The interval argument runs here.
+                // Sprite-list iteration executes its callback synchronously.
+                // Include its procedure calls in recursion and effect checks.
+                if (ts.isPropertyAccessExpression(child.expression) && child.expression.name.text === 'forEach') {
+                    const callback = child.arguments[0] && unwrapHandler(child.arguments[0]);
+                    if (callback && ts.isFunctionLike(callback) && callback.body) visit(callback.body);
+                }
+                // Other callback bodies run in their own script. The interval argument runs here.
                 if (api === 'game.onUpdate' || api === 'game.onUpdateInterval' || isBackgroundRegistration(api)) {
                     if (api === 'game.onUpdateInterval' && child.arguments.length) visit(child.arguments[0]);
                     return;
@@ -1428,7 +1434,8 @@ game_continue_after_tile_move(${resume});`));
         const length = `arcade_each_length_${site}`;
         const item = `arcade_each_item_${site}`;
         const end = `arcade_each_return_${site}`;
-        scope.set(parameter.name.text, {name: parameter.name.text, type: SPRITE_REFERENCE, symbol: item, mutable: true});
+        scope.set(parameter.name.text, {name: parameter.name.text, type: SPRITE_REFERENCE, symbol: item, mutable: true,
+            spriteParameter: parameter});
         const previous = procedureReturn;
         procedureReturn = {type: null, exit: `goto ${end};`};
         let effects;
@@ -2464,7 +2471,41 @@ game_continue_after_tile_move(${resume});`));
     }
 
 
+    function timeoutCall (form, scope) {
+        const [callback, delay] = call(form, 2);
+        if (!syncCallback(callback)) refuse(callback, 'Use a parameterless Arcade timeout callback block.');
+        const captures = new Map();
+        containsOperation(callback.body, node => {
+            if (!isIntervalIdentifier(node)) return false;
+            const value = scope.get(node.text);
+            if (callbackSprites.has(node.text) || contact?.name === node.text) {
+                refuse(node, 'Pass the Arcade event sprite through a Sprite parameter before scheduling a timeout.');
+            }
+            if (!value || value === globals.get(node.text) || captures.has(node.text)) return false;
+            // A stable Sprite parameter can be copied into the worker without
+            // changing PXT's lexical binding behavior. Mutable bindings need a
+            // shared activation and must not silently use a stale copy.
+            const parameter = value.spriteParameter;
+            if (!parameter || containsOperation(parameter.parent.body, operation => {
+                if (values.isUpdate(operation)) return ts.isIdentifier(operation.operand) && operation.operand.text === node.text;
+                return ts.isBinaryExpression(operation) && ts.isIdentifier(operation.left) && operation.left.text === node.text &&
+                    operation.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
+                    operation.operatorToken.kind <= ts.SyntaxKind.LastAssignment;
+            })) refuse(node, 'Capture an unchanged Arcade Sprite parameter in a timeout.');
+            captures.set(node.text, value);
+            return false;
+        });
+        let entry = timerCallbacks.get(form);
+        if (!entry) {
+            entry = {callback, method: 'timeout', captures: [...captures.keys()], symbol: 'arcade_timer_' + timerCallbacks.size};
+            timerCallbacks.set(form, entry);
+        }
+        const duration = coordinateExpression(delay, scope);
+        return `${entry.symbol}_schedule(${[duration, ...entry.captures.map(key => captures.get(key).symbol)].join(', ')});`;
+    }
+
     function timerCall (form, scope, api) {
+        if (api === 'setTimeout' && !scope.has('setTimeout') && !functions.has(procedureId(form))) return timeoutCall(form, scope);
         const method = /^timer\.(after|background|debounce|throttle)$/.exec(api)?.[1];
         if (!method) return null;
         if (projectDependencies?.Timers !== ARCADE_TIMERS_SPEC || scope.has('timer')) {
@@ -4754,12 +4795,16 @@ arcade_resume_${step}:;`);
         ...cleanup(lines),
         restoreLoopBudget
     ];
+    const functionSignature = (name, parameters, resultType) =>
+        `${resultType ? values.cType(resultType) : 'void'} ${name}(${parameters.map(value => values.cType(value.type) + ' ' + value.symbol).join(', ') || 'void'})`;
     const functionCode = (name, lines, parameters = [], resultType = null) =>
-        `${resultType ? values.cType(resultType) : 'void'} ${name}(${parameters.map(value => values.cType(value.type) + ' ' + value.symbol).join(', ') || 'void'}) ${body(lines)}`;
+        `${functionSignature(name, parameters, resultType)} ${body(lines)}`;
     const declared = [...globals.values()].filter(value => value.type !== 'player')
         .map(value => `static ${values.cType(value.type)} ${value.symbol};`);
-    const procedures = [...procedureEffect.keys()].filter(id => !functions.get(id).waits).map(id => {
-        const procedure = functions.get(id);
+    const synchronousProcedures = [...procedureEffect.keys()].map(id => functions.get(id)).filter(procedure => !procedure.waits);
+    const procedureSignatures = synchronousProcedures.map(({symbol, parameters, resultType}) =>
+        `${functionSignature(symbol, parameters, resultType)};`);
+    const procedures = synchronousProcedures.map(procedure => {
         const effects = procedureStatements(procedure, new Map(procedure.scope));
         const end = cleanup(effects);
         if (end.length && procedure.resultType) {
@@ -5219,6 +5264,33 @@ arcade_resume_${step}:;`);
         compiledTimers.add(timer);
         const {callback, method, symbol} = timer;
         const fiber = {fields: [], steps: 0, musicUnderDialog: true};
+        if (method === 'timeout') {
+            const scope = new Map(globals);
+            const context = symbol + '_capture';
+            const captures = timer.captures.map((name, index) => {
+                const field = 'sprite_' + index;
+                scope.set(name, {name, type: SPRITE_REFERENCE, symbol: 'capture->' + field, mutable: false});
+                return field;
+            });
+            const setup = captures.length ?
+                [`const struct ${context} *capture = game_fiber_callback_locals(fiber);`] : [];
+            const effects = statements(callback.body, scope, true, false, false, fiber);
+            const size = fiber.fields.length ? `sizeof(struct ${symbol}_locals)` : '0';
+            const params = ['double delay', ...captures.map(field => `struct arcade_sprite_ref ${field}`)].join(', ');
+            timerDeclarations.push(`static void ${symbol}_schedule(${params});`);
+            const captureDefinitions = captures.length ? [
+                `struct ${context} ${body(captures.map(field => `struct arcade_sprite_ref ${field};`))};`,
+                `static const size_t ${context}_offsets[] = {${captures.map(field => `offsetof(struct ${context}, ${field})`).join(', ')}};`,
+                `static const struct arcade_callback_roots ${context}_roots = {.sprite_offsets = ${context}_offsets, .sprite_count = ${captures.length}};`
+            ] : [];
+            timerCode.push(...captureDefinitions, ...fiberStep(fiber, symbol, effects, setup),
+                `static void ${symbol}_schedule(${params}) ${body([
+                    ...(captures.length ? [`struct ${context} capture = {${captures.join(', ')}};`] : []),
+                    `game_schedule_timeout(${symbol}_step, ${size}, delay, ${captures.length ?
+                        `&capture, sizeof(capture), &${context}_roots` : 'NULL, 0, NULL'});`
+                ])}`);
+            continue;
+        }
         const effects = statements(callback.body, new Map(globals), true, false, false, fiber);
         const throttle = method === 'throttle';
         if (throttle && fiber.steps) refuse(callback, 'Use a throttle callback that completes without waiting.');
@@ -5281,7 +5353,6 @@ arcade_resume_${step}:;`);
     const handlerParameters = arity => Array(arity).fill('int32_t').join(', ');
     const handlerDeclarations = [
         ...handlerSlots.filter(slot => slot.used).map(slot => `static ${slot.type} ${slot.symbol};`),
-        ...[...namedHandlerTargets].map(({symbol, definition}) => `void ${symbol}(${handlerParameters(definition.parameters.length)});`),
         ...[...inlineHandlers.values()].map(({symbol, arity}) => `static void ${symbol}(${handlerParameters(arity)});`)
     ];
     const handlerTypes = [...values.handlerTypes].map(([type, arity]) =>
@@ -5297,7 +5368,7 @@ arcade_resume_${step}:;`);
     ];
     const definitions = [
         ...spriteBindings, ...declared, ...namespaceStates, ...handlerDeclarations, ...lifecycleDeclarations,
-        ...timerKeys, ...timerDeclarations, ...backgroundDeclarations, ...procedures, ...spriteFilters.map(filter => filter.definition), ...compiledHandlers.values(), ...hudHandlers,
+        ...timerKeys, ...timerDeclarations, ...backgroundDeclarations, ...procedureSignatures, ...procedures, ...spriteFilters.map(filter => filter.definition), ...compiledHandlers.values(), ...hudHandlers,
         ...lifecycleHandlers, ...statusHandlers, ...overlapHandlers, ...wallHandlers, ...tileHandlers,
         ...generatedBackground, ...startupPredicates, ...startup, ...frameCode, ...timerCode, ...controllerHandlers,
         `const struct arcade_player_input arcade_player_inputs[ARCADE_PLAYERS] = ${controllerTable};`

@@ -596,6 +596,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         const namedImg = type === IMAGE_REFERENCE && node.name.text === 'img';
         if (namedImg) checkImageTag(node.parent);
         const value = {...binding(node.name, scope, globals.get(node.name.text), namedImg || shadowsProcedure), type, mutable: true};
+        if (type === SPRITE_REFERENCE) value.spriteParameter = node;
         scope.set(value.name, value);
         return value;
     }
