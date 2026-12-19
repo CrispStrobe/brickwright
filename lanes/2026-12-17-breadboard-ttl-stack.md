@@ -810,7 +810,7 @@ complete; PLC, CNC, line-following, obstacle-avoidance and LEGO-controller
 tasks remain open.
 
 
-LAB-30 completed: `bw-board` `cffb6079` adds `src/plc-controller.js` and
+LAB-30 completed: `bw-board` `9bbd7923` adds `src/plc-controller.js` and
 `test/lab30-plc.test.mjs`. `PlcController` exposes the input sample image,
 program execution and output update as separate phases: inputs are frozen at
 `sampleInputs`, latch/coil rungs execute sequentially (later rungs see
