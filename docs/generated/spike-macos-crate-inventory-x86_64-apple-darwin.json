@@ -6,7 +6,7 @@
  "features": [
   "custom-protocol"
  ],
- "cargoLockSha256": "6550bc19eb65b1328c1eba5e56e9578d3b511d65cd305979a5b553d73fa4f232",
+ "cargoLockSha256": "289d8eb5ac33aab4bde8c92b343098c0c1bc7a3145eddcc8b26bd60bba5c3ddd",
  "counts": {
   "linked": 305,
   "buildTimeOnly": 62,
@@ -1426,7 +1426,7 @@
   {
    "name": "tauri-plugin-blec",
    "version": "0.5.3",
-   "source": "git d22466eef77128ec08a47283d6bbc5f81f269367",
+   "source": "git 15df7a715459836a2f2a31fa99db79f257868009",
    "license": "MIT OR Apache-2.0"
   },
   {
