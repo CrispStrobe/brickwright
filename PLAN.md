@@ -28,6 +28,9 @@ Rules for this file (read before editing):
 - Get main's CrispBASIC production step green: the scripts after `verify-code-machine-profile-regressions` (list in the notes).
   Owned by branch `fix/main-red-crispbasic-routes`.
   *Done when:* every workflow on main is success or skipped, each fix saying whether product or script changed.
+- Fix main's reds left after #2887: the "BrickWright Project" title and ADC point-mode timeout in `scripts/verify-circuit-ux.mjs`, stale translations in the deploy manifest step, and any Build leftover.
+  Owned by branch `fix/main-red-followup` ([claim](lanes/2026-12-19-main-red-followup.md)).
+  *Done when:* main's Build and deploy complete green, or each remaining red has a written owner decision.
 - Owner decides on required status checks for main (T11) and on fanning browser gates out beyond the two shards.
   *Done when:* both decisions are recorded in the notes.
 - Make the deploy guard check deployment success, not record existence, so a failed newest `deploy-pages` cannot leave the site a commit behind.
