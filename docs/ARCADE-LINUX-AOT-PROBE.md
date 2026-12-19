@@ -1954,6 +1954,35 @@ hashes. The new lowering order reports a different first
 diagnostic in two unsupported projects. VPS evidence is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-suspending-capture-qualification/`.
 
+### Numeric fallback, Sprite references and procedure scope
+
+Numeric `||` keeps the first truthy numeric value, evaluates its left
+operand once and evaluates the right operand only if necessary. The replay
+compares integers, fractional results, signed zero, NaN and infinities.
+In `Quarequin/snes-mode7` both fallbacks now lower. The first refusal is the
+fractional constant `390625e-8`.
+
+Procedures can return `Sprite[]` through inferred results, including an
+empty branch. `Sprite[].filter` preserves scene order and supports local
+captures. Direct indexing of a filter result reuses its emitted helper.
+The Inventory archive (`darzu/arcade-inventory`) still needs its private
+`game.currentScene().spritesByKind` access. Public `sprites.allOfKind` and
+the filter result are covered by replay.
+
+Sprite equality compares sprite identity across fixed actors, parameters,
+and generation-tracked references. A destroyed sprite remains distinct
+from its replacement. The fighting-game archive
+(`lithawk007/fighting-game`) now passes the attacker comparison and reaches
+an unsupported callback operation. The archived source also has pinned
+MakeCode compilation errors.
+
+A procedure parameter can shadow an outer procedure name. Numeric and
+handler parameters resolve lexically in TypeScript and Python-normalized
+source. A call to a scalar parameter reports a diagnostic at the call site.
+The Python measurement converter
+(`diegoarteagaITB/mp15-uf1-ta03-conversor-de-mesura-c-f-diego-arteaga-quevedo`)
+still reaches a suspending result procedure first.
+
 ### Next Linux Arcade capabilities
 
 - **Legacy speech.** `sprite.say` creates a separate ghost speech sprite
@@ -1972,13 +2001,13 @@ diagnostic in two unsupported projects. VPS evidence is at
   fixtures for the supported API. Keep other versions outside the
   allowlist. Re-audit the projects that use the version and confirm PXT
   compilation for each new Linux pass.
-- **Sprite list procedure results.** Use `darzu/arcade-inventory` to
-  qualify `getSpritesWithin`. Trace the scene's per-kind sprite lookup
-  and list order in pinned PXT. Compare an absent kind, a populated kind,
-  distance filtering, and destruction between reads. Define the lifetime
-  and ordering of sprite references returned from a procedure, and check
-  callbacks that capture those references before supporting timed pickup.
-  Re-audit Inventory and record any remaining arithmetic or timer gaps.
+- **Inventory scene lookup and timers.** Trace the exact semantics of
+  `game.currentScene().spritesByKind[kind].sprites()` in pinned PXT before
+  admitting that property path. Verify fresh lists, absent kinds, live
+  membership and order. Re-audit `darzu/arcade-inventory` after each change.
+  Qualify distance arithmetic and a timed pickup capturing a sprite with
+  visible hit and miss cases. Confirm both PXT compilation and native
+  execution of the unchanged archive.
 - **Duckie lighting buffers.** Start at `lighting.bandPalettes` in
   `BioShrimpCoding/duckie`. Qualify typed `Buffer[]` storage, bounded
   allocation with `control.createBuffer`, and indexed byte reads and writes.
@@ -1994,18 +2023,19 @@ diagnostic in two unsupported projects. VPS evidence is at
   replacement, deletion and a later overlap against the new sprite.
   Check generation reuse and behaviors after a wait before re-auditing
   both examples.
-- **Numeric fallback expressions.** Use the Mode 7 archive
-  `Quarequin/snes-mode7`, which uses `cx || calcMode7(dx, to.width)`.
-  Compare whether pinned PXT keeps or replaces positive, negative, zero
-  and nonfinite numeric operands. Verify that a truthy left operand skips
-  a right operand with side effects. Keep Boolean and Image fallback
-  behavior covered, then re-audit the original archive.
-- **Sprite reference equality.** Use `lithawk007/fighting-game` and its
-  `attacker == player1` damage branch. Compare a typed Sprite parameter
-  with fixed and managed sprite bindings using object identity across
-  aliases, destruction and pool slot reuse. Retain the null comparisons.
-  Replay a successful attack and a miss with both players before
-  re-auditing the original snapshot.
+- **Mode 7 fractional constants and image row buffers.** Extend inferred
+  fractional local constants while preserving the integer requirements of
+  indices and bitwise operations. Compare scientific notation and the exact
+  literal `390625e-8` against PXT. Then trace `pins.createBuffer` and
+  image row reads and writes in `Quarequin/snes-mode7`. Record the original
+  archive's first remaining failure and verify pixels for any admitted
+  rendering path.
+- **Fighting-game callback operations.** Trace the first unsupported
+  callback operation after the attacker identity check in
+  `lithawk007/fighting-game`. Resolve whether the unchanged snapshot can
+  compile with the pinned MakeCode bundle, then compare attack hit, miss,
+  and knockback in a playable replay. Record compile and native outcomes
+  separately for the archive.
 - **Fractional tile location inputs.** Trace `tiles.getTileLocation` and
   its consumers in pinned PXT before changing the coordinate contract.
   Use `joe-mills/makecode-summoner` where the column comes from
@@ -2013,13 +2043,12 @@ diagnostic in two unsupported projects. VPS evidence is at
   location readback, image queries and placement at nonintegral columns.
   Preserve integer indexing and out-of-map behavior. Re-audit the archive
   after the explicit parity checks.
-- **Parameter names shared with procedures.** Use the archived Python
-  measurement converter where `text(choice, value)` shadows a top-level
-  `value()` function. Apply lexical lookup to both Python-normalized and
-  authored TypeScript procedures. Test reading and mutating the parameter,
-  rejecting numeric call targets under that shadow, preserving the outer
-  procedure after return, and keeping source locations after normalization.
-  Re-audit the original archive and record any remaining type or dialog gaps.
+- **Suspending procedures that return values.** Use the Python measurement
+  converter's `game.ask_for_number` call as a first case. Compare successful
+  entry and dismissal, with the result observed by the caller after resume.
+  Keep Python source locations in diagnostics and verify that independent
+  calls retain their own locals and result. Re-audit the unchanged project
+  after the implementation.
 - **Boolean generation buffers.** Use `jwunderl/arcade-conways` to
   qualify `buffers = [[], []]` and indexed column and row initialization.
   Preserve the aliases created by indexing the two generation buffers,
