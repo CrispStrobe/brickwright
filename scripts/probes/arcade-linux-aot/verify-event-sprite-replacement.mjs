@@ -43,6 +43,8 @@ marker.setPosition(18, 19)
 scene.onHitWall(SpriteKind.Projectile, (original, at) => {
     original.destroy()
     replacement = sprites.create(img\`99\`, SpriteKind.Projectile)
+    tiles.placeOnTile(replacement, tiles.getTileLocation(4, 4))
+    replacement.setVelocity(-17.5, 0)
 })
 scene.onHitWall(SpriteKind.Projectile, (original, at) => {
     if (original !== (null) && original.width === 4 && at.column === 5) scene.setBackgroundColor(8)

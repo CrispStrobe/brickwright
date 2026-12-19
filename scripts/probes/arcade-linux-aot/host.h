@@ -79,6 +79,7 @@ struct arcade_tilemap *game_worldmap_at(const struct arcade_worldmap_list *list,
 
 typedef void (*arcade_location_callback)(unsigned slot, int32_t column, int32_t row);
 void game_register_wall_hit(int32_t kind, arcade_location_callback callback);
+int game_require_other_wall_sprite(int slot, const char *source, int line);
 void game_set_tilemap(struct arcade_tilemap *map);
 int32_t game_tilemap_dimension(bool columns);
 int32_t game_tilemap_width(void);

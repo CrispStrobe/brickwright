@@ -2334,6 +2334,16 @@ game_continue_after_tile_move(${resume});`));
         return orderedIntegers([duration, rate], scope,
             args => `game_start_effect(${kind}, 0, ${args.join(', ')}, true)`, [0, 0]) + ';';
     };
+    function wallMotionSlot (slot, operation, velocity = false) {
+        if (contact?.kind !== 'wall') return slot;
+        if (slot === contact.spriteSlot || (!velocity && tileWaits)) {
+            refuse(operation, velocity ? 'Change sprite velocity outside the synchronous wall callback.' :
+                'Move sprites outside the synchronous wall callback.');
+        }
+        // Aliases and nested wall callbacks may reach an active collision sprite.
+        return `game_require_other_wall_sprite(${slot}, __FILE__, __LINE__)`;
+    }
+
     const canCreateInCallback = initializer => !inSpriteCallback || inDeferredOverlap ||
         (contact?.kind === 'tile overlap' && name(initializer.expression) === 'sprites.create');
     const timedDestroy = (slot, kind, duration, scope) => orderedIntegers([duration], scope,
@@ -2598,17 +2608,15 @@ game_continue_after_tile_move(${resume});`));
             return `game_destroy_sprites(${integerExpression(kind, scope)});`;
         }
         if (api === 'tiles.placeOnRandomTile') {
-            if (contact?.kind === 'wall') refuse(form, 'Move sprites outside the synchronous wall callback.');
             const [sprite, image] = call(form, 2);
-            const slot = sprite.kind === ts.SyntaxKind.NullKeyword ? -1 :
-                namedSprite(sprite, 'Expected a named Arcade sprite or null to place on a tile.', true, scope);
+            const slot = wallMotionSlot(sprite.kind === ts.SyntaxKind.NullKeyword ? -1 :
+                namedSprite(sprite, 'Expected a named Arcade sprite or null to place on a tile.', true, scope), form);
             return `game_place_on_random_tile(${slot}, ${imageReference(image, 32, scope)});`;
         }
         if (api === 'tiles.placeOnTile') {
-            if (contact?.kind === 'wall') refuse(form, 'Move sprites outside the synchronous wall callback.');
             const [sprite, location] = call(form, 2);
-            const slot = sprite.kind === ts.SyntaxKind.NullKeyword ? -1 :
-                namedSprite(sprite, 'Expected a named Arcade sprite or null to place on a tile.', true, scope);
+            const slot = wallMotionSlot(sprite.kind === ts.SyntaxKind.NullKeyword ? -1 :
+                namedSprite(sprite, 'Expected a named Arcade sprite or null to place on a tile.', true, scope), form);
             return `game_place_on_tile(${slot}, ${tileLocation(location, scope)});`;
         }
         if (api === 'tiles.setTileAt' || api === 'tiles.setWallAt') {
@@ -2861,14 +2869,14 @@ game_continue_after_tile_move(${resume});`));
             return ref ? `game_destroy_ref(${ref}, true, __FILE__, __LINE__);` : `game_destroy(${slot});`;
         }
         if (target?.member === 'setVelocity') {
-            if (contact?.kind === 'wall') refuse(form, 'Change sprite velocity outside the synchronous wall callback.');
-            return coordinateCall(form, scope, args => `game_set_velocity(${target.slot}, ${args.join(', ')})`,
-                args => `game_velocity_precise(${target.slot}, ${args.join(', ')})`) + ';';
+            const slot = wallMotionSlot(target.slot, form, true);
+            return coordinateCall(form, scope, args => `game_set_velocity(${slot}, ${args.join(', ')})`,
+                args => `game_velocity_precise(${slot}, ${args.join(', ')})`) + ';';
         }
         if (target?.member === 'setPosition') {
-            if (contact?.kind === 'wall') refuse(form, 'Move sprites outside the synchronous wall callback.');
-            return coordinateCall(form, scope, args => `game_position(${target.slot}, ${args.join(', ')})`,
-                args => `game_position_precise(${target.slot}, ${args.join(', ')})`) + ';';
+            const slot = wallMotionSlot(target.slot, form);
+            return coordinateCall(form, scope, args => `game_position(${slot}, ${args.join(', ')})`,
+                args => `game_position_precise(${slot}, ${args.join(', ')})`) + ';';
         }
         if (target?.member === 'setImage') {
             const [image] = call(form, 1);
@@ -4921,7 +4929,7 @@ arcade_resume_${step}:;`);
             }
             reserved.add(id.text);
             if (index === 0) callbackSprites.set(id.text, slot);
-            else contact = {name: id.text, kind, prefix};
+            else contact = {name: id.text, kind, prefix, spriteSlot: slot};
         }
         inSpriteCallback = true;
         const scope = new Map(globals);

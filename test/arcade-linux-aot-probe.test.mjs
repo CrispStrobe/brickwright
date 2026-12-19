@@ -1269,6 +1269,24 @@ test('Arcade wall handlers receive the triggering sprite and preserve multiple r
     assert.match(result, /game_destroy\(wall_slot\)/);
 });
 
+test('Arcade wall callbacks guard placement and velocity changes for another sprite', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/wall-registrations-game.ts', import.meta.url), 'utf8');
+    const extra = [
+        'scene.onHitWall(SpriteKind.Projectile, (original, at) => {',
+        '    tiles.placeOnTile(marker, at)',
+        '    marker.setVelocity(-17.5, 0)',
+        '})'
+    ].join('\n');
+    const c = lowerArcadeProbe(source + '\n' + extra, 'other-wall-sprite.ts');
+    assert.match(c, /game_place_on_tile\(game_require_other_wall_sprite\(/);
+    assert.match(c, /game_velocity_precise\(game_require_other_wall_sprite\(/);
+    assert.throws(() => lowerArcadeProbe(source + '\n' + extra.replace('marker, at', 'original, at')),
+        /Move sprites outside the synchronous wall callback/);
+    const wait = 'scene.onOverlapTile(SpriteKind.Projectile, brick, (actor, at) => { pause(1) })';
+    assert.throws(() => lowerArcadeProbe(source + '\n' + wait + '\n' + extra),
+        /Move sprites outside the synchronous wall callback/);
+});
+
 test('Arcade tile locations can be copied, captured, passed and compared with null', async () => {
     const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/stored-tile-locations-game.ts', import.meta.url), 'utf8');
     const filename = 'stored-tile-locations-game.ts';
