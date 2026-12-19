@@ -60,9 +60,10 @@ function render(from: Image, to: Image, dx: number) {
     const column = pins.createBuffer(to.height)
     for (let x = 0; x < to.width; x++) {
         to.getRows(x, column)
-        for (let y = 0; y < to.height; y++) {
+        let offset = x + dx
+        for (let y = 0; y < to.height; y++, offset += y) {
             const reciprocal = 1 / (2 + y)
-            const sx = Math.trunc((x + dx) * fixedScale * 256 * reciprocal)
+            const sx = Math.trunc(offset * fixedScale * 256 * reciprocal)
             if (sx < 0 || sx >= from.width) continue
             const color = from.getPixel(sx, y)
             if (color > 0) column[y] = color

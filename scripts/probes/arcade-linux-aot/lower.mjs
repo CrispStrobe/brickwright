@@ -4083,6 +4083,17 @@ game_continue_after_tile_move(${resume});`));
         return body([...resetInterval(region), ...effects]);
     }
 
+    function loopUpdate (node, scope) {
+        node = unwrapHandler(node);
+        if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.CommaToken) {
+            return `${loopUpdate(node.left, scope)}, ${loopUpdate(node.right, scope)}`;
+        }
+        const update = values.update(node, scope) || (ts.isBinaryExpression(node) && ts.isIdentifier(node.left) ?
+            values.assignment(node, scope) : null);
+        if (!update) refuse(node, 'Update a named Arcade integer in the for loop.');
+        return update.slice(0, -1);
+    }
+
     function lowerLoop (statement, parentScope, callback, fiber, region) {
         const scope = new Map(parentScope);
         const block = statement.statement;
@@ -4109,12 +4120,9 @@ game_continue_after_tile_move(${resume});`));
             const captured = intervalBinding(value, region?.parent);
             if (fiber && !captured) persistFiberValue(fiber, value);
             const test = booleanCondition(condition, scope);
-            const update = values.update(incrementor, scope) ||
-                (ts.isBinaryExpression(incrementor) && ts.isIdentifier(incrementor.left) ?
-                    values.assignment(incrementor, scope) : null);
-            if (!update) refuse(incrementor, 'Update a named Arcade integer in the for loop.');
+            const update = loopUpdate(incrementor, scope);
             const declaration = fiber || captured ? '' : 'int32_t ';
-            return withStorage(`for (${declaration}${value.symbol} = ${value.initializer}; ${test}; ${update.slice(0, -1)}) ${loopIteration(region, effects())}`);
+            return withStorage(`for (${declaration}${value.symbol} = ${value.initializer}; ${test}; ${update}) ${loopIteration(region, effects())}`);
         }
         const test = booleanCondition(statement.expression, scope);
         const loopBody = loopIteration(region, effects());
