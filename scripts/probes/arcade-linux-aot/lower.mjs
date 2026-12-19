@@ -264,6 +264,7 @@ export function lowerArcadeProbeResult (source, filename = 'game.ts', projectFil
     const intervalOwners = new Map();
     const intervalDeclarations = [];
     const spriteFilters = [];
+    const spriteFilterExpressions = new WeakMap();
     const intervalLayouts = new Map();
     let intervalActivation = null;
     const backgroundFibers = new Map();
@@ -1129,8 +1130,19 @@ game_continue_after_tile_move(${resume});`));
         if (row) return row;
         if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) &&
             node.expression.name.text === 'filter' && !node.expression.questionDotToken) {
+            let scopes = spriteFilterExpressions.get(node);
+            if (scopes?.has(scope)) return scopes.get(scope);
             const list = listExpression(node.expression.expression, scope);
-            if (list?.type === SPRITE_LIST) return spriteListFilter(node, list, scope);
+            if (list?.type === SPRITE_LIST) {
+                if (!scopes) {
+                    scopes = new WeakMap();
+                    spriteFilterExpressions.set(node, scopes);
+                }
+                const filter = spriteListFilter(node, list, scope);
+                // Type probes and emission can lower the same expression in one scope.
+                scopes.set(scope, filter);
+                return filter;
+            }
         }
         if (ts.isCallExpression(node)) {
             const procedure = functions.get(procedureId(node));

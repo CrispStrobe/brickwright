@@ -17,6 +17,8 @@ let second = sprites.create(img\`33\`, SpriteKind.Food)
 second.setPosition(44, 65)
 let third = sprites.create(img\`44\`, SpriteKind.Food)
 third.setPosition(63, 65)
+let indexed = sprites.allOfKind(SpriteKind.Food).filter(actor => actor.x < 30)[0]
+indexed.x = 24
 function near(kind: number, limit: number) {
     if (kind < 0) return []
     return sprites.allOfKind(kind).filter(actor => actor.x <= limit)

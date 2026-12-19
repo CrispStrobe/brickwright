@@ -34,3 +34,13 @@ scene.setBackgroundColor(near(50).length)
     assert.throws(() => lowerArcadeProbe(source.replace('return sprites', 'if (limit < 0) return [0]\n    return sprites')),
         /Return compatible numbers, booleans, strings, images or typed lists/);
 });
+
+test('Arcade emits one filter helper when indexing a typed result directly', () => {
+    const source = `
+let actor = sprites.allOfKind(SpriteKind.Food).filter(item => item.x < 10)[0]
+actor.x = 5
+`;
+    const c = lowerArcadeProbe(source, 'sprite-list-index.ts');
+    const helperReferences = [...c.matchAll(/arcade_sprite_filter_(\d+)\(/g)].map(([, index]) => index);
+    assert.deepEqual(helperReferences, ['0', '0', '0']);
+});
