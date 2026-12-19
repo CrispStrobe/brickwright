@@ -60,7 +60,9 @@ try {
         ok('the machine display is not covered at its centre', canvasHit.own, JSON.stringify(canvasHit));
     }
     await view('Debugger').click();
-    const pause = page.locator('[data-debug-panel]').getByRole('button', {name: /Pause|⏸/});
+    // The machine's own transport row: Code's source stepper also renders a
+    // Pause into this pane's Code slot (f6312ef707), so the panel alone is ambiguous.
+    const pause = page.locator('[data-debug-panel] [data-debug-transport]').getByRole('button', {name: /Pause|⏸/});
     await pause.waitFor({state: 'visible', timeout: 30000});
     ok('the Debugger view attaches to the running x86 machine',
         await page.locator('[data-debug-panel][data-debug-phase="running"]').count() === 1);

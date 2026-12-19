@@ -18,7 +18,15 @@ test('device discovery does not speculatively load the full compiler', () => {
     const mount = source.slice(source.indexOf('componentDidMount ()'), source.indexOf('_publishControlsFor (source)'));
     assert.match(mount, /if \(device\) \{\s*this\.loadCatalog\(\);\s*\}/,
         'restored devices still need lightweight catalog metadata');
-    assert.doesNotMatch(mount, /this\.lib\(/,
+    // Event listeners the mount installs run on demand (e.g. a Robot Lab Blocks
+    // lesson decompiles its project only when it is loaded), not while mounting.
+    let eager = mount;
+    for (const handler of mount.matchAll(/this\._on\w+ = (?:async )?event => \{/g)) {
+        const body = balancedFrom(mount, handler.index + handler[0].length - 1, '{', '}', handler[0]);
+        eager = eager.replace(body, '{}');
+    }
+    assert.ok(eager.length < mount.length, 'the mount still installs its on-demand listeners');
+    assert.doesNotMatch(eager, /this\.lib\(/,
         'mounting Code must not load the compiler');
 });
 

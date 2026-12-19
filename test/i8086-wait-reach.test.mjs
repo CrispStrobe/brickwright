@@ -125,8 +125,14 @@ const auditReach = (receipt, {compiled}) => {
     // 29 named analog additions retain retarget refusals; the actual HC-SR04
     // Ping declaration is now parse-refused instead of counting its old input approximation.
     // The 13 named analog restorations at 5183862e add only retarget refusals.
-    assert.equal(s.programs, 742);
-    assert.equal(s.retargetRefused, 570);
+    // 742 -> 744 at sb3-creator 04bfa317/a738fe9c: z80-text-terminal and
+    // w65c02-music-workstation declare their machine with MAP lines, which the
+    // MCU retarget refuses by name; they add only to retargetRefused (570 -> 572).
+    assert.equal(s.programs, 744);
+    assert.equal(s.retargetRefused, 572);
+    for (const name of ['w65c02-music-workstation', 'z80-text-terminal']) {
+        assert.match(receipt.retarget.find(row => row.startsWith(`${name}: `)) || '', /: retargeted text does not re-parse clean: Line 3: MAP (?:RAM|ROM) \$0000-/, name);
+    }
     const labPrograms = programNames('lab-');
     const cp1Programs = programNames('cp1-');
     assert.equal(labPrograms.length, 336 + addedAnalogPrograms.length, 'the lab-* gallery program count moved');
@@ -226,7 +232,7 @@ const auditReach = (receipt, {compiled}) => {
     'every gallery program must land in exactly one outcome bucket');
 };
 
-test('the 742-program gallery records the wait/print gains and every emitted program compiles',
+test('the 744-program gallery records the wait/print gains and every emitted program compiles',
     {timeout: 300000}, async t => {
         const {stdout} = await execFileP(process.execPath, [
             '--import', guiScopeHook,

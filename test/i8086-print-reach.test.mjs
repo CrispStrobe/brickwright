@@ -29,7 +29,7 @@ const programNames = prefix => {
 };
 const measure = async examples => JSON.parse(await measureRaw(examples));
 
-test('the exact 742-program post-production print census is disjoint and exhaustive',
+test('the exact 744-program post-production print census is disjoint and exhaustive',
     {timeout: 120000}, async () => {
         const absolute = join(root, 'overlay/scratch-gui/examples');
         const absoluteBytes = await measureRaw(absolute);
@@ -77,7 +77,12 @@ test('the exact 742-program post-production print census is disjoint and exhaust
         // analog lab and 56 CP1 stubs; all add only to no-output/retarget
         // buckets. The actual print inventory and emitted sets stay fixed.
         // The 13 named analog restorations at 5183862e add only no-output/retarget rows.
-        assert.equal(report.programs, 742);
+        // 742 -> 744 at sb3-creator 04bfa317/a738fe9c: z80-text-terminal and
+        // w65c02-music-workstation, MAP-declared machines refused at retarget.
+        assert.equal(report.programs, 744);
+        for (const name of ['w65c02-music-workstation', 'z80-text-terminal']) {
+            assert.ok(report.terminal.retargetRefused.some(row => row.startsWith(`${name}: `)), name);
+        }
         const labPrograms = programNames('lab-');
         const cp1Programs = programNames('cp1-');
         assert.equal(labPrograms.length, 336 + addedAnalogPrograms.length, 'the lab-* gallery program count moved');
@@ -96,7 +101,7 @@ test('the exact 742-program post-production print census is disjoint and exhaust
         assert.deepEqual(report.source.operations, {say: 0, sayForSecs: 0, print: 120, total: 120});
         assert.deepEqual(report.source.values, {literalText: 48, numericLiteral: 0, computed: 72});
         assert.deepEqual(report.source.programCounts,
-            {literalText: 6, numericLiteral: 0, computed: 34, mixed: 16, none: 686});
+            {literalText: 6, numericLiteral: 0, computed: 34, mixed: 16, none: 688});
         // Until B11 every output-bearing program parsed on the 8086, so the
         // opcode inventory equalled the source one. 7 computed prints do not
         // reach an opcode: those of the five PART programs (parseFailed, 6) and
@@ -110,7 +115,7 @@ test('the exact 742-program post-production print census is disjoint and exhaust
         assert.equal(report.invariants.sourceLiteralTextPrograms, 22);
         assert.equal(report.invariants.sourceNumericOrComputedPrograms, 50);
         assert.equal(report.invariants.sourceOutputPrograms, 56);
-        assert.equal(report.invariants.sourceProgramCount, 742);
+        assert.equal(report.invariants.sourceProgramCount, 744);
         // 151 -> 150 at sb3-creator fa96f5f5+ (task D5): 82-a2-led-row's
         // `light only led step on leds` names a LEDBANK8, which i8086 does not
         // have, so the line was DROPPED with a warning and the program counted
@@ -140,11 +145,11 @@ test('the exact 742-program post-production print census is disjoint and exhaust
         assert.deepEqual(report.currentOutput.counts,
             {notReached: 7, hostC: 0, refused: 38, emitted: 11, commentOnly: 0});
         assert.deepEqual(report.terminalCounts, {
-            retargetRefused: 570, parseFailed: 9, noOutputOpcode: 114, hostC: 0,
+            retargetRefused: 572, parseFailed: 9, noOutputOpcode: 114, hostC: 0,
             printRefused: 15, remainingChoke: 22, waitRefused: 1, int16Refused: 0,
             longLeaked: 0, emitted: 11, commentOnly: 0
         });
-        assert.equal(report.invariants.terminalCount, 742);
+        assert.equal(report.invariants.terminalCount, 744);
         assert.equal(report.invariants.terminalExhaustive, true);
         assert.deepEqual(report.chokeCombinationCounts, {
             adc: 17, none: 27, 'adc + tone': 1,

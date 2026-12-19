@@ -29,7 +29,7 @@ const methods = [
     'saveInAppSql = async () => {',
     'saveBlob (bytes, name, mime, options) {',
     'async runAckEmDebug (route, image, {source, lang, file = ackEntryFile(lang),\n' +
-        '        isAuthored = ackLineStopAuthored(lang), emText = null,\n' +
+        '        isAuthored = ackLineStopAuthored(lang), emText = null, pascalDebug,\n' +
         '        selection, signal, current}) {',
     '_onExplicitStopCodeRun = () => {',
     'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {',
