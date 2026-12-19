@@ -16,7 +16,7 @@
   {
     "id": "gui.menuBar.reloadBrickwright",
     "description": "Settings action that clears frontend caches and reloads the app",
-    "defaultMessage": "Reload BrickWright"
+    "defaultMessage": "Reload CrispWright"
   },
   {
     "id": "gui.menuBar.scratchLinkTransport",

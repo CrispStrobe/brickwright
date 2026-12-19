@@ -72,16 +72,16 @@
   {
     "id": "gui.alerts.bwBundleRefusedFuture",
     "description": "Shown when a project's Brickwright sidecar is too new to apply",
-    "defaultMessage": "Brickwright could not open this project. Its workspace data was saved by a newer version."
+    "defaultMessage": "CrispWright could not open this project. Its workspace data was saved by a newer version."
   },
   {
     "id": "gui.alerts.bwBundleRefusedInvalid",
     "description": "Shown when a project's Brickwright sidecar is malformed",
-    "defaultMessage": "Brickwright could not open this project because its workspace data could not be read."
+    "defaultMessage": "CrispWright could not open this project because its workspace data could not be read."
   },
   {
     "id": "gui.alerts.bwBundleRefusedStorage",
     "description": "Shown when browser storage rejects a project's Brickwright sidecar",
-    "defaultMessage": "Browser storage refused this project's Brickwright data, so its circuit, code and widgets were not applied — what you had is still here."
+    "defaultMessage": "Browser storage refused this project's CrispWright data, so its circuit, code and widgets were not applied — what you had is still here."
   }
 ]
