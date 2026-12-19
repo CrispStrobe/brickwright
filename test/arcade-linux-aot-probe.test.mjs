@@ -314,7 +314,7 @@ test('Arcade inferred results retain path, type and suspension checks', () => {
     const cases = [
         ['function choose(flag: boolean) { if (flag) return 1 }', /Return a result on every Arcade procedure path/],
         ['function choose(flag: boolean) { if (flag) return 1; else return true }',
-            /Return compatible numbers, booleans, strings, images or typed lists/],
+            /Return compatible numbers, booleans, strings, images, tilemap data or typed lists/],
         ['function wait() { pause(10) }\nfunction choose() { wait(); return 1 }',
             /Use an Arcade result procedure that completes without waiting/],
         ['function choose() { return 2147483648 }', /Expected a signed 32-bit integer literal/]
@@ -666,7 +666,7 @@ test('Arcade scalar procedures reject invalid result paths, unsupported types an
         ['function choose(flag: boolean): number { if (flag) return 1 }', /Return a result on every Arcade procedure path/],
         ['function choose(): number { return true }', /Expected an Arcade number value/],
         ['function choose(): boolean { return }', /Return a value from this Arcade result procedure/],
-        ['function choose(): Buffer { return null }', /Use a void, number, boolean, string, Image or typed list Arcade procedure result/],
+        ['function choose(): Buffer { return null }', /Use a void, number, boolean, string, Image, TileMapData or typed list Arcade procedure result/],
         ['function wait() { pause(10) }\nfunction choose(): number { wait(); return 1 }',
             /Use an Arcade result procedure that completes without waiting/],
         ['function choose(): number { game.gameOver(true); return 1 }',
