@@ -24,3 +24,23 @@ test('Arcade lowers a guarded snapshot of the scene kind index and a squared dis
     assert.throws(() => lowerArcadeProbe(source.replace('const sets', 'let sets')),
         /Capture the Arcade scene sprite kind index in a local const/);
 });
+
+test('Arcade Sprite list forEach has its own return and evaluates the list once', () => {
+    const script = [
+        'function selected() { return sprites.allOfKind(SpriteKind.Food) }',
+        'function inspect() {',
+        '    const sprites = selected()',
+        '    sprites.forEach((value: Sprite) => {',
+        '        if (value.x > 50) return',
+        '        value.y = 25',
+        '    })',
+        '}',
+        'inspect()'
+    ].join('\n');
+    const c = lowerArcadeProbe(script, 'sprite-list-for-each.ts');
+    assert.match(c, /struct arcade_list \*arcade_each_list_\d+ = value_\d+/);
+    assert.match(c, /const int32_t arcade_each_length_\d+ = game_list_length/);
+    assert.match(c, /goto (arcade_each_return_\d+);[\s\S]*?\1:;/);
+    assert.throws(() => lowerArcadeProbe(script.replace('value.y = 25', 'sprites.create(img`7`, SpriteKind.Food)')),
+        /Use push or shift to update an Arcade list/);
+});
