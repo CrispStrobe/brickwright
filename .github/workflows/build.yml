@@ -98,7 +98,6 @@ on:
       - '!MBIT-BUILD.md'
       - '!PLAN.md'
       - '!README.md'
-      # per-lane planning notes behind PLAN.md (ROADMAP.md was folded into these 2026-12-15)
       # lane claims, one file each since 2026-10-20 (LANES.md is their header)
       - '!lanes/*'
       - '!docs/*.md'
@@ -137,6 +136,7 @@ on:
       - 'docs/ARCADE-888-OPEN-FAILURES.md'
       - 'docs/ARCADE-CLASS-LINEAGE.md'
       - 'docs/ARCADE-LINUX-AOT-PROBE.md'
+      - 'docs/BREADBOARD-FIXTURES.md'
       - 'docs/CRISPLIB-CIRCUIT-QUALIFICATION.md'
       - 'docs/ACK-EXECUTION-QUALIFICATION.md'
       - 'docs/README.md'

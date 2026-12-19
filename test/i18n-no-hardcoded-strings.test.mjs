@@ -181,6 +181,10 @@ const PROPER_NOUN_LABELS = {
         'FUZIX 6303', 'BK DX-DOS', 'Atari TOS', 'Amiga CP/M-68K', 'PC/XT boot floppy',
         'Calliope mini 1.x', 'Expanded KIM-1', 'ZX Spectrum 48K / 128K'
     ]),
+    // The CrispLib gallery's language switch: 'Pseudocode' is the editor's own
+    // language name, spelled the same in every locale (bw-matrix/capabilities.js
+    // and pseudocode-importer's LANG_LABEL carry it the same way).
+    'lib/crisplib-example-gallery.js': new Set(['Pseudocode']),
     // The Pseudocode compile profiles pair a target with its compiler, as the
     // ASM picker below pairs a device with its assembler.
     'lib/machine-pseudocode.js': new Set(['Z80 ROM · SDCC', 'RISC-V console · GCC', 'Eater 6502 ROM · cc65']),
