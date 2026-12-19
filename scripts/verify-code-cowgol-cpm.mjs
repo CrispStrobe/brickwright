@@ -31,7 +31,14 @@ async function runExample (machine, profileId, lesson, expected, {verifyNavigati
         await page.getByTestId('bw-code-examples-trigger').click();
         const examples = page.getByTestId('bw-code-examples-picker');
         await examples.locator('[data-catalog=ready]').waitFor();
-        assert.equal(await examples.getByTestId('bw-catalog-item').count(), 22);
+        // 22 Cowgol lessons. On the Z80, 563ca2860b also lists the nine prebuilt
+        // CrispLib Z80 Cowgol firmware benches (crisplib-z80-*-cowgol) as titles
+        // starting "CrispLib"; elsewhere none is in scope.
+        const items = examples.getByTestId('bw-catalog-item');
+        const titles = await items.allInnerTexts();
+        const firmware = titles.filter(title => title.startsWith('CrispLib '));
+        assert.equal(firmware.length, machine === 'z80' ? 9 : 0, firmware.join(', '));
+        assert.equal(titles.length - firmware.length, 22);
         const row = examples.getByRole('button', {name: lesson, exact: true});
         assert.equal(await row.getAttribute('aria-expanded'), null, 'the selected compiler needs no variant choice');
         await row.click();
