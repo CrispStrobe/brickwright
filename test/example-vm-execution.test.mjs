@@ -106,6 +106,16 @@ const KNOWN_MISSING_OPCODES = new Map([
     //
     // A ratchet only shrinks. An entry that no longer reproduces is an
     // allowance, not a record, and this gate fails if one is kept.
+    //
+    // Two entries recorded 2026-12-19, both enrolled 2026-12-17 (f819b36ac,
+    // e1576a947). Their programs author the machine-level peripheral verbs
+    // sb3-creator emits for the extracted Z80 and W65C02 machines (CRTC, ACIA,
+    // AY, VDP, VIA, raw memory). Those run in the machine's ROM; no bundled
+    // VM extension defines them, so in the Code tab's VM they are undefined
+    // blocks. See docs/EXAMPLE-CORPUS-FINDINGS.md.
+    ['z80-text-terminal', ['machine_mem_write', 'z80_acia_write', 'z80_crtc_write', 'z80_input_read']],
+    ['w65c02-music-workstation', ['machine_ay_write', 'machine_vdp_reg', 'machine_vdp_vram',
+        'machine_via_ira', 'machine_via_write']],
 ]);
 
 /**
