@@ -819,10 +819,11 @@ static bool suspended_tile_contact_keeps_slot(unsigned slot) {
 static struct arcade_sprite_ref reserve_sprite_slot(const char *source, int line) {
     // Reclaim detached objects once their binding or runtime references are gone.
     for (unsigned slot = ARCADE_NAMED_SPRITES; slot < MAX_SPRITES; slot++) {
+        if (slot_present(&borrowed_overlap_slots, slot) ||
+                (waiting_overlap_scripts && overlap_script_keeps_slot(slot)) ||
+                suspended_tile_contact_keeps_slot(slot)) continue;
         if (sprites[slot].detached && !sprite_is_retained(slot, false)) retire_sprite(slot, false);
-        if (!sprites[slot].alive && !slot_present(&borrowed_overlap_slots, slot) &&
-                (!waiting_overlap_scripts || !overlap_script_keeps_slot(slot)) &&
-                !suspended_tile_contact_keeps_slot(slot)) {
+        if (!sprites[slot].alive) {
             return (struct arcade_sprite_ref){slot, sprite_generation + 1};
         }
     }
@@ -1616,10 +1617,13 @@ void game_register_wall_hit(int32_t kind, arcade_location_callback callback) {
 static void dispatch_wall_hits(unsigned slot, int32_t column, int32_t row) {
     // The pinned runtime selects every handler for this hit before running any of them.
     const int32_t kind = sprites[slot].kind;
+    const struct sprite_slots previous_borrows = borrowed_overlap_slots;
+    add_slot(&borrowed_overlap_slots, slot);
     for (unsigned index = 0; index < wall_handler_count; index++) {
         const struct wall_handler *handler = &wall_handlers[index];
         if (handler->kind == kind) handler->callback(slot, column, row);
     }
+    borrowed_overlap_slots = previous_borrows;
 }
 
 static enum axis_wall_response collide_axis(unsigned slot, const struct arcade_tilemap *map, struct wall_bounds ink,
