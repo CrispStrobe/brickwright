@@ -794,3 +794,17 @@ open/closed-loop controller and supply-limited PI drive. On the same
 bw-board ENG-36 motor-regulator stage and Brickwright LAB-28 are marked
 complete; PID, PLC, CNC, line-following, obstacle-avoidance and LEGO
 controller tasks remain open.
+
+
+LAB-29 completed: `bw-board` `8e860c73` adds `src/pid-controller.js` and
+`test/lab29-pid-controller.test.mjs`. `PidController` computes P/I/D terms,
+differentiates the measurement rather than the error, clamps output limits,
+and suspends conditional integration while saturated in the error direction.
+On a fixed second-order plant, conservative gains (2, 1, 0.5) settle in
+7.68 s with no overshoot and 0.0025 steady-state error; aggressive gains
+(8, 4, 0.2) settle in 4.64 s with 17.6 % overshoot and 0.0004 error. Both
+gain sets saturate the 1.5 actuator limit, leave saturation before settling
+and recover without windup; setpoint-step derivative behavior and reset are
+also checked. bw-board ENG-36 PID stage and Brickwright LAB-29 are marked
+complete; PLC, CNC, line-following, obstacle-avoidance and LEGO-controller
+tasks remain open.
