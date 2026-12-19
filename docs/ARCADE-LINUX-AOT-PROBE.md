@@ -1793,18 +1793,54 @@ snapshots. The two extensions above are the only changed first
 diagnostics. VPS evidence is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-switch-qualification/`.
 
+### Ordered locals and numeric list results
+
+Local `let` and `const` groups evaluate each initializer in source
+order. Later initializers see earlier bindings. An uninitialized local
+`let` in the integer subset starts undefined. An explicit `boolean`
+annotation also supports undefined. Assignment makes the value
+available to subsequent reads, including after a pause or from a
+captured interval callback. Direct reads of undefined scalars report
+the authored source location.
+
+Homogeneous nonempty list literals in procedure returns can infer a
+result type. Numeric lists support `indexOf(value, fromIndex?)` with
+first-match order, negative offsets relative to the list end, and
+`-1` for misses or a start past the end.
+
+The archived `Quarequin/betterimage` source now lowers as a library.
+The replay runs its original `ReColor` and `stampImage` functions
+through an authored caller and matches the pinned MakeCode display.
+Run `verify-ordered-locals.mjs` with `BW_ARCADE_BETTERIMAGE_FILES`
+set to the archived `files.json` to include that consumer case.
+`Quarequin/datetime` gets through `getdateindex` and reaches the
+seven-number callback signature in `getdateinzone` at line 118.
+Both unchanged archive snapshots compile in pinned MakeCode.
+
+The four new replays matched 55 RGB frames against pinned MakeCode.
+The prior switch replays matched another 27 frames, and all 254 probe
+tests passed. The full audit preserved all 381 native smoke passes
+and their frame hashes across 1,199 archived snapshots. The other
+changed diagnostic now points to the unsupported `TileMap` annotation
+in `marcelliusweave/exp` rather than its enclosing declaration.
+VPS evidence is at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-ordered-locals-qualification/`.
+
 ### Next Linux Arcade capabilities
 
-- **Ordered local declarations.** Extend the statement lowering in
-  `lower.mjs` and binding logic in `lower-values.mjs` to process local
-  declaration lists in source order. Keep each binding's own initializer,
-  type and scope. Trace MakeCode's behavior for an uninitialized local
-  that is assigned in branches before use, starting with `let xi, yi = 0`
-  in `Quarequin/betterimage`. Verify left-to-right evaluation with an
-  instrumented initializer, reads of earlier bindings, branch assignment
-  and values that remain live across a pause. Compare the output with
-  pinned MakeCode, check the unchanged archived project, and publish
-  the new first diagnostic or smoke result with a full corpus delta.
+- **Typed callbacks with more than two numeric arguments.** Start
+  with `Quarequin/datetime` line 118. Its `getdateinzone` procedure
+  takes a synchronous callback with seven required number parameters
+  and a void result. Generalize the existing two-number handler
+  descriptor, storage and invocation code in `lower.mjs`,
+  `lower-values.mjs` and `values.h`. Validate the callback signature
+  at declaration and at each call site. Preserve left-to-right
+  evaluation and the existing two-argument path. Qualify an inline
+  callback, a named callback, a callback passed through another
+  procedure, and rejection of mismatched arity or nonnumeric
+  parameters. Compare ordered argument values and rendering against
+  pinned MakeCode, then re-audit the unchanged project and record
+  its next blocker or execution result.
 
 - **Per-iteration and suspending frame callback captures.** Extend the setup
   closure to bindings declared inside loops and to setup procedures
