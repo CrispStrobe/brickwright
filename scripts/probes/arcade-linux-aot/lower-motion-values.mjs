@@ -64,7 +64,10 @@ export function motionValueDeclarations (ts, file, coordinates, arithmetic, proc
                 const value = Number(literal.text);
                 if (Number.isFinite(value) && !Number.isInteger(value)) motion.add(node);
             }
-            writes.push([node, node.initializer, false]);
+            // A local const quotient carries its fractional result into later uses.
+            const localQuotient = Boolean(owner && (node.parent.flags & ts.NodeFlags.Const) &&
+                ts.isBinaryExpression(literal) && literal.operatorToken.kind === ts.SyntaxKind.SlashToken);
+            writes.push([node, node.initializer, localQuotient]);
         } else if (ts.isBinaryExpression(node) && ts.isIdentifier(node.left) &&
             node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && node.operatorToken.kind <= ts.SyntaxKind.LastAssignment) {
             const target = binding(node.left);
