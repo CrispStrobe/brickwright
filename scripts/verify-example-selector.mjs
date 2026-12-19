@@ -215,9 +215,22 @@ try {
         const total = await items.count();
         assert.ok(total > 20, `Expected a substantial Arduino catalog, got ${total} rows.`);
         await search.fill('blink');
+        await page.waitForFunction(() => [...document.querySelectorAll(
+            '[data-testid="bw-code-examples-picker"] [data-testid="bw-catalog-item"]')].length > 0);
+        // 563ca2860b: a typed quick search spans every machine, and an example on
+        // several boards is one card ("N machines"). Cards may match on their
+        // summary or keywords (e.g. "Flash twice with a pause"), so the label
+        // alone no longer proves the match. The search still narrows: Blink rows
+        // are found, a non-Blink lesson is gone, and a nonsense query empties it.
         const filtered = await items.evaluateAll(rows => rows.map(row => `${row.textContent} ${row.title}`));
-        assert.ok(filtered.length > 0 && filtered.length < total && filtered.every(label => /blink/i.test(label)),
-            `Expected a narrower Blink search, got ${filtered.join(', ')}.`);
+        assert.ok(filtered.some(label => /^blink/i.test(label)), `Expected Blink rows, got ${filtered.join(', ')}.`);
+        assert.ok(!filtered.some(label => /traffic light/i.test(label)), `A non-Blink lesson survived: ${filtered.join(', ')}.`);
+        await search.fill('no-such-example-xyz');
+        await page.waitForFunction(() => ![...document.querySelectorAll(
+            '[data-testid="bw-code-examples-picker"] [data-testid="bw-catalog-item"]')].length);
+        await search.fill('');
+        await page.waitForFunction(total => document.querySelectorAll(
+            '[data-testid="bw-code-examples-picker"] [data-testid="bw-catalog-item"]').length >= Math.min(total, 48), total);
         await loadExample('14-traffic-light');
         await page.waitForFunction(() => /PIN\s+red\s*=/i.test(document.querySelector('.cm-content')?.textContent || ''));
         const benched = await page.evaluate(async () => {

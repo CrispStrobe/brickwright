@@ -27,7 +27,7 @@ import {
 } from '../overlay/scratch-gui/src/lib/bw-parts/profiles.js';
 import {registerAllDevices} from 'bw-board/register-all.js';
 import {registeredKinds} from 'bw-board/devices.js';
-import {deriveVerbFamilies, buildPartProfiles, checkPartProfiles, stubbed8051} from '../scripts/gen-part-profiles.mjs';
+import {deriveVerbFamilies, buildPartProfiles, checkPartProfiles, stubbed8051, MACHINE_BUS, usesOf} from '../scripts/gen-part-profiles.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '..');
@@ -103,6 +103,13 @@ test('(2) profile verbs and emitter verbs agree in both directions', () => {
     assert.deepEqual([...VERBS].sort(), [...emitterVerbs].sort(),
         'VERBS in profiles.js does not equal the set of hardware verbs the emitter implements. '
         + 'A verb the emitter gained or lost must move this list (and VERB_FAMILIES) with it.');
+    // machine-bus primitives are catalogued apart from part verbs, and the list
+    // cannot go stale: each is still an emitter flag and none is a part verb
+    const emitterFlags = new Set(usesOf(readFileSync(EMITTER, 'utf8')));
+    for (const v of MACHINE_BUS) {
+        assert.ok(emitterFlags.has(v), `machine-bus primitive "${v}" is no longer an emitter flag; drop it from MACHINE_BUS`);
+        assert.ok(!VERBS.includes(v) && !emitterVerbs.has(v), `machine-bus primitive "${v}" must not be a part verb`);
+    }
     // every catalogued verb is used by at least one programmable part (no dead verb)
     const used = new Set(PROGRAMMABLE.flatMap((p) => p.verbs));
     const dead = [...VERBS].filter((v) => v !== 'pin' && !used.has(v)).sort();

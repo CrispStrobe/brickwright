@@ -160,7 +160,9 @@ try {
     // debugger drawer lives in the Debugger view.
     await selectRightPaneView(page, 'Debugger', {timeout: 30000});
     const panel = page.locator('[data-debug-panel]');
-    await panel.getByRole('button', {name: /Pause|\u23f8/}).click();
+    // The machine's own transport row: Code's source stepper also renders a
+    // Pause into this pane's Code slot (f6312ef707), so the panel alone is ambiguous.
+    await panel.locator('[data-debug-transport]').getByRole('button', {name: /Pause|\u23f8/}).click();
     await page.locator('[data-debug-panel][data-debug-phase="paused"]').waitFor({timeout: 30000});
     await panel.getByRole('button', {name: /Under the hood/}).click();
     await panel.getByRole('button', {name: 'Step instruction', exact: true}).waitFor({state: 'visible', timeout: 10000});

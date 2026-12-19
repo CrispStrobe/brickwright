@@ -219,7 +219,7 @@ async function run () {
 }
 
 async function stop ({held = false} = {}) {
-    const button = panel.getByRole('button', {name: 'Stop', exact: true});
+    const button = panel.locator('[data-debug-transport]').getByRole('button', {name: 'Stop', exact: true});
     // Use the focused Stop control even while the guest owns a touch pointer.
     // Enter leaves the pointer state intact until teardown has released it.
     await button.focus();
