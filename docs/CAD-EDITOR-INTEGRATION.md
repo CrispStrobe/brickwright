@@ -886,3 +886,13 @@ like every other lazy chunk.
 The CAD tab's host session (`sdk.createCadSession(doc)`) declares the pinned
 exact kernel by default, so Edit → Fillet, chamfer, shell works in Lite without
 host code declaring a kernel.
+
+### 2026-12-19 — CrispCAD `6570e984` (kernel 0.1.19, UX fixes, dynamic `…` toolbar, built-in & lazy Kiri:Moto FDM slicer)
+
+Pinned CrispCAD `6570e9841eeba47dbd25bce6115f3567ef2726ff` (document version 77,
+`@crispcad/exact-kernel` 0.1.19). Highlights: Properties-panel mesh bar, drag/resize
+flicker & snap-back fixes, skip exact part selection on imported meshes, `…` (*More
+tools*) menu with dynamic narrow-width toolbar overflow, clean-room Manifold FDM
+G-code slicer with 3D layer preview and Moonraker/OctoPrint/PrusaLink LAN upload,
+and the lazy-loaded MIT Kiri:Moto 4.7.0 headless FDM worker chunk (`kiri-fdm-engine-*.js`)
+with overhang supports, gyroid/hex/cubic infill, and 7 curated printer presets.

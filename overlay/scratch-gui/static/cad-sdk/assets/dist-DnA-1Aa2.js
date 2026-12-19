@@ -1,20 +1,20 @@
 var Ac = Object.defineProperty;
 var Ec = (e, t, n) => t in e ? Ac(e, t, { enumerable: !0, configurable: !0, writable: !0, value: n }) : e[t] = n;
 var De = (e, t, n) => Ec(e, typeof t != "symbol" ? t + "" : t, n);
-import { i as At, b1 as _t, V as Gt, t as h, b2 as ft, aD as Zr, aa as fs, b3 as ds, b4 as Er, aX as Xt, b5 as wr, b6 as ra, b7 as Cc, aM as $e, b8 as Ic, b9 as jc, ba as Rs, bb as xo, bc as Oc, bd as Ls, be as Cr, bf as _s, bg as Fs, bh as oa, bi as Bs, bj as Mo, bk as Dc, bl as cn, bm as zs, bn as Yo, bo as Tc, bp as Gr, bq as sa, br as Ko, bs as Nc, bt as Us, bu as ia, bv as Pc, bw as Rc, k as qn, bx as Vs, by as Lc, bz as Wo, bA as Js, bB as qs, bC as _c, bD as Fc, bE as Bc, bF as zc, bG as aa, bH as ca, bI as wn, ai as Uc, a4 as Vc, bJ as Jc, bK as hs, bL as qc, bM as Yc, bN as Kc, bO as Ir, bP as la, bQ as ua, bR as Wc, bS as Ys, bT as Xc, bU as Ks, bV as fa, bW as Hc, bX as Vn, bY as jr, bZ as Zc, b_ as da, b$ as Xo, c0 as ha, av as at, c1 as Ws, c2 as Gc, c3 as Or, c4 as Qc, c5 as Ho, c6 as el, c7 as xr, c8 as pa, c9 as tl, ca as Xs, cb as Hs, cc as Zs, cd as Gs, ce as ma, cf as Zo, cg as ga, ch as nl, b0 as or, am as Qs, ci as ei, cj as rl, ck as ol, cl as sl, cm as il, cn as al, co as ti, cp as ni, cq as cl, cr as ri, cs as oi, ct as si, cu as ii, cv as ll, cw as ul, cx as fl, cy as dl, cz as ai, cA as hl, cB as ci, cC as li, cD as pl, cE as ml, cF as gl, cG as yl, cH as bl, aR as ui, cI as wl, cJ as xl, cK as Ml, cL as kl, cM as $l, cN as vl, cO as Sl, cP as ya, cQ as ba, cR as Al, cS as El, cT as Cl, cU as Il, cV as jl, cW as Ol, cX as wa, cY as xa, an as Dl, cZ as Tl, c_ as Nl, c$ as Pl, N as ps, d0 as Ma, a7 as ka, d1 as Rl, Z as Ll, d2 as Zn, W as Kn, d3 as Jr, d4 as $a, d5 as ms, d6 as pr, d7 as fi, d8 as _l, d9 as Fl, da as Bl, db as zl, dc as Ul, dd as en, de as io, df as va, dg as Vl, dh as Jl, di as ql, z as Yl, dj as Sa, aL as gs, w as Kl, c as Wl, dk as Xl, dl as Nt, dm as Hl, dn as di, dp as Aa, dq as Ea, dr as St, ds as Zl, dt as fn, du as Go, dv as Gl, dw as Ql, dx as ko, dy as gr, dz as eu, dA as tu, dB as nu, dC as ru, dD as ou, g as hi } from "./geometry.worker-Dm57Y8MN.js";
-import { aP as Ih, aJ as jh, dE as Oh, aK as Dh, dF as Th, y as Nh, dG as Ph, dH as Rh, dI as Lh, dJ as _h, dK as Fh, dL as Bh, dM as zh, dN as Uh, dO as Vh, dP as Jh, dQ as qh, dR as Yh, dS as Kh, aO as Wh, aI as Xh, dT as Hh } from "./geometry.worker-Dm57Y8MN.js";
-import { D as Gh, P as Qh, T as ep, b as tp, c as np } from "./printability-CwISL2IP.js";
-import { t as su, b as Qo, a as iu, m as Ca, S as au, c as cu, w as lu, n as uu } from "./mesh-repair-Bqp__CWQ.js";
-import { r as op } from "./mesh-repair-Bqp__CWQ.js";
-import { inspectBodies as fu, massProperties as du } from "./inspect-CZDIlEra.js";
-import { exportMeshIssues as ip, formatExportMeshIssues as ap, symmetricEigen as cp } from "./inspect-CZDIlEra.js";
-import { MAX_MANUFACTURING_FINDINGS as up, checkManufacturing as fp } from "./manufacturing-C4zdxf9Y.js";
-import { inspectSurfaceBlends as hp } from "./blends-eelgpmMS.js";
-import { MAX_OVERLAP_BODIES as mp, materialMeasures as gp } from "./materials-CN9CC_pL.js";
-import { checkMechanism as bp } from "./mechanism-C-H_6h-S.js";
-import { measureDesign as xp } from "./design-measure-DDQsuUu4.js";
-import { D as kp, b as $p, r as vp } from "./booklet-ERlpSdZx.js";
-import { c as Ap, i as Ep, a as Cp, p as Ip, r as jp, s as Op, b as Dp } from "./exact/index-cHijjjb1.js";
+import { r as At, b7 as _t, $ as Gt, t as h, b8 as ft, aJ as Zr, ag as fs, b9 as ds, ba as Er, b1 as Xt, bb as wr, bc as ra, bd as Cc, aS as $e, be as Ic, bf as jc, bg as Rs, bh as xo, bi as Oc, bj as Ls, bk as Cr, bl as _s, bm as Fs, bn as oa, bo as Bs, bp as Mo, bq as Dc, br as cn, bs as zs, bt as Yo, bu as Tc, bv as Gr, bw as sa, bx as Ko, by as Nc, bz as Us, bA as ia, bB as Pc, bC as Rc, u as qn, bD as Vs, bE as Lc, bF as Wo, bG as Js, bH as qs, bI as _c, bJ as Fc, bK as Bc, bL as zc, bM as aa, bN as ca, bO as wn, ao as Uc, aa as Vc, bP as Jc, bQ as hs, bR as qc, bS as Yc, bT as Kc, bU as Ir, bV as la, bW as ua, bX as Wc, bY as Ys, bZ as Xc, b_ as Ks, b$ as fa, c0 as Hc, c1 as Vn, c2 as jr, c3 as Zc, c4 as da, c5 as Xo, c6 as ha, aB as at, c7 as Ws, c8 as Gc, c9 as Or, ca as Qc, cb as Ho, cc as el, cd as xr, ce as pa, cf as tl, cg as Xs, ch as Hs, ci as Zs, cj as Gs, ck as ma, cl as Zo, cm as ga, cn as nl, b6 as or, as as Qs, co as ei, cp as rl, cq as ol, cr as sl, cs as il, ct as al, cu as ti, cv as ni, cw as cl, cx as ri, cy as oi, cz as si, cA as ii, cB as ll, cC as ul, cD as fl, cE as dl, cF as ai, cG as hl, cH as ci, cI as li, cJ as pl, cK as ml, cL as gl, cM as yl, cN as bl, aX as ui, cO as wl, cP as xl, cQ as Ml, cR as kl, cS as $l, cT as vl, cU as Sl, cV as ya, cW as ba, cX as Al, cY as El, cZ as Cl, c_ as Il, c$ as jl, d0 as Ol, d1 as wa, d2 as xa, at as Dl, d3 as Tl, d4 as Nl, d5 as Pl, N as ps, d6 as Ma, ad as ka, d7 as Rl, a3 as Ll, d8 as Zn, a0 as Kn, d9 as Jr, da as $a, db as ms, dc as pr, dd as fi, de as _l, df as Fl, dg as Bl, dh as zl, di as Ul, dj as en, dk as io, dl as va, dm as Vl, dn as Jl, dp as ql, z as Yl, dq as Sa, aR as gs, w as Kl, e as Wl, dr as Xl, ds as Nt, dt as Hl, du as di, dv as Aa, dw as Ea, dx as St, dy as Zl, dz as fn, dA as Go, dB as Gl, dC as Ql, dD as ko, dE as gr, dF as eu, dG as tu, dH as nu, dI as ru, dJ as ou, o as hi } from "./geometry.worker-BseGk5Fv.js";
+import { aV as Ih, dK as jh, aP as Oh, dL as Dh, aQ as Th, dM as Nh, F as Ph, dN as Rh, a as Lh, c as _h, S as Fh, b as Bh, d as zh, dO as Uh, dP as Vh, dQ as Jh, dR as qh, dS as Yh, dT as Kh, dU as Wh, dV as Xh, n as Hh, dW as Zh, dX as Gh, dY as Qh, dZ as ep, aU as tp, aO as np, d_ as rp, d$ as op } from "./geometry.worker-BseGk5Fv.js";
+import { D as ip, P as ap, T as cp, b as lp, c as up } from "./printability-DfRWG7JV.js";
+import { t as su, b as Qo, a as iu, m as Ca, S as au, c as cu, w as lu, n as uu } from "./mesh-repair-DoYx9ZCs.js";
+import { r as dp } from "./mesh-repair-DoYx9ZCs.js";
+import { inspectBodies as fu, massProperties as du } from "./inspect-Dcho4RC4.js";
+import { exportMeshIssues as pp, formatExportMeshIssues as mp, symmetricEigen as gp } from "./inspect-Dcho4RC4.js";
+import { MAX_MANUFACTURING_FINDINGS as bp, checkManufacturing as wp } from "./manufacturing-4rNindFd.js";
+import { inspectSurfaceBlends as Mp } from "./blends-Clet9Oer.js";
+import { MAX_OVERLAP_BODIES as $p, materialMeasures as vp } from "./materials-CN9CC_pL.js";
+import { checkMechanism as Ap } from "./mechanism-8pEwb-3g.js";
+import { measureDesign as Cp } from "./design-measure-Cg5Ks6Z2.js";
+import { D as jp, b as Op, r as Dp } from "./booklet-CBD8wgfk.js";
+import { c as Np, i as Pp, a as Rp, p as Lp, r as _p, s as Fp, b as Bp } from "./exact/index-De7Yq2yl.js";
 const hu = /* @__PURE__ */ new Set(["__proto__", "prototype", "constructor"]), gt = (e) => !!e && typeof e == "object" && !Array.isArray(e) && (Object.getPrototypeOf(e) === Object.prototype || Object.getPrototypeOf(e) === null);
 function Fe(e) {
   throw new Error(`Invalid session command: ${e}`);
@@ -8695,17 +8695,18 @@ function Ah(e) {
 export {
   is as ATTRIBUTION_3MF_PARTS,
   Ih as BrepFormatError,
-  Gh as DEFAULT_PRINTABILITY_SETTINGS,
-  kp as DEFAULT_VIEW,
-  jh as FREECAD_LIMITS_DESKTOP,
-  Oh as FREECAD_LIMITS_TABLET,
-  Dh as FreecadError,
-  Th as GeometryResourceLimitError,
-  Nh as IDENTITY_PLACEMENT,
+  jh as DEFAULT_FDM_SLICE_SETTINGS,
+  ip as DEFAULT_PRINTABILITY_SETTINGS,
+  jp as DEFAULT_VIEW,
+  Oh as FREECAD_LIMITS_DESKTOP,
+  Dh as FREECAD_LIMITS_TABLET,
+  Th as FreecadError,
+  Nh as GeometryResourceLimitError,
+  Ph as IDENTITY_PLACEMENT,
   ln as KicadError,
   Od as LDRAW_LIMITS_DESKTOP,
   wh as LDRAW_LIMITS_TABLET,
-  Ph as LDRAW_MIRROR_URL,
+  Rh as LDRAW_MIRROR_URL,
   Lf as LOST_VOLUME_SHARE,
   lc as LYL_LIMITS_DESKTOP,
   gh as LYL_LIMITS_TABLET,
@@ -8714,49 +8715,54 @@ export {
   St as LdrawError,
   Qi as LdrawMissingError,
   Nt as LylError,
-  up as MAX_MANUFACTURING_FINDINGS,
-  mp as MAX_OVERLAP_BODIES,
+  bp as MAX_MANUFACTURING_FINDINGS,
+  $p as MAX_OVERLAP_BODIES,
   dh as MESH_IMPORT_FORMATS,
   If as MODEL_LIBRARY_MESH_CHECK_VERSION,
   oo as MODEL_LIBRARY_MESH_MAX_BYTES,
   Xn as MODEL_LIBRARY_MESH_MAX_TRIANGLES,
-  Qh as PRINTABILITY_CHECK_VERSION,
+  ap as PRINTABILITY_CHECK_VERSION,
   Tf as RENDER_VIEWS,
-  ep as TriangleBvh,
-  Rh as assemblyCutJogs,
-  Lh as blobSource,
-  $p as bookletPdf,
-  fp as checkManufacturing,
-  bp as checkMechanism,
+  Lh as SLICER_ROLE_INFILL,
+  _h as SLICER_ROLE_INNER_WALL,
+  Fh as SLICER_ROLE_OUTER_WALL,
+  Bh as SLICER_ROLE_SKIN,
+  zh as SLICER_ROLE_SKIRT,
+  cp as TriangleBvh,
+  Uh as assemblyCutJogs,
+  Vh as blobSource,
+  Op as bookletPdf,
+  wp as checkManufacturing,
+  Ap as checkMechanism,
   Wl as checkMeshTopology,
-  tp as checkMinWall,
+  lp as checkMinWall,
   Of as checkModelLibrarySTL,
-  np as checkPrintability,
+  up as checkPrintability,
   lh as compareModelChange,
-  Ap as composePlacements,
-  _h as createGeometryKernel,
+  Np as composePlacements,
+  Jh as createGeometryKernel,
   uh as describeLoss,
   fh as describePieces,
   Vi as encodePNG,
-  Fh as entriesLdrawLibrary,
+  qh as entriesLdrawLibrary,
   nh as export3MF,
   rh as exportAttributed3MF,
   oh as exportAttributedSTL,
   vh as exportDocumentLdraw,
   Fd as exportLdrawPart,
-  ip as exportMeshIssues,
+  pp as exportMeshIssues,
   Jf as exportOBJ,
   ph as exportOBJArchive,
   Cf as exportSTL,
   rd as exportURDF,
   mh as exportURDFArchive,
-  Bh as firstMaterial,
-  ap as formatExportMeshIssues,
+  Yh as firstMaterial,
+  mp as formatExportMeshIssues,
   Ah as formatKicadReport,
   $h as formatLdrawExport,
   kh as formatLdrawReport,
   bh as formatLylReport,
-  zh as getBundledFontData,
+  Kh as getBundledFontData,
   Zf as import3MF,
   cc as importMeshFile,
   Vf as importOBJ,
@@ -8766,41 +8772,43 @@ export {
   sh as insertModelLibrarySTL,
   ih as insertModelLibrarySource,
   fu as inspectBodies,
-  hp as inspectSurfaceBlends,
-  Ep as invertPlacement,
-  Uh as isFreecadFileName,
-  Cp as isIdentityPlacement,
+  Mp as inspectSurfaceBlends,
+  Pp as invertPlacement,
+  Wh as isFreecadFileName,
+  Rp as isIdentityPlacement,
   Df as kcadCatalogFragment,
   Sh as kicadImport,
   _d as ldrawFileName,
   Mh as ldrawImport,
-  Vh as ldrawLibraryPath,
+  Xh as ldrawLibraryPath,
   Td as ldrawPartName,
   yh as lylImport,
   du as massProperties,
-  gp as materialMeasures,
-  xp as measureDesign,
+  vp as materialMeasures,
+  Cp as measureDesign,
   hh as meshFileFragment,
   _f as meshPieces,
-  Jh as openLdrawMirror,
-  qh as openZipLdrawLibrary,
+  Hh as normalizeFdmSettings,
+  Zh as openLdrawMirror,
+  Gh as openZipLdrawLibrary,
   rc as orientShells,
   xh as packLdrawModel,
-  Yh as packedColor,
+  Qh as packedColor,
   Uf as parseMTL,
-  Ip as planFreecadImport,
-  Kh as probeSections,
-  vp as rasterize,
-  Wh as readBrepTopology,
-  Xh as readFreecadDocument,
+  Lp as planFreecadImport,
+  ep as probeSections,
+  Dp as rasterize,
+  tp as readBrepTopology,
+  np as readFreecadDocument,
   wd as readLylMesh,
   ad as readLylProject,
   ch as renderBodies,
-  op as repairMesh,
-  jp as rotateVector,
+  dp as repairMesh,
+  _p as rotateVector,
   Hr as scriptParts,
-  Hh as sectionFrame,
-  Op as sketchIslands,
-  Dp as sketchLoops,
-  cp as symmetricEigen
+  rp as sectionFrame,
+  Fp as sketchIslands,
+  Bp as sketchLoops,
+  op as sliceBodiesForFdm,
+  gp as symmetricEigen
 };

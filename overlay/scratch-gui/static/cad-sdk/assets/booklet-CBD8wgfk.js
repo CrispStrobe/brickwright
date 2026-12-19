@@ -1,7 +1,7 @@
 var se = Object.defineProperty;
 var ie = (a, t, o) => t in a ? se(a, t, { enumerable: !0, configurable: !0, writable: !0, value: o }) : a[t] = o;
 var ut = (a, t, o) => ie(a, typeof t != "symbol" ? t + "" : t, o);
-import { z as re, n as te, o as ae, N as ce, t as H, q as le, r as he } from "./geometry.worker-Dm57Y8MN.js";
+import { z as re, v as te, x as ae, N as ce, t as v, y as le, A as he } from "./geometry.worker-BseGk5Fv.js";
 const V = 72 / 25.4, I = (a) => String(Number(a.toFixed(3)) + 0), fe = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584], ue = [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584], me = { "€": 128, "‚": 130, "„": 132, "…": 133, "†": 134, "‡": 135, "‰": 137, "‘": 145, "’": 146, "“": 147, "”": 148, "•": 149, "–": 150, "—": 151, "™": 153, "›": 155, "‹": 139 }, oe = (a) => {
   const t = a.charCodeAt(0);
   return me[a] ?? (t >= 32 && t < 127 || t >= 160 && t <= 255 ? t : 63);
@@ -77,8 +77,8 @@ class ge {
     const T = e - t, u = r - o, b = Math.hypot(T, u);
     if (b < 1e-3)
       return;
-    const i = T / b, w = u / b, g = -w, p = i, v = e - i * f, h = r - w * f, M = f * 0.52;
-    this.ops.push(`${Mt(l)} RG ${I(s * V)} w 1 J ${I(t * V)} ${I(this.y(o))} m ${I(v * V)} ${I(this.y(h))} l S`), this.ops.push(`${Mt(l)} rg ${I(e * V)} ${I(this.y(r))} m ${I((v + g * M) * V)} ${I(this.y(h + p * M))} l ${I((v - g * M) * V)} ${I(this.y(h - p * M))} l h f`);
+    const i = T / b, w = u / b, g = -w, p = i, H = e - i * f, h = r - w * f, M = f * 0.52;
+    this.ops.push(`${Mt(l)} RG ${I(s * V)} w 1 J ${I(t * V)} ${I(this.y(o))} m ${I(H * V)} ${I(this.y(h))} l S`), this.ops.push(`${Mt(l)} rg ${I(e * V)} ${I(this.y(r))} m ${I((H + g * M) * V)} ${I(this.y(h + p * M))} l ${I((H - g * M) * V)} ${I(this.y(h - p * M))} l h f`);
   }
 }
 class $e {
@@ -113,11 +113,11 @@ endobj
 stream
 `), g.data, t.encode(`
 endstream`)])), this.pages.forEach((g, p) => {
-      const v = f + p * 2, h = g.ops.join(`
+      const H = f + p * 2, h = g.ops.join(`
 `), M = [...g.images].map(([C, U]) => `/${U} ${s + C} 0 R`).join(" ");
-      u(v, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${I(g.width * V)} ${I(g.height * V)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${M ? ` /XObject << ${M} >>` : ""} >> /Contents ${v + 1} 0 R >>`);
+      u(H, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${I(g.width * V)} ${I(g.height * V)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${M ? ` /XObject << ${M} >>` : ""} >> /Contents ${H + 1} 0 R >>`);
       const E = t.encode(h);
-      u(v + 1, [t.encode(`<< /Length ${E.length} >>
+      u(H + 1, [t.encode(`<< /Length ${E.length} >>
 stream
 `), E, t.encode(`
 endstream`)]);
@@ -190,8 +190,8 @@ function ye(a) {
     let E = p.get(M);
     E === void 0 && p.set(M, E = p.size), g[h] = E;
   }
-  const v = { normals: s, patches: g, patchCount: p.size };
-  return ee.set(t, v), v;
+  const H = { normals: s, patches: g, patchCount: p.size };
+  return ee.set(t, H), H;
 }
 function Zt(a) {
   const t = yt([...a.eye]), o = a.up ?? [0, 0, 1];
@@ -231,7 +231,7 @@ function we(a, t, o) {
       f[x] = s[0], f[x + 1] = s[1], f[x + 2] = s[2];
     return f;
   }
-  const p = Wt(Dt(g), t), v = o.margin ?? 0.06, h = o.mmPerPixel ? 1 / o.mmPerPixel * e : Math.min(r * (1 - 2 * v) / Math.max(p.maxU - p.minU, 1e-6), l * (1 - 2 * v) / Math.max(p.maxV - p.minV, 1e-6)), M = (p.minU + p.maxU) / 2, E = (p.minV + p.maxV) / 2, C = new Float32Array(r * l).fill(-1 / 0), U = new Int32Array(r * l).fill(-1), X = new Int32Array(r * l).fill(-1), O = new Uint8Array(r * l * 3);
+  const p = Wt(Dt(g), t), H = o.margin ?? 0.06, h = o.mmPerPixel ? 1 / o.mmPerPixel * e : Math.min(r * (1 - 2 * H) / Math.max(p.maxU - p.minU, 1e-6), l * (1 - 2 * H) / Math.max(p.maxV - p.minV, 1e-6)), M = (p.minU + p.maxU) / 2, E = (p.minV + p.maxV) / 2, C = new Float32Array(r * l).fill(-1 / 0), U = new Int32Array(r * l).fill(-1), X = new Int32Array(r * l).fill(-1), O = new Uint8Array(r * l * 3);
   let at = 0;
   const K = [], Y = [], Lt = 3 / h * e;
   a.forEach((x, F) => {
@@ -332,7 +332,7 @@ function we(a, t, o) {
     }
   return f;
 }
-const ke = { a4: [297, 210], a5: [210, 148], letter: [279.4, 215.9] }, pt = "#5b6670", Kt = "#6f9bc2", Vt = "#ffffff", Ht = "#fff4d6", Yt = "#d9a520", ne = "#ff7a00", Ie = (a) => a.colourName ? a.colourName.replace(/_/g, " ") : "";
+const ke = { a4: [297, 210], a5: [210, 148], letter: [279.4, 215.9] }, pt = "#5b6670", Kt = "#6f9bc2", Vt = "#ffffff", vt = "#fff4d6", Yt = "#d9a520", ne = "#ff7a00", Ie = (a) => a.colourName ? a.colourName.replace(/_/g, " ") : "";
 function Pe(a, t, o = {}) {
   const e = he();
   o.locale && te(o.locale);
@@ -347,11 +347,11 @@ function Fe(a, t, o) {
   if (e.nonCommercial.length && !o.nonCommercial)
     throw new ce([...e.nonCommercial], "export");
   if (!e.steps.length)
-    throw new Error(H("There are no building steps yet: steps new makes one step per body, then order them by hand."));
-  const r = new Map(t.map((n) => [n.id, n])), l = o.view ?? pe, [s, f] = ke[o.paper ?? "a4"], T = Math.min(300, Math.max(72, o.dpi ?? 150)), u = (n) => Math.max(8, Math.round(n / 25.4 * T)), b = o.background === "white" ? "#ffffff" : "#e4eff8", i = s < 250, w = (o.title ?? a.title).trim().slice(0, 120) || H("Building instructions"), g = new $e({ title: w, producer: "CrispCAD" }), p = (n, c) => n.flatMap((m) => {
+    throw new Error(v("There are no building steps yet: steps new makes one step per body, then order them by hand."));
+  const r = new Map(t.map((n) => [n.id, n])), l = o.view ?? pe, [s, f] = ke[o.paper ?? "a4"], T = Math.min(300, Math.max(72, o.dpi ?? 150)), u = (n) => Math.max(8, Math.round(n / 25.4 * T)), b = o.background === "white" ? "#ffffff" : "#e4eff8", i = s < 250, w = (o.title ?? a.title).trim().slice(0, 120) || v("Building instructions"), g = new $e({ title: w, producer: "CrispCAD" }), p = (n, c) => n.flatMap((m) => {
     const k = r.get(m);
     return k && k.indices.length ? [{ id: m, positions: k.positions, indices: k.indices, color: k.color, style: c(m) }] : [];
-  }), v = (n, c, m, k, $, y, d, S = l) => {
+  }), H = (n, c, m, k, $, y, d, S = l) => {
     const N = u(m), D = u(k);
     return g.addImage({ width: N, height: D, rgb: we(p(n, c), S, { width: N, height: D, background: $, highlight: ne, ...y ? { fit: y } : {}, ...d ? { mmPerPixel: d } : {}, line: T >= 200 ? 2 : 1.4 }) });
   }, h = e.steps, M = o.stepsPerPage ?? 1, E = (n) => !n.sub && (M === 2 || M === "auto" && n.parts.length <= 3 && !n.adds.length), C = [];
@@ -367,28 +367,28 @@ function Fe(a, t, o) {
   }, ot = e.parts.map((n) => _t(bt(n))), Bt = Math.max(...ot, 1e-6), wt = /* @__PURE__ */ new Map();
   e.parts.forEach((n, c) => {
     const m = bt(n);
-    Number.isFinite(m.min[0]) && wt.set(n.key, v([n.bodies[0]], () => "plain", K, Y, Vt, m, Math.max(ot[c], Bt / 4)));
+    Number.isFinite(m.min[0]) && wt.set(n.key, H([n.bodies[0]], () => "plain", K, Y, Vt, m, Math.max(ot[c], Bt / 4)));
   });
   let ct = 1;
   {
     const n = g.page(s, f);
-    n.rect(0, 0, s, f, b), n.text(12, i ? 20 : 26, vt(w, i ? 16 : 24, s - 24), i ? 16 : 24, { bold: !0 }), n.text(12, i ? 28 : 36, H("Building instructions"), i ? 10 : 13, { color: pt });
+    n.rect(0, 0, s, f, b), n.text(12, i ? 20 : 26, Ht(w, i ? 16 : 24, s - 24), i ? 16 : 24, { bold: !0 }), n.text(12, i ? 28 : 36, v("Building instructions"), i ? 10 : 13, { color: pt });
     const c = e.parts.flatMap(($) => $.bodies), m = e.parts.reduce(($, y) => $ + y.quantity, 0);
-    n.image(v(c, () => "plain", s - 24, f - (i ? 62 : 78), b), 12, i ? 34 : 44, s - 24, f - (i ? 62 : 78)), n.text(12, f - (i ? 20 : 24), H`${h.length} steps · ${m} parts in ${e.parts.length} kinds`, i ? 9 : 11, { bold: !0 });
+    n.image(H(c, () => "plain", s - 24, f - (i ? 62 : 78), b), 12, i ? 34 : 44, s - 24, f - (i ? 62 : 78)), n.text(12, f - (i ? 20 : 24), v`${h.length} steps · ${m} parts in ${e.parts.length} kinds`, i ? 9 : 11, { bold: !0 });
     const k = e.credits.filter(($) => $.kind === "model").flatMap(($) => $.authors);
-    n.text(12, f - (i ? 14 : 17), [...k.length ? [H`Model by ${[...new Set(k)].slice(0, 4).join(", ")}`] : [], ...e.credits.some(($) => $.kind === "library") ? [H("parts from the LDraw.org Parts Library")] : [], H("credits on the last page")].join(" · ").slice(0, 200), i ? 6.5 : 8, { color: pt }), at(n, ct++), O();
+    n.text(12, f - (i ? 14 : 17), [...k.length ? [v`Model by ${[...new Set(k)].slice(0, 4).join(", ")}`] : [], ...e.credits.some(($) => $.kind === "library") ? [v("parts from the LDraw.org Parts Library")] : [], v("credits on the last page")].join(" · ").slice(0, 200), i ? 6.5 : 8, { color: pt }), at(n, ct++), O();
   }
   {
     const n = i ? 24 : 30, c = i ? 27 : 33, m = Math.floor((s - 20) / n), k = Math.floor((f - 34) / c), $ = m * k;
     for (let y = 0; y < Math.max(1, e.parts.length); y += $) {
       const d = g.page(s, f);
-      d.rect(0, 0, s, f, b), d.text(12, i ? 14 : 18, H("Parts"), i ? 13 : 18, { bold: !0 }), d.text(s - 12, i ? 14 : 18, H`${e.parts.reduce((S, N) => S + N.quantity, 0)} parts`, i ? 8 : 10, { color: pt, align: "right" }), e.parts.slice(y, y + $).forEach((S, N) => {
+      d.rect(0, 0, s, f, b), d.text(12, i ? 14 : 18, v("Parts"), i ? 13 : 18, { bold: !0 }), d.text(s - 12, i ? 14 : 18, v`${e.parts.reduce((S, N) => S + N.quantity, 0)} parts`, i ? 8 : 10, { color: pt, align: "right" }), e.parts.slice(y, y + $).forEach((S, N) => {
         const D = 10 + N % m * n, W = (i ? 20 : 26) + Math.floor(N / m) * c;
         d.rect(D + 0.6, W, n - 1.2, c - 1.6, Vt, Kt, 1.6, 0.2);
         const st = wt.get(S.key);
         st !== void 0 && d.image(st, D + (n - K) / 2, W + 1, K, Y), d.text(D + 2, W + Y + (i ? 4.2 : 5), `${S.quantity}×`, i ? 7 : 9, { bold: !0 });
         const lt = [S.part ?? "", Ie(S)].filter(Boolean).join(" ") || S.name;
-        d.text(D + 2, W + Y + (i ? 7.6 : 9.4), vt(lt, i ? 4.5 : 5.5, n - 3), i ? 4.5 : 5.5, { color: pt }), S.part && d.text(D + 2, W + Y + (i ? 10.4 : 13), vt(S.name, i ? 4.2 : 5, n - 3), i ? 4.2 : 5, { color: pt });
+        d.text(D + 2, W + Y + (i ? 7.6 : 9.4), Ht(lt, i ? 4.5 : 5.5, n - 3), i ? 4.5 : 5.5, { color: pt }), S.part && d.text(D + 2, W + Y + (i ? 10.4 : 13), Ht(S.name, i ? 4.2 : 5, n - 3), i ? 4.2 : 5, { color: pt });
       }), at(d, ct++), O();
     }
   }
@@ -405,12 +405,12 @@ function Fe(a, t, o) {
     n.text(m + W, i ? 20 : 26, String(c.number), st, { bold: !0 });
     let lt = m + W + mt(String(c.number), st, !0) + ($ ? 3 : 5), ht = i ? 6 : 8;
     if (D) {
-      const R = H("Turned"), J = mt(R, i ? 6 : 7.5, !0) + 4;
-      n.rect(m + k - W - J, ht, J, i ? 5 : 6, Ht, Yt, 1.5, 0.3), n.text(m + k - W - J / 2, ht + (i ? 3.8 : 4.5), R, i ? 6 : 7.5, { bold: !0, color: "#8a6400", align: "centre" });
+      const R = v("Turned"), J = mt(R, i ? 6 : 7.5, !0) + 4;
+      n.rect(m + k - W - J, ht, J, i ? 5 : 6, vt, Yt, 1.5, 0.3), n.text(m + k - W - J / 2, ht + (i ? 3.8 : 4.5), R, i ? 6 : 7.5, { bold: !0, color: "#8a6400", align: "centre" });
     }
     if (c.sub) {
       const R = c.sub.count > 1 ? `${c.sub.name}  ${c.sub.count}×` : c.sub.name;
-      n.text(lt, i ? 10 : 12, H`Sub-assembly: ${R}`.slice(0, 90), i ? 7 : 9, { bold: !0, color: "#8a6400" }), ht += i ? 6 : 7;
+      n.text(lt, i ? 10 : 12, v`Sub-assembly: ${R}`.slice(0, 90), i ? 7 : 9, { bold: !0, color: "#8a6400" }), ht += i ? 6 : 7;
     }
     const xt = [...c.parts.map((R) => ({ kind: "part", row: R })), ...c.adds.map((R) => ({ kind: "sub", a: R }))], It = $ ? K * 0.8 : K, dt = $ ? Y * 0.8 : Y, Pt = It + 4, Rt = dt + (i ? 5.5 : 7.5), Ot = m + k - W - lt - (D ? 22 : 0), _ = Math.max(1, Math.floor(Ot / Pt)), tt = Math.ceil(xt.length / _);
     let z = i ? 26 : 34;
@@ -425,7 +425,7 @@ function Fe(a, t, o) {
           let q = j.get(G.a.id);
           if (q === void 0) {
             const Gt = h.filter((qt) => qt.sub?.id === G.a.id).at(-1)?.drawn ?? [];
-            q = v(Gt, () => "plain", K, Y, Vt), j.set(G.a.id, q);
+            q = H(Gt, () => "plain", K, Y, Vt), j.set(G.a.id, q);
           }
           n.image(q, Z + 2, et, It, dt), n.text(Z + 2, et + dt + (i ? 3.8 : 4.8), `${G.a.count}×`, i ? 6.5 : 8.5, { bold: !0 });
         }
@@ -434,7 +434,7 @@ function Fe(a, t, o) {
     const gt = !$ && !c.sub && c.adds.length > 0, Q = gt ? i ? 38 : 52 : 0, ft = f - z - 10, $t = k - W * 2 - (Q ? Q + 4 : 0), Ft = (R) => y.has(R) ? "new" : "old", [L, it] = c.sub ? [$t - 4, ft - 4] : [$t, ft], At = Ct(p(c.drawn, () => "plain")), zt = kt.get(d), Xt = `${d}:${S.eye.map((R) => R.toFixed(2)).join(",")}:${$ ? 2 : 1}`, Et = Number.isFinite(At.min[0]) && zt && Number.isFinite(zt.min[0]) ? Math.max(x(At, L, it, S), x(zt, L, it, S) / 2.2, F.get(Xt) ?? 0) : void 0;
     Et && F.set(Xt, Et);
     const St = m + W + (c.sub ? 2 : 0), Tt = z + (c.sub ? 2 : 0);
-    if (c.sub ? (n.rect(m + W, z, $t, ft, Ht, Yt, 3, 0.5), n.image(v(c.drawn, Ft, L, it, Ht, At, Et, S), St, Tt, L, it)) : n.image(v(c.drawn, Ft, L, it, b, At, Et, S), St, Tt, L, it), c.fresh.length && c.drawn.length > c.fresh.length) {
+    if (c.sub ? (n.rect(m + W, z, $t, ft, vt, Yt, 3, 0.5), n.image(H(c.drawn, Ft, L, it, vt, At, Et, S), St, Tt, L, it)) : n.image(H(c.drawn, Ft, L, it, b, At, Et, S), St, Tt, L, it), c.fresh.length && c.drawn.length > c.fresh.length) {
       const R = Ct(p(c.fresh, () => "plain")), J = [(R.min[0] + R.max[0]) / 2, (R.min[1] + R.max[1]) / 2, R.max[2]], G = be(J, S, At, { width: u(L), height: u(it), mmPerPixel: Et });
       if (G) {
         const rt = St + G[0] * L, Z = Tt + G[1] * it, et = Math.max(Tt + 2, Z - (i ? 11 : 15)), q = Math.max(et + 4, Z - 2);
@@ -445,11 +445,11 @@ function Fe(a, t, o) {
       const R = m + W + $t + 4, J = Math.min(i ? 32 : 42, (ft - 2 * (c.adds.length - 1)) / c.adds.length);
       c.adds.forEach((G, rt) => {
         const Z = z + rt * (J + 2);
-        n.rect(R, Z, Q, J, Ht, Yt, 2.4, 0.45);
+        n.rect(R, Z, Q, J, vt, Yt, 2.4, 0.45);
         const et = j.get(G.id), q = Math.min(Q - 6, J - 10), Gt = q * 0.75;
         et !== void 0 && n.image(et, R + (Q - q) / 2, Z + 2, q, Gt);
         const qt = `${G.count}× ${G.name}`;
-        n.text(R + Q / 2, Z + J - 3, vt(qt, i ? 6 : 7.5, Q - 4), i ? 6 : 7.5, { bold: !0, color: "#8a6400", align: "centre" });
+        n.text(R + Q / 2, Z + J - 3, Ht(qt, i ? 6 : 7.5, Q - 4), i ? 6 : 7.5, { bold: !0, color: "#8a6400", align: "centre" });
       });
     }
   };
@@ -467,22 +467,22 @@ function Fe(a, t, o) {
     n.rect(0, 0, s, f, b);
     const c = i ? 6.5 : 8, m = c * 0.42, k = s - 24;
     let $ = i ? 16 : 20;
-    n.text(12, $, H("Credits"), i ? 13 : 18, { bold: !0 }), $ += i ? 7 : 10;
+    n.text(12, $, v("Credits"), i ? 13 : 18, { bold: !0 }), $ += i ? 7 : 10;
     const y = (d, S = !1, N = 0) => {
       for (const D of de(d, c, k, S))
         $ > f - 14 && (at(n, ct++), n = g.page(s, f), n.rect(0, 0, s, f, b), $ = i ? 14 : 18), n.text(12, $, D, c, { bold: S }), $ += m;
       $ += N;
     };
     for (const d of e.credits)
-      d.kind === "model" ? y(H`Model: ${d.title}`, !0) : y(H`Parts: ${d.title}`, !0), d.authors.length && y(H`Authors: ${d.authors.join(", ")}`), y(H`Licence: ${d.licence}${d.source ? ` · ${d.source}` : ""}`, !1, m * 0.8);
-    e.credits.length || y(H("No credits are recorded for these bodies: they are your own, or their licence was not recorded (File › Source and licence…)."), !1, m), e.credits.some((d) => d.kind === "library") && y(H("The parts were converted from LDraw files to meshes by CrispCAD (welded, closed where open); the pictures are drawn from those meshes."), !1, m * 0.8);
+      d.kind === "model" ? y(v`Model: ${d.title}`, !0) : y(v`Parts: ${d.title}`, !0), d.authors.length && y(v`Authors: ${d.authors.join(", ")}`), y(v`Licence: ${d.licence}${d.source ? ` · ${d.source}` : ""}`, !1, m * 0.8);
+    e.credits.length || y(v("No credits are recorded for these bodies: they are your own, or their licence was not recorded (File › Source and licence…)."), !1, m), e.credits.some((d) => d.kind === "library") && y(v("The parts were converted from LDraw files to meshes by CrispCAD (welded, closed where open); the pictures are drawn from those meshes."), !1, m * 0.8);
     for (const d of e.obligations)
       y(d);
-    e.nonCommercial.length && y(H`For non-commercial use only: ${e.nonCommercial.join(", ")}.`, !0), e.credits.some((d) => d.kind === "library") && ($ += m, y(le())), y(H("Made with CrispCAD.")), at(n, ct++), O();
+    e.nonCommercial.length && y(v`For non-commercial use only: ${e.nonCommercial.join(", ")}.`, !0), e.credits.some((d) => d.kind === "library") && ($ += m, y(le())), y(v("Made with CrispCAD.")), at(n, ct++), O();
   }
   return { pdf: g.bytes(), pages: g.pages.length, booklet: e };
 }
-function vt(a, t, o) {
+function Ht(a, t, o) {
   if (mt(a, t) <= o)
     return a;
   let e = a.length;

@@ -1,40 +1,40 @@
-import { p as J, a as K, M as j, t as L, j as _, s as q, b as u, m as C, d as z, e as G } from "./geometry.worker-Dm57Y8MN.js";
+import { p as J, f as K, M as j, t as L, j as _, s as q, g as u, m as C, h as z, i as G } from "./geometry.worker-BseGk5Fv.js";
 function E(p, d) {
   const x = new Float32Array(p.positions.length), l = [1 / 0, 1 / 0, 1 / 0], b = [-1 / 0, -1 / 0, -1 / 0];
   for (let o = 0; o < x.length; o += 3) {
     const g = G(d, [p.positions[o], p.positions[o + 1], p.positions[o + 2]]);
-    for (let s = 0; s < 3; s++)
-      x[o + s] = g[s], g[s] < l[s] && (l[s] = g[s]), g[s] > b[s] && (b[s] = g[s]);
+    for (let a = 0; a < 3; a++)
+      x[o + a] = g[a], g[a] < l[a] && (l[a] = g[a]), g[a] > b[a] && (b[a] = g[a]);
   }
   return { ...p, positions: x, bounds: { min: l, max: b } };
 }
 function Q(p, d, x, l, b) {
-  const o = J(d, l.joint, l.range), g = new Set(K(d)), s = x.bodies.filter((e) => g.has(e.id) && !e.reference && !e.hole && e.indices.length);
-  if (s.length > j.maxBodies)
+  const o = J(d, l.joint, l.range), g = new Set(K(d)), a = x.bodies.filter((e) => g.has(e.id) && !e.reference && !e.hole && e.indices.length);
+  if (a.length > j.maxBodies)
     throw new Error(L`The mechanism check is limited to ${j.maxBodies} bodies`);
-  const y = _(d), M = new Map(s.map((e) => [e.id, e.name])), h = /* @__PURE__ */ new Set([...o.moving, ...o.coupled.flatMap((e) => e.moving)]), c = q(o.range, l.steps ?? j.defaultSteps), f = /* @__PURE__ */ new Map(), I = /* @__PURE__ */ new Map();
+  const y = _(d), M = new Map(a.map((e) => [e.id, e.name])), h = /* @__PURE__ */ new Set([...o.moving, ...o.coupled.flatMap((e) => e.moving)]), c = q(o.range, l.steps ?? j.defaultSteps), f = /* @__PURE__ */ new Map(), I = /* @__PURE__ */ new Map();
   let k = 0;
-  for (let e = 0; e < s.length; e++)
-    for (let m = e + 1; m < s.length; m++)
-      y.has(u(s[e].id, s[m].id)) && k++;
+  for (let e = 0; e < a.length; e++)
+    for (let m = e + 1; m < a.length; m++)
+      y.has(u(a[e].id, a[m].id)) && k++;
   const B = (e, m, r, i) => {
     for (const t of r.interfering) {
       const n = u(t.a, t.b);
       if (y.has(n) || i && !h.has(t.a) && !h.has(t.b))
         continue;
-      const a = f.get(n);
-      a ? (a.firstAt = Math.min(a.firstAt, e), a.lastAt = Math.max(a.lastAt, e), a.poses++, a.maxVolumeMm3 = Math.max(a.maxVolumeMm3, t.volumeMm3), a.atRest || (a.atRest = m)) : f.set(n, { a: t.a, b: t.b, aName: M.get(t.a) ?? t.a, bName: M.get(t.b) ?? t.b, firstAt: e, lastAt: e, poses: 1, maxVolumeMm3: t.volumeMm3, atRest: m });
+      const s = f.get(n);
+      s ? (s.firstAt = Math.min(s.firstAt, e), s.lastAt = Math.max(s.lastAt, e), s.poses++, s.maxVolumeMm3 = Math.max(s.maxVolumeMm3, t.volumeMm3), s.atRest || (s.atRest = m)) : f.set(n, { a: t.a, b: t.b, aName: M.get(t.a) ?? t.a, bName: M.get(t.b) ?? t.b, firstAt: e, lastAt: e, poses: 1, maxVolumeMm3: t.volumeMm3, atRest: m });
     }
     for (const t of r.closerThanClearance) {
       const n = u(t.a, t.b);
       if (y.has(n) || f.has(n) || i && !h.has(t.a) && !h.has(t.b))
         continue;
-      const a = I.get(n);
-      (!a || t.gapMm < a.gapMm) && I.set(n, { a: t.a, b: t.b, aName: M.get(t.a) ?? t.a, bName: M.get(t.b) ?? t.b, at: e, gapMm: t.gapMm });
+      const s = I.get(n);
+      (!s || t.gapMm < s.gapMm) && I.set(n, { a: t.a, b: t.b, aName: M.get(t.a) ?? t.a, bName: M.get(t.b) ?? t.b, at: e, gapMm: t.gapMm });
     }
   }, v = { minVolumeMm3: l.minVolumeMm3 ?? 1e-3, ...l.clearanceMm ? { clearanceMm: l.clearanceMm } : {} };
-  B(0, !0, p(s, v), !1);
-  const A = [], N = new Map(s.map((e) => [e.id, e]));
+  B(0, !0, p(a, v), !1);
+  const A = [], N = new Map(a.map((e) => [e.id, e]));
   for (const e of c) {
     if (b?.throwIfAborted(), Math.abs(e) < 1e-12) {
       const t = /* @__PURE__ */ new Set();
@@ -43,7 +43,7 @@ function Q(p, d, x, l, b) {
       A.push(t);
       continue;
     }
-    const m = C(d, o, e), r = s.map((t) => {
+    const m = C(d, o, e), r = a.map((t) => {
       const n = m.get(t.id);
       return n ? E(t, n) : t;
     }), i = p(r, v);
@@ -53,13 +53,13 @@ function Q(p, d, x, l, b) {
   let R = 0, S = 0;
   const F = (e, m, r) => {
     R++;
-    const i = C(d, o, r), t = [N.get(e), N.get(m)].map((a) => {
-      const T = i.get(a.id);
-      return T ? E(a, T) : a;
+    const i = C(d, o, r), t = [N.get(e), N.get(m)].map((s) => {
+      const T = i.get(s.id);
+      return T ? E(s, T) : s;
     }), n = p(t, { minVolumeMm3: v.minVolumeMm3 }).interfering[0];
     if (n) {
-      const a = f.get(u(e, m));
-      a && (a.maxVolumeMm3 = Math.max(a.maxVolumeMm3, n.volumeMm3));
+      const s = f.get(u(e, m));
+      s && (s.maxVolumeMm3 = Math.max(s.maxVolumeMm3, n.volumeMm3));
     }
     return !!n;
   }, P = (e, m) => {
@@ -69,8 +69,8 @@ function Q(p, d, x, l, b) {
       return t ? r : i;
     for (let n = 0; n < w; n++) {
       b?.throwIfAborted();
-      const a = (r + i) / 2;
-      F(e.a, e.b, a) === t ? r = a : i = a;
+      const s = (r + i) / 2;
+      F(e.a, e.b, s) === t ? r = s : i = s;
     }
     return S = Math.max(S, i - r), t ? r : i;
   };
