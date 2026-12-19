@@ -25,5 +25,5 @@ The pinned Cycle 112 rerun preserved all 42 previous smoke passes and added
 output under the audit schedule. Oversize artwork as the first blocker fell
 from 50 projects to five. Two projects now reach the generated companion
 check. The current report, transition list and independent PXT build results
-are in /mnt/storage/brickwright-corpora/native-linux-audit under the
+are in corpora-store:native-linux-audit under the
 2026-12-14-cycle112-sprite-lifecycle prefix.

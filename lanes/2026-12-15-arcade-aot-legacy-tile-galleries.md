@@ -33,7 +33,7 @@
   sample early on Linux and remains one frame ahead across the ten
   samples. The replay retains those differences for timing work.
 
-Receipts are under `/mnt/storage/brickwright-corpora/native-linux-audit`.
+Receipts are under `corpora-store:native-linux-audit`.
 The audit and delta use the prefix
 `2026-12-15-cycle112-arcade-legacy-tile-galleries`. The two MakeCode
 compilation reports end in `-cohort.json` and `-extra-pxt.json`.

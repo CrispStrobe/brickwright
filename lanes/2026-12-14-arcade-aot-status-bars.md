@@ -38,7 +38,7 @@ offline PXT resolution for both qualified package releases.
 - The native application integration PR remains open. This branch is ready
   for inclusion without starting a separate hosted qualification run.
 
-Receipts are under `/mnt/storage/brickwright-corpora/native-linux-audit`.
+Receipts are under `corpora-store:native-linux-audit`.
 The corpus reports are `2026-12-14-cycle112-arcade-status-bars-final.json`,
 `2026-12-14-cycle112-arcade-status-bars-final-new-pxt.json` and
 `2026-12-14-cycle112-arcade-status-bars-delta.json`. The rendering proof is

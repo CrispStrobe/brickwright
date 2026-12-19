@@ -45,7 +45,7 @@ wide game-over message. Its packaged generated source contains the
 font input digest and the complete notice.
 
 Receipts and the tested package are in
-`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-15-arcade-dialog-glyphs/`.
+`corpora-store:native-linux-audit/2026-12-15-arcade-dialog-glyphs/`.
 
 ## Archive follow-up
 

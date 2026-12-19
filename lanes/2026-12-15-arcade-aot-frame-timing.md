@@ -36,7 +36,7 @@
 - The Vaisseau archive now lowers its conditional startup wait. Its next
   blocker is the call to a string-parameter procedure during startup.
 
-Receipts are under `/mnt/storage/brickwright-corpora/native-linux-audit`.
+Receipts are under `corpora-store:native-linux-audit`.
 The corpus and delta reports use the prefix
 `2026-12-15-cycle112-arcade-startup-timing`. The replay receipts use
 `2026-12-15-arcade-startup-timing-*/receipt.json`.

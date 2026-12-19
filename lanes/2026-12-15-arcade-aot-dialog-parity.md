@@ -39,7 +39,7 @@
   inputs. Of those passes, 166 kept all frame hashes and four changed
   during their opening dialogs.
 
-The evidence root is `/mnt/storage/brickwright-corpora/native-linux-audit`.
+The evidence root is `corpora-store:native-linux-audit`.
 The final corpus report is
 `2026-12-15-cycle112-arcade-dialog-parity-integrated.json` and its
 comparison is `2026-12-15-cycle112-arcade-dialog-parity-delta.json`.

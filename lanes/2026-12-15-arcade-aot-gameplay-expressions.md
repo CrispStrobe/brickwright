@@ -39,7 +39,7 @@ Checked integer variables remain the native subset for ordinary authored values.
   as a blocking audio handler resumed. This batch qualifies queued and
   settled states separately from the audio transition.
 
-Receipts are under `/mnt/storage/brickwright-corpora/native-linux-audit`.
+Receipts are under `corpora-store:native-linux-audit`.
 Use `2026-12-15-cycle112-arcade-gameplay-expressions-final.json` for the
 full audit, `2026-12-15-cycle112-arcade-gameplay-expressions-final-new-pxt.json`
 for the compiler check, and `2026-12-15-cycle112-arcade-gameplay-expressions-delta.json`
