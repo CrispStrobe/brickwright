@@ -1,7 +1,7 @@
 # Adopting upstream changes during WIP
 
 Our shared components are actively developed in our own upstream repositories:
-`CrispStrobe/bw-board`, `CrispStrobe/bw-circuit-ui`, and `CrispStrobe/sb3-creator`.
+`CrispStrobe/cw-board`, `CrispStrobe/cw-circuit-ui`, and `CrispStrobe/sb3-creator`.
 Publish reusable engine, renderer and generator fixes there first. Keep
 application preferences and packaging adaptations in Brickwright Lite.
 

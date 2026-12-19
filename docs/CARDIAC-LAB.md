@@ -272,9 +272,9 @@ bundled by the CARDIAC addition. New engine and Circuit UI JavaScript sources
 carry MIT SPDX headers; the assembler and Brickwright additions carry
 BSD-3-Clause headers. Existing unrelated licenses, notices and asset records
 are retained. Circuit UI has a pre-existing metadata inconsistency: its
-[`LICENSE`](https://github.com/CrispStrobe/bw-circuit-ui/blob/42aaddc8aaa93b4f584b2e9d81303b2673fdb9a5/LICENSE)
+[`LICENSE`](https://github.com/CrispStrobe/cw-circuit-ui/blob/42aaddc8aaa93b4f584b2e9d81303b2673fdb9a5/LICENSE)
 is MPL-2.0 while its
-[`package.json`](https://github.com/CrispStrobe/bw-circuit-ui/blob/42aaddc8aaa93b4f584b2e9d81303b2673fdb9a5/package.json)
+[`package.json`](https://github.com/CrispStrobe/cw-circuit-ui/blob/42aaddc8aaa93b4f584b2e9d81303b2673fdb9a5/package.json)
 declares MIT. CARDIAC does not resolve that inconsistency or establish a
 repository-wide MIT license claim.
 
@@ -298,9 +298,9 @@ and the package lockfiles remain the build authority:
 
 | Supplier | CARDIAC revision | Draft review | Boundary |
 | --- | --- | --- | --- |
-| `bw-board` | `0f6b38a8d6d3b15861ee7b35eda45e5db45035f2` | [PR 777](https://github.com/CrispStrobe/bw-board/pull/777) | Machine, Board adapter and debug target. |
+| `bw-board` | `0f6b38a8d6d3b15861ee7b35eda45e5db45035f2` | [PR 777](https://github.com/CrispStrobe/cw-board/pull/777) | Machine, Board adapter and debug target. |
 | `sb3-creator` | `fd5ea63fc4bda8696fbe6c672b4f11c1c8171d12` | [PR 243](https://github.com/CrispStrobe/sb3-creator/pull/243) | Assembler, decks, examples and gallery metadata. |
-| `bw-circuit-ui` | `42aaddc8aaa93b4f584b2e9d81303b2673fdb9a5` | [PR 182](https://github.com/CrispStrobe/bw-circuit-ui/pull/182) | Original circuit part, compact controls and host notifications. |
+| `bw-circuit-ui` | `42aaddc8aaa93b4f584b2e9d81303b2673fdb9a5` | [PR 182](https://github.com/CrispStrobe/cw-circuit-ui/pull/182) | Original circuit part, compact controls and host notifications. |
 
 The Circuit UI's actual npm-installed Board package was compared with the
 identified clean source runtime. Its runtime SHA-256 is
@@ -449,7 +449,7 @@ does not make the broader inherited pin-history gates green.
 
 ### Remaining upstream release gate
 
-Board [CI run 45793266751](https://github.com/CrispStrobe/bw-board/actions/runs/45793266751)
+Board [CI run 45793266751](https://github.com/CrispStrobe/cw-board/actions/runs/45793266751)
 for the draft PR's `ci:full` tier completed successfully with `vectors`,
 `corpus`, `vectors186` and `vectors-full` green. Its `test` job was skipped by
 the existing pull-request tier policy. This is useful hosted evidence, but it
@@ -460,7 +460,7 @@ does not satisfy Brickwright's full upstream gate.
 to succeed in **one CI run for the exact pinned SHA**. It cannot combine the
 fast push run with the thorough PR run. A qualifying full run, such as an
 authorized workflow dispatch or eligible default-branch push under the
-[pinned upstream workflow](https://github.com/CrispStrobe/bw-board/blob/0f6b38a8d6d3b15861ee7b35eda45e5db45035f2/.github/workflows/ci.yml),
+[pinned upstream workflow](https://github.com/CrispStrobe/cw-board/blob/0f6b38a8d6d3b15861ee7b35eda45e5db45035f2/.github/workflows/ci.yml),
 is still required. The verifier has not been weakened, and default merges
 remain pending approval.
 
@@ -549,10 +549,10 @@ desktop/390px layout, independent machines, save notifications and rotated/
 mirrored wire anchors. Hosted results and full application qualification must
 be reported separately from these bounded local results.
 
-[engine-contract]: https://github.com/CrispStrobe/bw-board/blob/0f6b38a8d6d3b15861ee7b35eda45e5db45035f2/docs/CARDIAC.md
+[engine-contract]: https://github.com/CrispStrobe/cw-board/blob/0f6b38a8d6d3b15861ee7b35eda45e5db45035f2/docs/CARDIAC.md
 [assembler-contract]: https://github.com/CrispStrobe/sb3-creator/blob/fd5ea63fc4bda8696fbe6c672b4f11c1c8171d12/reference/cardiac-program-format.md
 [supplier-handoff]: https://github.com/CrispStrobe/sb3-creator/blob/fd5ea63fc4bda8696fbe6c672b4f11c1c8171d12/reference/cardiac-lane.md
-[circuit-contract]: https://github.com/CrispStrobe/bw-circuit-ui/blob/42aaddc8aaa93b4f584b2e9d81303b2673fdb9a5/docs/CARDIAC-CIRCUITS.md
-[board-adoption]: https://github.com/CrispStrobe/bw-board/compare/cc18f3c8d84d68e008450e65ddf838b8ec03c7f7...de8083c5a894a49c9fa4c6f0fb6f8866e2d758c0
-[cui-adoption]: https://github.com/CrispStrobe/bw-circuit-ui/compare/0a1b15edb0daecd723c7c07126450d84b86e3e68...ee2b4127a88f1b308f8d749cae4d7c1db1deae9e
+[circuit-contract]: https://github.com/CrispStrobe/cw-circuit-ui/blob/42aaddc8aaa93b4f584b2e9d81303b2673fdb9a5/docs/CARDIAC-CIRCUITS.md
+[board-adoption]: https://github.com/CrispStrobe/cw-board/compare/cc18f3c8d84d68e008450e65ddf838b8ec03c7f7...de8083c5a894a49c9fa4c6f0fb6f8866e2d758c0
+[cui-adoption]: https://github.com/CrispStrobe/cw-circuit-ui/compare/0a1b15edb0daecd723c7c07126450d84b86e3e68...ee2b4127a88f1b308f8d749cae4d7c1db1deae9e
 [sb3-adoption]: https://github.com/CrispStrobe/sb3-creator/compare/1c29f69fd22c86ecb0051938eedb246921cb3b88...8aa66c500abcd0b99041a6d5f3351127095ac155

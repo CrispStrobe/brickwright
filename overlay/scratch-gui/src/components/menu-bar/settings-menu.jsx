@@ -251,7 +251,7 @@ const SettingsMenu = ({intl, canChangeLanguage, canChangeTheme, isRtl, onRequest
                     </MenuItem>
                     <MenuItem onClick={() => { onRequestClose(); hardReload({resetCode: true}); }}>
                         <FormattedMessage
-                            defaultMessage="Reload BrickWright"
+                            defaultMessage="Reload CrispWright"
                             description="Settings action that clears frontend caches and reloads the app"
                             id="gui.menuBar.reloadBrickwright"
                         />
@@ -299,7 +299,7 @@ const SettingsMenu = ({intl, canChangeLanguage, canChangeTheme, isRtl, onRequest
                         />
                     </MenuItem>
                     <MenuItem onClick={() => { emit('bw-open-about'); onRequestClose(); }}>
-                        {t('gui.menuBar.aboutBrickwright', 'About Brickwright…')}
+                        {t('gui.menuBar.aboutBrickwright', 'About CrispWright…')}
                     </MenuItem>
                     <MenuItem onClick={() => { emit('bw-open-debug-log'); onRequestClose(); }}>
                         {t('gui.menuBar.debugLog', 'Debug log…')}

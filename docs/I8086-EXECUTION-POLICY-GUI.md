@@ -110,8 +110,8 @@ The npm migration tree was still uncommitted at that Lite base, with engine
 package does not yet contain P2 execution-policy. The migration remains owned
 by its original coordinator; a session-limit message is not an ownership transfer.
 
-[Circuit UI PR 20](https://github.com/CrispStrobe/bw-circuit-ui/pull/20) remains
-open. [Run 34685501168](https://github.com/CrispStrobe/bw-circuit-ui/actions/runs/34685501168)
+[Circuit UI PR 20](https://github.com/CrispStrobe/cw-circuit-ui/pull/20) remains
+open. [Run 34685501168](https://github.com/CrispStrobe/cw-circuit-ui/actions/runs/34685501168)
 at exact circuit commit `657e0217fa14fe345ad2781ae87d7f1e9b1e42fe` passed its
 unit, SPICE and KiCad jobs but failed the browser interaction job: 33 of 34
 scenarios passed. The sole failure was `sweep-canvas-live`, reporting a resistor

@@ -1,7 +1,7 @@
 # Save, reopen, and recover projects
 
-Save Brickwright work as an `.sb3` when you want to open it again, move it
-to another device, or share it with another Brickwright user.
+Save CrispWright work as an `.sb3` when you want to open it again, move it
+to another device, or share it with another CrispWright user.
 
 ## Save the workspace
 
@@ -12,9 +12,9 @@ to another device, or share it with another Brickwright user.
   a different name or location.
 
 The archive carries the Scratch project and its referenced artwork and sounds.
-Brickwright also saves supported workspace data, including Code source,
+CrispWright also saves supported workspace data, including Code source,
 circuit layout, Controller widgets, and Robot Lab or CAD state when present.
-Use Brickwright to reopen and inspect that workspace data. Scratch can read
+Use CrispWright to reopen and inspect that workspace data. Scratch can read
 the Scratch portion of a compatible project.
 
 Keep the original ROMs, disk images, and firmware files you supplied to an
@@ -26,7 +26,7 @@ guest changes. See the [machine guide](MACHINES.md#boot-and-use-a-disk).
 
 | What the recipient needs | Save or export |
 | --- | --- |
-| The whole editable Brickwright workspace | `.sb3` from the File menu |
+| The whole editable CrispWright workspace | `.sb3` from the File menu |
 | Editable source for another editor | **Save code as…** in Code |
 | A program for an emulator or board | The selected profile's **Download** or firmware action |
 | A standalone circuit or schematic | **Save circuit** or **Export circuit…** |
@@ -56,9 +56,9 @@ format-specific steps.
    Reattach any required external media.
 
 Opening a project replaces its workspace data. A Scratch project without
-Brickwright workspace data opens with empty Brickwright-specific sections.
+CrispWright workspace data opens with empty CrispWright-specific sections.
 If the app reports a newer or unreadable workspace format, keep the original
-file. Try the Brickwright version that saved it or open a known-good copy.
+file. Try the CrispWright version that saved it or open a known-good copy.
 For a save refused because the project is too large, export recordings
 to CSV before clearing unused content and saving again.
 
@@ -76,7 +76,7 @@ before restoring if you need both versions.
 
 Autosave versions are stored in the browser or installed app. Where a folder
 option is available you can also save copies into that folder. On Android,
-use **Download** to keep a copy outside the app. If Brickwright offers a
+use **Download** to keep a copy outside the app. If CrispWright offers a
 recovery version after an interruption, check its title and timestamp before
 choosing **Reopen** or **Save autosave copy…**.
 

@@ -1,6 +1,6 @@
-# Work through a Brickwright lesson
+# Work through a CrispWright lesson
 
-Open **File → Brickwright lessons…**. Search by topic or filter by level.
+Open **File → CrispWright lessons…**. Search by topic or filter by level.
 Each card shows the goal and estimated time. **Academy · Python trial**
 opens a separate set of programming activities in Code.
 

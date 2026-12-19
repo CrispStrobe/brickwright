@@ -17,7 +17,7 @@ const POLICY = Object.freeze({
 });
 const POLICY_RECEIPT = process.env.BW_DISTRIBUTION_POLICY_RECEIPT;
 
-const REPO_URL = 'https://github.com/CrispStrobe/brickwright';
+const REPO_URL = 'https://github.com/CrispStrobe/crispwright';
 const PRIVACY_URL = 'https://crispstrobe.github.io/brickwright-privacy.html';
 const NOTICES_URL = `${REPO_URL}/blob/main/THIRD-PARTY-NOTICES.md`;
 
@@ -74,7 +74,7 @@ const AppShowcase = React.lazy(() => import(/* webpackChunkName: "about-apps" */
 
 const L10N = {
     en: {
-        about: 'About Brickwright',
+        about: 'About CrispWright',
         creditsLoading: 'Loading credits…',
         creditsRetry: 'Load credits again',
         version: 'Version',
@@ -107,7 +107,7 @@ const L10N = {
             'polarity, voltage and current limits before wiring real hardware, and treat ' +
             'anything not verified on a real chip as unverified.',
         components: 'Components and licences',
-        licenseNote: 'Open-source under BSD-3-Clause, Apache-2.0, MIT, MPL-2.0, and LGPL-2.1. Brickwright ' +
+        licenseNote: 'Open-source under BSD-3-Clause, Apache-2.0, MIT, MPL-2.0, and LGPL-2.1. CrispWright ' +
             'uses the last BSD Scratch stack plus its own editors and engines; it is not a TurboWarp fork.',
         // Named here, not only in the linked file: these ship INSIDE the binary,
         // and BSD-3 clause 2 asks for the notice to travel with it.
@@ -119,7 +119,7 @@ const L10N = {
             'avr8js and rp2040js (MIT, Wokwi) are the AVR and Cortex-M0 cores; emu8051 (MIT) ' +
             'the 8051. The ASM tab\'s 8086 example programs are carried verbatim from the ' +
             '8086 Assembly Language Programs collection, Copyright (c) 2021 Amey Thakur and ' +
-            'Mega Satish, MIT. The virtual SPIKE Prime hub and arena use Brickwright’s independent simulator. ' +
+            'Mega Satish, MIT. The virtual SPIKE Prime hub and arena use CrispWright’s independent simulator. ' +
             'The Logo interpreter is Pico Logo, Copyright (c) 2025-2026 Blair Leduc, MIT, built to ' +
             'WebAssembly with the Emscripten runtime (MIT/NCSA), LLVM compiler-rt (Apache-2.0 WITH ' +
             'LLVM-exception) and musl (MIT).',
@@ -135,7 +135,7 @@ const L10N = {
         toolchainDown: 'service not reachable right now — compiling will say why'
     },
     de: {
-        about: 'Über Brickwright',
+        about: 'Über CrispWright',
         creditsLoading: 'Danksagungen werden geladen…',
         creditsRetry: 'Danksagungen erneut laden',
         version: 'Version',
@@ -176,12 +176,12 @@ const L10N = {
             'Simulator mit voller Genauigkeit. avr8js und rp2040js (MIT, Wokwi) sind die AVR- ' +
             'und Cortex-M0-Kerne; emu8051 (MIT) der 8051. Die 8086-Beispielprogramme im ' +
             'ASM-Tab stammen unveraendert aus der Sammlung 8086 Assembly Language Programs, ' +
-            'Copyright (c) 2021 Amey Thakur und Mega Satish, MIT. Der virtuelle SPIKE-Prime-Hub und die Arena nutzen Brickwrights eigenen Simulator. ' +
+            'Copyright (c) 2021 Amey Thakur und Mega Satish, MIT. Der virtuelle SPIKE-Prime-Hub und die Arena nutzen CrispWrights eigenen Simulator. ' +
             'Der Logo-Interpreter ist Pico Logo, Copyright (c) 2025-2026 Blair Leduc, MIT, nach ' +
             'WebAssembly uebersetzt mit der Emscripten-Laufzeit (MIT/NCSA), LLVM compiler-rt ' +
             '(Apache-2.0 WITH LLVM-exception) und musl (MIT).',
         thanksTexts: 'Lizenztexte (offline):',
-        licenseNote: 'Quelloffen unter BSD-3-Clause, Apache-2.0, MIT, MPL-2.0 und LGPL-2.1. Brickwright nutzt ' +
+        licenseNote: 'Quelloffen unter BSD-3-Clause, Apache-2.0, MIT, MPL-2.0 und LGPL-2.1. CrispWright nutzt ' +
             'den letzten BSD-Scratch-Stack sowie eigene Editoren und Engines; es ist kein TurboWarp-Fork.',
         notices: 'Vollstandige Third-Party-Hinweise',
         affil: 'Zugehorigkeit',
@@ -321,7 +321,7 @@ class BwAbout extends React.Component {
         this.setState({open: false});
     }
     handleCopy () {
-        const text = `Brickwright ${VERSION}${BUILD_TIME ? ` (built ${BUILD_TIME})` : ''}` +
+        const text = `CrispWright ${VERSION}${BUILD_TIME ? ` (built ${BUILD_TIME})` : ''}` +
             ` [${POLICY_RECEIPT}]\n` +
             `${navigator.userAgent}`;
         const done = () => this.setState({copied: true});

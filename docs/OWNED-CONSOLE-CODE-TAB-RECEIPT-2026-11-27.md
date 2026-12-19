@@ -12,7 +12,7 @@ This run covers desktop headless Chromium console behavior and source persistenc
 
 | Item | Recorded value |
 | --- | --- |
-| Consumer repository | [CrispStrobe/brickwright](https://github.com/CrispStrobe/brickwright/commit/71d6854cb3c4411072deeaee448281d2fc9d13c1) |
+| Consumer repository | [CrispStrobe/crispwright](https://github.com/CrispStrobe/crispwright/commit/71d6854cb3c4411072deeaee448281d2fc9d13c1) |
 | Supplier candidate | [CrispStrobe/sb3-creator](https://github.com/CrispStrobe/sb3-creator/commit/4994e2c77143c7bee9eb8b76706ffae3321743a0) |
 | Committed shipping supplier pin | `1c29f69fd22c86ecb0051938eedb246921cb3b88` |
 | Exact tracked experimental patch SHA-256 | `cd31ad0c3c25dec88f76322163841c3cbd0db04e48cd679967d95e64afd8833c` |
@@ -225,7 +225,7 @@ The nested `qualification` object contains the complete manifest as observed by 
     "shippingEvidence": false,
     "createdAt": "2026-11-27T10:21:00.847Z",
     "consumer": {
-      "repository": "CrispStrobe/brickwright",
+      "repository": "CrispStrobe/crispwright",
       "commit": "71d6854cb3c4411072deeaee448281d2fc9d13c1"
     },
     "supplier": {

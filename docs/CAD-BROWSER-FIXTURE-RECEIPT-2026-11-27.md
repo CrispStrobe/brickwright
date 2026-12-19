@@ -3,7 +3,7 @@
 ## Result and scope
 
 **Both unchanged browser journeys passed** on consumer
-[`10fd4689f0addcb63acba6a3e92d108449470525`](https://github.com/CrispStrobe/brickwright/commit/10fd4689f0addcb63acba6a3e92d108449470525)
+[`10fd4689f0addcb63acba6a3e92d108449470525`](https://github.com/CrispStrobe/crispwright/commit/10fd4689f0addcb63acba6a3e92d108449470525)
 with a fresh CAD-enabled GUI build. The successful runs took place between
 `2026-11-27T15:45:49.189541+00:00` and
 `2026-11-27T15:46:02.086243+00:00`. The classification is
@@ -56,8 +56,8 @@ Those are the manifest's recorded identities. The source pin record was:
 | legopoweredup | `817f01ac3c8edbc4bf3e4a19af6b1cc3bf3c22ec` |
 
 The complete unchanged scripts at the tested commit are
-[DWG](https://github.com/CrispStrobe/brickwright/blob/10fd4689f0addcb63acba6a3e92d108449470525/scripts/verify-cad-dwg-browser.mjs)
-and [STEP](https://github.com/CrispStrobe/brickwright/blob/10fd4689f0addcb63acba6a3e92d108449470525/scripts/verify-cad-step-browser.mjs).
+[DWG](https://github.com/CrispStrobe/crispwright/blob/10fd4689f0addcb63acba6a3e92d108449470525/scripts/verify-cad-dwg-browser.mjs)
+and [STEP](https://github.com/CrispStrobe/crispwright/blob/10fd4689f0addcb63acba6a3e92d108449470525/scripts/verify-cad-step-browser.mjs).
 Fixture origin, generation and licensing remain described in the
 [fixture provenance](../test/fixtures/cad/browser/README.md).
 

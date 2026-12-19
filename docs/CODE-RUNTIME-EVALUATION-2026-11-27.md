@@ -5,7 +5,7 @@ transpiler, and production platform support remain follow-on work.
 
 The [plan](CODE-RUNTIME-AND-GAME-EXPORT.md), `PLAN.md` and `ROADMAP.md` were
 published first in
-[`a29ac18c9e4a8789b6d58f8d5be4b5f034667627`](https://github.com/CrispStrobe/brickwright/commit/a29ac18c9e4a8789b6d58f8d5be4b5f034667627).
+[`a29ac18c9e4a8789b6d58f8d5be4b5f034667627`](https://github.com/CrispStrobe/crispwright/commit/a29ac18c9e4a8789b6d58f8d5be4b5f034667627).
 All runtime measurements below followed that publication. Application source was
 reviewed at `14de1c42bd2e2ea84086a2162d1eff1fdbbac20d`; the evaluation does not
 change the app's runtime, dependency pins, generated mirrors or release workflow.
@@ -285,7 +285,7 @@ installers and a complete distribution-license inventory remain pending.
 The current Python generator emits a no-op Scratch stage shim, unknown reporters
 can become `None`, unknown commands can become comments, and flag handlers run
 sequentially. See the
-[reviewed generator](https://github.com/CrispStrobe/brickwright/blob/14de1c42bd2e2ea84086a2162d1eff1fdbbac20d/overlay/scratch-gui/src/lib/sb3-creator.js#L10943-L11092).
+[reviewed generator](https://github.com/CrispStrobe/crispwright/blob/14de1c42bd2e2ea84086a2162d1eff1fdbbac20d/overlay/scratch-gui/src/lib/sb3-creator.js#L10943-L11092).
 A playable exporter needs a new validated backend and a game compatibility
 runtime implementing the admitted sprite, event, scheduler, input, collision,
 tilemap, asset and sound behavior.
@@ -336,7 +336,7 @@ does not remove the licenses of bundled runtime libraries or imported game asset
 
 ### Repository CI observation
 
-The automatic [vendor-freshness run for the initial plan commit](https://github.com/CrispStrobe/brickwright/actions/runs/45948682460)
+The automatic [vendor-freshness run for the initial plan commit](https://github.com/CrispStrobe/crispwright/actions/runs/45948682460)
 failed in its examples-gallery step: `index.json` was stale, and
 `busch-microtronic-wired-io/{circuit.json,intro.de.md,intro.md}` were reported as
 orphans. The sb3-creator identity/transpiler and runtime-extension gallery checks

@@ -62,6 +62,6 @@ Use **Import sprite sheet PNG** to start from an existing sheet. Enter the
 | Audio for another app | Export the selected sound from **Sounds** |
 
 Scratch reads the ordinary rendered costume from a compatible `.sb3`.
-Reopen the project in Brickwright to edit the saved layer stack or frame
+Reopen the project in CrispWright to edit the saved layer stack or frame
 timeline. See the [project files guide](PROJECT-FILES.md) for workspace
 save and recovery.

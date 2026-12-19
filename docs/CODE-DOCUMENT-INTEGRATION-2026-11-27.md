@@ -5,7 +5,7 @@ blocked by the existing qualification dependencies recorded below.
 
 This is the next bounded milestone in
 [the runtime plan](CODE-RUNTIME-AND-GAME-EXPORT.md#83-authored-documents-and-actual-code-tab-integration),
-continuing [Brickwright #1855](https://github.com/CrispStrobe/brickwright/pull/1855)
+continuing [Brickwright #1855](https://github.com/CrispStrobe/crispwright/pull/1855)
 and [sb3-creator #246](https://github.com/CrispStrobe/sb3-creator/pull/246).
 The owner authorized implementation, incremental remote checkpoints and qualified
 merges. The feature was refreshed with current main before implementation and
@@ -13,7 +13,7 @@ again with the later CAD update `d1e76cc60244ef8814d33e147e39ce4c58749dbc`.
 The companion Pico ownership claim on main
 `87daa291de5c16aef181cf1e9d9688ca81e9eaa5` is included before that helper's
 implementation. The final production/UI/harness checkpoint is
-[`71d6854c`](https://github.com/CrispStrobe/brickwright/commit/71d6854cb3c4411072deeaee448281d2fc9d13c1).
+[`71d6854c`](https://github.com/CrispStrobe/crispwright/commit/71d6854cb3c4411072deeaee448281d2fc9d13c1).
 
 ## Source and execution contract
 
@@ -159,7 +159,7 @@ the shipping supplier pin.
 
 The five-file HDD identity repair is reused from the exact first-parent subset
 of Microtronic PR #1846 commit
-[`ad492c7a`](https://github.com/CrispStrobe/brickwright/commit/ad492c7ac87d2ca393e0da9ceed4d96a3da16563).
+[`ad492c7a`](https://github.com/CrispStrobe/crispwright/commit/ad492c7ac87d2ca393e0da9ceed4d96a3da16563).
 Ownership remains with
 [its existing lane](../lanes/2026-11-25-microtronic-host-ci-controls.md).
 The subset changes no workflow, dependency pin, runtime, firmware fixture or
@@ -297,7 +297,7 @@ qualification and a fresh bound Code-tab bundle receipt remain required.
 ### Landed Board and committed-pin qualification checkpoint
 
 The RF engine prerequisite is now qualified and merged in
-[Board #782](https://github.com/CrispStrobe/bw-board/pull/782) at
+[Board #782](https://github.com/CrispStrobe/cw-board/pull/782) at
 `b47e7e09ed873b33ca2fd912b21e136decc5e677`. Its complete tree is identical to
 the qualified candidate `6b9e281ca0104ebccacca6d8020295fe18ceb929`; the merge
 does not introduce an untested source delta. Applicable hosted Board tests,
@@ -423,7 +423,7 @@ consumer candidate.
 The first newly enrolled CAD browser shards also exposed a live runner-receipt
 identity refusal. `audit-job-steps.mjs` still required the pre-rename
 `CrispStrobe/brickwright-lite` repository and workflow prefix, although the
-current hosted checkout is `CrispStrobe/brickwright`. The live reader now admits
+current hosted checkout is `CrispStrobe/crispwright`. The live reader now admits
 the two documented workbench names only with stable GitHub repository ID
 `1291854269`, independently confirmed by the repository API. The workflow prefix
 must match the actual admitted name. The separate Legacy application ID

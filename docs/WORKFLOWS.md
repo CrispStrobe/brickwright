@@ -1,6 +1,6 @@
-# Brickwright application workflows
+# CrispWright application workflows
 
-A Brickwright project brings together a program, its target, and the parts of
+A CrispWright project brings together a program, its target, and the parts of
 the workspace that observe or control it. Set the target and profile before
 running source. Use the [terminal guide](CLI.md) for the corresponding
 headless workflows.
@@ -24,13 +24,13 @@ a repeatable scope capture, and file interchange.
 The solver models the supported electrical components. Its readings depend on
 component fidelity and the chosen simulation conditions. For repeatable terminal
 measurements, use the circuit test command in the [CLI guide](CLI.md) or the
-[bwc instrument guide](https://github.com/CrispStrobe/bw-circuit-ui/blob/master/docs/CLI-INSTRUMENTS.md).
+[bwc instrument guide](https://github.com/CrispStrobe/cw-circuit-ui/blob/master/docs/CLI-INSTRUMENTS.md).
 The [circuit/CAD guide](CIRCUIT-CAD-CO-SIMULATION.md) covers electrical and
 mechanical coupling.
 
 ## Exchange a design or edit a costume
 
-Save the Brickwright workspace as an `.sb3`. Use the Circuit import and export
+Save the CrispWright workspace as an `.sb3`. Use the Circuit import and export
 controls to exchange supported designs with KiCad, EasyEDA, EAGLE, or LTspice.
 Check the converted components and their connections before running the circuit.
 
@@ -45,7 +45,7 @@ switches, source files, and Controller output.
 
 **Blocks** runs Scratch scripts. **Code** offers editable text and native
 compiler or interpreter profiles. The machine selector sets the target
-environment. The profile selects a language toolchain and the way Brickwright
+environment. The profile selects a language toolchain and the way CrispWright
 runs or exports its output.
 
 1. Choose a machine or **Scratch Stage** in **Code**.
@@ -97,7 +97,7 @@ or one mechanical setting at a time and compare the result.
 Enable **Settings → Workspace → CAD Editor** to model parts, preview motion,
 or run a mechanism from its attached circuit. The [CAD guide](CAD-WORKFLOWS.md)
 walks through the four-bar physics preview and the Scout rover circuit. It
-also explains when to save editable CAD geometry or the whole Brickwright
+also explains when to save editable CAD geometry or the whole CrispWright
 project.
 
 ## Run on real hardware
@@ -109,7 +109,7 @@ FPGA programming, see the [Tang Nano guide](TANG-NANO.md).
 
 ## Work through a lesson
 
-Open **File → Brickwright lessons…** to find a guided exercise or start
+Open **File → CrispWright lessons…** to find a guided exercise or start
 the Academy Python trial. The [lesson guide](LESSON-WORKFLOWS.md) walks
 through a circuit measurement and shows how to save work and progress.
 
@@ -118,4 +118,4 @@ through a circuit measurement and shows how to save work and progress.
 - [CARDIAC Lab](CARDIAC-LAB.md) lets you step a small decimal computer and
   follow each memory and register change.
 - The [MakeCode guide](MAKECODE-WORKFLOWS.md) explains how to open a project or firmware
-  cartridge and which parts of it can run or be edited in Brickwright.
+  cartridge and which parts of it can run or be edited in CrispWright.

@@ -115,14 +115,14 @@ jobs:
         run: node scripts/ci-vendor-pins.mjs >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          repository: CrispStrobe/bw-board
+          repository: CrispStrobe/cw-board
           ref: ${{ steps.pins.outputs.bw-board }}
           path: .kim1-board
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          repository: CrispStrobe/bw-circuit-ui
+          repository: CrispStrobe/cw-circuit-ui
           ref: ${{ steps.pins.outputs.bw-circuit-ui }}
           path: .kim1-ui
           fetch-depth: 0
