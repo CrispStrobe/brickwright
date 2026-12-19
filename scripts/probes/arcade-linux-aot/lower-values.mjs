@@ -10,11 +10,13 @@ export const SCENE_KIND_INDEX = 'scene sprite kinds';
 export const IMAGE_LIST = 'Image[]';
 export const NUMBER_LIST = 'number[]';
 export const NUMBER_LISTS = 'number[][]';
+export const BUFFER_LIST = 'Buffer[]';
 export const LIST_ELEMENTS = new Map([
     [SPRITE_LIST, {type: SPRITE_REFERENCE, field: 'sprite', annotation: 'Sprite'}],
     [IMAGE_LIST, {type: IMAGE_REFERENCE, field: 'image', annotation: 'Image'}],
     [NUMBER_LIST, {type: 'number', field: 'number', annotation: 'number'}],
-    [NUMBER_LISTS, {type: NUMBER_LIST, field: 'list', annotation: NUMBER_LIST}]
+    [NUMBER_LISTS, {type: NUMBER_LIST, field: 'list', annotation: NUMBER_LIST}],
+    [BUFFER_LIST, {type: BUFFER_REFERENCE, field: 'list', annotation: BUFFER_REFERENCE}]
 ]);
 export const BACKGROUND_WORKER = 'background callback';
 const TYPES = {[SCENE_KIND_INDEX]: 'struct arcade_scene_kind_index', number: 'int32_t', wide: 'int64_t', real: 'double', boolean: 'bool', text: 'struct arcade_text_value',
@@ -360,9 +362,11 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
                 const field = node.name.text;
                 if ((receiver === IMAGE_REFERENCE || receiver === TILEMAP_DATA) && ['width', 'height'].includes(field)) return 'number';
                 if (receiver === TILEMAP_DATA && field === 'scale') return 'number';
+                if (receiver === BUFFER_REFERENCE && field === 'length') return 'number';
             }
             if (ts.isElementAccessExpression(node) && !node.questionDotToken) {
-                return LIST_ELEMENTS.get(infer(node.expression))?.type ?? null;
+                const receiver = infer(node.expression);
+                return receiver === BUFFER_REFERENCE ? 'number' : LIST_ELEMENTS.get(receiver)?.type ?? null;
             }
             if (ts.isCallExpression(node)) {
                 const target = node.expression;
