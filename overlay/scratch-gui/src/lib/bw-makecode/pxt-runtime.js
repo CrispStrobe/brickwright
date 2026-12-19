@@ -188,8 +188,9 @@ var bwMakeCode = {
             var companion = rootName.replace(/\\.jres$/, '.ts');
             if (Object.prototype.hasOwnProperty.call(authoredFiles, companion)) continue;
             var rootGallery = JSON.parse(authoredFiles[rootName]);
-            var hasMaps = Object.keys(rootGallery).some(function (key) {
-                return rootGallery[key] && rootGallery[key].mimeType === 'application/mkcd-tilemap';
+            var hasTiles = Object.keys(rootGallery).some(function (key) {
+                var entry = rootGallery[key];
+                return key !== '*' && entry && (entry.tilemapTile === true || entry.mimeType === 'application/mkcd-tilemap');
             });
             var hasImages = rootName === 'images.g.jres' || Object.keys(rootGallery).some(function (key) {
                 var entry = rootGallery[key];
@@ -197,7 +198,7 @@ var bwMakeCode = {
                     entry.mimeType !== 'application/mkcd-tilemap';
             });
             var emitted = [];
-            for (var emitter of (hasMaps ? ['emitTilemapsFromJRes'] : []).concat(hasImages ? ['emitProjectImages'] : [])) {
+            for (var emitter of (hasTiles ? ['emitTilemapsFromJRes'] : []).concat(hasImages ? ['emitProjectImages'] : [])) {
                 var text = pxt[emitter](rootGallery);
                 if (typeof text !== 'string') throw new Error('Original PXT asset emitter did not return TypeScript');
                 emitted.push(text);
@@ -341,6 +342,7 @@ var bwMakeCode = {
         return {
             success: !!res.success,
             outfiles: res.outfiles || {},
+            sourceMap: res.sourceMap,
             generatedRootFiles: generatedRootFiles, generatedRootProvenance: generatedRootProvenance,
             diagnostics: (res.diagnostics || []).map(function (d) {
                 var m = d.messageText;

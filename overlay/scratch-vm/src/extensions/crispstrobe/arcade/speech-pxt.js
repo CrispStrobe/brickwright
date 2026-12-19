@@ -7,7 +7,7 @@ module.exports = function initializePxtSpeech(image, control, game, screen, Spri
 const console = {inspect};
 const Flag = {Destroyed: 1};
 const Math = Object.create(globalThis.Math);
-Math.idiv = (a, b) => (a / b) | 0;
+Math.idiv = (a, b) => ((a | 0) / (b | 0)) | 0;
 var sprites;
 (function (sprites) {
     class RenderText {

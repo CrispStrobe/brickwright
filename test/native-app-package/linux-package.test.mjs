@@ -4,10 +4,11 @@
 import assert from 'node:assert/strict';
 import {execFileSync, spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
+import {createRequire} from 'node:module';
 import {after, before, test} from 'node:test';
 import {chmod, copyFile, cp, lstat, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import {basename, join, resolve} from 'node:path';
+import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {inspectLinuxDependencies, packageArcadeProbe, verifyArcadePackageDirectory}
     from '../../scripts/probes/arcade-linux-aot/package.mjs';
@@ -110,6 +111,27 @@ test('the delivered archive runs compiled graphics, keyboard input and audio out
     await replay(app, built.archivePath, 'original', [[30, 60, 0], [38, 60, 0], [38, 52, 1], [30, 52, 1]], 440, 3840);
 });
 
+test('the extracted archive includes and rebuilds all runtime source and notices', async () => {
+    const manifest = await verifyArcadePackageDirectory(app);
+    for (const name of ['particle-host', 'status-bar-host']) {
+        for (const suffix of ['inc', 'LICENSE']) {
+            const path = `runtime/${name}.${suffix}`;
+            const data = await readFile(join(app, path));
+            assert.equal(sha256(data), manifest.files.find(file => file.path === path).sha256);
+        }
+    }
+    const executable = join(work, 'rebuilt-from-archive');
+    const args = manifest.buildInputs.arguments.map(arg => arg.replaceAll('$RUNTIME', join(app, 'runtime'))
+        .replaceAll('$SDL_PREFIX', process.env.BW_ARCADE_PROBE_SDL_PREFIX || ''));
+    run(process.env.BW_ARCADE_PROBE_CC || 'cc', [...args.slice(0, -1), executable], {cwd: app});
+    const frames = join(work, 'rebuilt-frames');
+    await mkdir(frames);
+    run(executable, ['--probe', frames, 'right', 'a', 'left'], {
+        env: {PATH: '', SDL_VIDEODRIVER: 'dummy', SDL_AUDIODRIVER: 'dummy'}
+    });
+    assert.deepEqual(await readFile(join(frames, 'frame-3.rgb')), expectedFrame(30, 52));
+});
+
 test('an edited source changes the delivered native movement, tone and framebuffer', async () => {
     const changed = source.replace('cursor.x += 8', 'cursor.x += 13')
         .replace('cursor.x += -8', 'cursor.x += -13').replace('440, 80', '660, 45');
@@ -169,7 +191,7 @@ test('the runtime record names the real SDL dependency and its observed loader c
 test('packaging refuses unsupported source without publishing an archive or retaining staging files', async () => {
     const input = join(work, 'unsupported.ts');
     const output = join(work, 'must-not-exist.tar.gz');
-    await writeFile(input, source.replace('cursor.x += 8', 'pause(100)'));
+    await writeFile(input, source.replace('cursor.x += 8', 'control.pauseUntil(() => true)'));
     const before = (await readdir(work)).sort();
     await assert.rejects(packageArcadeProbe({input, output}), /(?:game|unsupported)\.ts:12:5 .*outside|callback can move/i);
     await assert.rejects(lstat(output), {code: 'ENOENT'});
@@ -294,12 +316,27 @@ test('the public package CLI returns a real archive and rejects invalid argument
     assert.match(refused.stderr, /usage/i);
 });
 
+async function isolateCompiler (isolated) {
+    const probePath = 'scripts/probes/arcade-linux-aot';
+    const projectAssets = 'overlay/scratch-gui/src/lib/bw-makecode';
+    const gui = 'packages/scratch-gui';
+    const requireGui = createRequire(join(root, gui, 'package.json'));
+    const typescript = dirname(dirname(requireGui.resolve('typescript')));
+    await mkdir(join(isolated, gui, 'node_modules'), {recursive: true});
+    await symlink(typescript, join(isolated, gui, 'node_modules/typescript'), 'dir');
+    await copyFile(join(root, gui, 'package.json'), join(isolated, gui, 'package.json'));
+    for (const dir of [probePath, projectAssets]) {
+        const destination = join(isolated, dir);
+        await mkdir(dirname(destination), {recursive: true});
+        await cp(join(root, dir), destination, {recursive: true});
+    }
+    await copyFile(join(root, 'LICENSE'), join(isolated, 'LICENSE'));
+    return join(isolated, probePath);
+}
+
 test('a long-lived builder refuses changed compiler modules instead of misattributing cached code', async () => {
     const isolated = join(work, 'isolated compiler checkout');
-    const probe = join(isolated, 'scripts/probes/arcade-linux-aot');
-    await mkdir(probe, {recursive: true});
-    await cp(join(root, 'scripts/probes/arcade-linux-aot'), probe, {recursive: true});
-    await copyFile(join(root, 'LICENSE'), join(isolated, 'LICENSE'));
+    const probe = await isolateCompiler(isolated);
     const script = `
         import assert from 'node:assert/strict';
         import {appendFile, lstat, readFile, writeFile} from 'node:fs/promises';
@@ -325,10 +362,7 @@ test('a long-lived builder refuses changed compiler modules instead of misattrib
 
 test('compiler imports cached before the package API cannot be attributed to newer files', async () => {
     const isolated = join(work, 'compiler cached before package import');
-    const probe = join(isolated, 'scripts/probes/arcade-linux-aot');
-    await mkdir(probe, {recursive: true});
-    await cp(join(root, 'scripts/probes/arcade-linux-aot'), probe, {recursive: true});
-    await copyFile(join(root, 'LICENSE'), join(isolated, 'LICENSE'));
+    const probe = await isolateCompiler(isolated);
     const script = `
         import assert from 'node:assert/strict';
         import {lstat, readFile, readdir, writeFile} from 'node:fs/promises';
@@ -338,7 +372,7 @@ test('compiler imports cached before the package API cannot be attributed to new
         await import(pathToFileURL(join(probe, 'lower.mjs')));
         const compilerPath = join(probe, 'lower.mjs');
         const original = await readFile(compilerPath, 'utf8');
-        const entry = "export function lowerArcadeProbe (source, filename = 'game.ts') {";
+        const entry = "export function lowerArcadeProbe (source, filename = 'game.ts', projectFiles = null) {";
         assert.ok(original.includes(entry), 'Mutation must reach the real lowerer.');
         await writeFile(compilerPath, original.replace(entry,
             entry + " throw new Error('NEW_COMPILER_REVISION_MUST_EXECUTE');"));
