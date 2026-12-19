@@ -217,6 +217,15 @@ result to every instrument, sound project, modem, storage device, calculator,
 control experiment and alternative processor. Start with LAB-01, the EEPROM
 programmer, and LAB-02, the wavetable generator. Both reuse the 28C256.
 
+A behavioral-only JavaScript model is an oracle/reference helper, not a
+completed breadboard circuit lab. The classification and evidence live in
+`cw-board/docs/BREADBOARD-ROADMAP.md` (BB-LAB): `cw-board` PR #910
+(`603ff8d5`, branch `feat/real-board-labs`) adds exported real `BoardImpl`
+circuit benches for LAB-16, LAB-25, LAB-26, LAB-29, LAB-31 and LAB-32;
+standalone pure-JS LAB-19, LAB-22..24, LAB-27, LAB-28 and LAB-30 remain
+demoted to behavioral-only/pending circuit integration, and the standalone
+oracles for the six bench labs are no longer counted as circuit completion.
+
 ## BB-FPGA
 
 ### Export and compare logic designs

@@ -841,3 +841,39 @@ all eight bit patterns, comparator hysteresis, bridge forward/reverse/coast
 commands and lost-line behavior (both bridges disabled with a `lost-line`
 fault, recovering when the line returns) are checked. bw-board ENG-36
 line-follower stage and Brickwright LAB-32 are marked complete.
+
+## Correction (2026-12-19): real BoardImpl circuit labs vs behavioral oracles
+
+The earlier LAB-16, LAB-19 and LAB-22..LAB-32 completion notes above counted
+standalone pure-JS modules as breadboard/circuit labs. They are superseded:
+
+- **Real BoardImpl circuit benches** were built on `cw-board` branch
+  `feat/real-board-labs` (PR #910, commit `603ff8d5`), exported from
+  `src/index.js` and the `./lab-benches` package subpath:
+  `createLab16PacketRadioBench` (nRF24L01+ over `air.js`),
+  `createLab25FirstOrderBench` (op-amp + R + C MNA integrator),
+  `createLab26HarmonicOscillatorBench` (three op-amp MNA oscillator),
+  `createLab29PidThermalBench` (PID + ThermalPlant through board TMP36/heater),
+  `createLab31CncStepperBench` (two bipolar steppers + h_bridges + physical
+  limit switches) and `createLab32LineFollowerBench` (LM393 + 74HC32 +
+  h_bridge + dc_motor). Each factory returns a loadable circuit and a live
+  `BoardImpl`; real-board tests are in `test/lab16-real-nrf24.test.mjs`,
+  `test/lab25-real-opamp-integrator.test.mjs`,
+  `test/lab26-real-opamp-oscillator.test.mjs`,
+  `test/lab29-real-pid-thermal.test.mjs`,
+  `test/lab31-real-stepper-cnc.test.mjs`,
+  `test/lab32-real-line-follower.test.mjs`, and the gate
+  `test/lab-real-board-gate.test.mjs`.
+- **Behavioral-only JavaScript oracles** remain useful references but are not
+  circuit-lab completion: `packet-radio.js` (LAB-16 oracle),
+  `compactflash.js` (LAB-19), `rpn-calculator.js` (LAB-22),
+  `floating-calculator.js` (LAB-23), `mechanical-calculator.js` (LAB-24),
+  `differential-solver.js` (LAB-25 oracle), `harmonic-oscillator.js` (LAB-26
+  oracle), `ballistic-trajectory.js` (LAB-27), `motor-speed-regulator.js`
+  (LAB-28), `pid-controller.js` (LAB-29 oracle), `plc-controller.js`
+  (LAB-30), `cnc-motion-controller.js` (LAB-31 oracle) and `line-follower.js`
+  (LAB-32 oracle).
+- `cw-board/docs/BREADBOARD-ROADMAP.md` and `docs/BREADBOARD-LABS.md` now
+  distinguish the real `BoardImpl` benches from these oracles; LAB-19,
+  LAB-22..24, LAB-27, LAB-28 and LAB-30 remain kinetic/circuit integration
+  open, and the six real benches await merge/UI fixture integration.
