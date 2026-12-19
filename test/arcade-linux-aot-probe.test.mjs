@@ -814,7 +814,7 @@ for (const [label, before, after, diagnostic] of [
     ['too many registrations', 'let hits = 0', 'sprites.onOverlap(SpriteKind.Enemy, SpriteKind.Player, (one, two) => {})\n'.repeat(16) + 'let hits = 0', /up to 16 sprite overlap registrations/],
     ['a missing parameter', 'target: Sprite, player: Sprite', 'target: Sprite', /two named sprite parameters/],
     ['duplicate parameter names', 'target: Sprite, player: Sprite', 'target: Sprite, target: Sprite', /unique sprite name/],
-    ['a parameter shadowing a sprite', 'target: Sprite, player: Sprite', 'hero: Sprite, player: Sprite', /unique sprite name/],
+    ['a parameter named after a builtin', 'target: Sprite, player: Sprite', 'sprites: Sprite, player: Sprite', /unique sprite name/],
     ['asynchronous callback syntax', 'function (target:', 'async function (target:', /synchronous overlap callback/],
     ['rebinding an event parameter', 'player.y += 1', 'player = hero', /cannot replace its binding/]
 ]) {
@@ -1269,6 +1269,24 @@ test('Arcade wall handlers receive the triggering sprite and preserve multiple r
     assert.match(result, /game_destroy\(wall_slot\)/);
 });
 
+test('Arcade wall callbacks guard placement and velocity changes for another sprite', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/wall-registrations-game.ts', import.meta.url), 'utf8');
+    const extra = [
+        'scene.onHitWall(SpriteKind.Projectile, (original, at) => {',
+        '    tiles.placeOnTile(marker, at)',
+        '    marker.setVelocity(-17.5, 0)',
+        '})'
+    ].join('\n');
+    const c = lowerArcadeProbe(source + '\n' + extra, 'other-wall-sprite.ts');
+    assert.match(c, /game_place_on_tile\(game_require_other_wall_sprite\(/);
+    assert.match(c, /game_velocity_precise\(game_require_other_wall_sprite\(/);
+    assert.throws(() => lowerArcadeProbe(source + '\n' + extra.replace('marker, at', 'original, at')),
+        /Move sprites outside the synchronous wall callback/);
+    const wait = 'scene.onOverlapTile(SpriteKind.Projectile, brick, (actor, at) => { pause(1) })';
+    assert.throws(() => lowerArcadeProbe(source + '\n' + wait + '\n' + extra),
+        /Move sprites outside the synchronous wall callback/);
+});
+
 test('Arcade tile locations can be copied, captured, passed and compared with null', async () => {
     const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/stored-tile-locations-game.ts', import.meta.url), 'utf8');
     const filename = 'stored-tile-locations-game.ts';
@@ -1346,6 +1364,14 @@ test('Arcade project loader requires manifest-scoped local files', async t => {
     assert.equal(withMetadata['docs/guide/lesson.md'], '# Nested guide');
     const program = lowerArcadeProbe(withMetadata['main.ts'], 'main.ts', withMetadata);
     assert.match(program, /game_background\(15\)/);
+    const tsconfig = JSON.stringify({compilerOptions: {target: 'ES5'}, exclude: ['main.ts']});
+    await writeFile(join(directory, 'tsconfig.json'), tsconfig);
+    const withTsconfig = await read(['main.ts', 'tsconfig.json']);
+    assert.equal(withTsconfig['tsconfig.json'], tsconfig);
+    const withoutScoreIdentity = code => code.replace(/^const char arcade_score_id.*$/m, '');
+    assert.equal(withoutScoreIdentity(lowerArcadeProbe(withTsconfig['main.ts'], 'main.ts', withTsconfig)),
+        withoutScoreIdentity(lowerArcadeProbe(withTsconfig['main.ts'], 'main.ts')));
+    await assert.rejects(read(['main.ts', 'docs/tsconfig.json']), /Unsupported Linux Arcade project file/);
     await assert.rejects(read(['main.ts', 'docs/absent.md']), /ENOENT/);
     for (const unsafePath of ['../lesson.md', 'docs/../lesson.md', '/lesson.md', 'docs\\lesson.md']) {
         await assert.rejects(read(['main.ts', unsafePath]), /Unsupported Linux Arcade project file/);
@@ -1462,6 +1488,54 @@ test('Arcade projects honor the active editor when both Python and TypeScript ar
     const blank = await read('pyprj');
     assert.equal(blank['main.ts'], '');
     assert.doesNotMatch(lowerArcadeProbe(blank['main.ts'], 'main.ts', blank), /game_background\(8\)/);
+});
+
+test('Arcade local scientific literals use fractional storage and integer consumers still require projection', () => {
+    const source = [
+        'function projection(scale: number) {',
+        '    const factor: number = -(390625e-8)',
+        '    return Math.floor(factor * scale)',
+        '}',
+        'scene.setBackgroundColor(projection(-2048))'
+    ].join('\n');
+    const c = lowerArcadeProbe(source, 'local-fraction.ts');
+    assert.match(c, /double value_\d+ = -\(0\.00390625\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('Math.floor(factor * scale)', 'factor * scale')),
+        /Expected an Arcade number value/);
+});
+
+test('Arcade synchronous sprite events can install and clear managed sprite bindings', () => {
+    const source = [
+        'let replacement: Sprite = null',
+        'sprites.onCreated(SpriteKind.Player, original => {',
+        '    replacement = sprites.create(img`7`, SpriteKind.Food)',
+        '    replacement.x = 24',
+        '})',
+        'sprites.onDestroyed(SpriteKind.Player, original => { replacement = null })',
+        'let player = sprites.create(img`2`, SpriteKind.Player)'
+    ].join('\n');
+    const result = lowerArcadeProbe(source, 'sprite-replacement.ts');
+    assert.match(result, /arcade_sprite_binding_0 = game_spawn_sprite\(1, 1, pixels, 1001,/);
+    assert.match(result, /game_set_axis\(game_resolve_sprite\(arcade_sprite_binding_0, __FILE__, __LINE__\), true, 24\)/);
+    assert.match(result, /arcade_sprite_binding_0 = \(struct arcade_sprite_ref\)\{0\};/);
+    assert.throws(() => lowerArcadeProbe(source.replace('replacement = sprites.create', 'original = sprites.create')),
+        /cannot replace its binding/);
+});
+
+test('Arcade overlap parameters can shadow global sprites without replacing the outer binding', () => {
+    const source = [
+        'let enemy = sprites.create(img`2`, SpriteKind.Player)',
+        'let target = sprites.create(img`7`, SpriteKind.Enemy)',
+        'sprites.onOverlap(SpriteKind.Player, SpriteKind.Enemy, (player, enemy) => {',
+        '    enemy.x = 35',
+        '})',
+        'controller.A.onEvent(ControllerButtonEvent.Pressed, () => { enemy.x = 55 })'
+    ].join('\n');
+    const c = lowerArcadeProbe(source, 'overlap-scope.ts');
+    assert.match(c, /game_set_axis\(actor_1, true, 35\)/);
+    assert.match(c, /game_set_axis\(0, true, 55\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('(player, enemy)', '(enemy, enemy)')),
+        /unique sprite name/);
 });
 
 test('Arcade Sprite equality uses captured identity even when a target is a fixed sprite', () => {
@@ -3246,6 +3320,26 @@ const original = img\`22\`
 scene.setBackgroundImage(make(original))
 `;
     assert.throws(() => lowerArcadeProbe(source), /Use an Image binding name other than “img”/);
+});
+
+test('Arcade nested scalar declarations keep an independent binding and refuse temporal or capture ambiguity', () => {
+    const source = [
+        'function colors() {',
+        '    let color = 4',
+        '    if (color > 0) { const color = 7; scene.setBackgroundColor(color) }',
+        '    return color',
+        '}',
+        'scene.setBackgroundColor(colors())'
+    ].join('\n');
+    const c = lowerArcadeProbe(source, 'shadows.ts');
+    assert.match(c, /int32_t (value_\d+) = 4;[\s\S]+int32_t (value_\d+) = 7;[\s\S]+game_set_background_number\(\2,[\s\S]+return \1;/);
+    assert.throws(() => lowerArcadeProbe(source.replace('const color = 7', 'const color = color')),
+        /Use the shadowed Arcade local after its declaration/);
+    assert.throws(() => lowerArcadeProbe(source.replace('const color = 7;', 'scene.setBackgroundColor(color); const color = 7;')),
+        /Use the shadowed Arcade local after its declaration/);
+    assert.throws(() => lowerArcadeProbe(source.replace('scene.setBackgroundColor(color) }',
+        'control.runInParallel(() => { scene.setBackgroundColor(color) }) }')),
+        /Keep a shadowed Arcade local outside nested callback captures/);
 });
 
 test('Arcade local declaration groups keep per-binding initialization and undefined state', () => {

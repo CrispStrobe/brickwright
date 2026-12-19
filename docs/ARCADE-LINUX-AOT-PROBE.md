@@ -1959,7 +1959,7 @@ diagnostic in two unsupported projects. VPS evidence is at
 Numeric `||` keeps the first truthy numeric value, evaluates its left
 operand once and evaluates the right operand only if necessary. The replay
 compares integers, fractional results, signed zero, NaN and infinities.
-In `Quarequin/snes-mode7` both fallbacks now lower. The first refusal is the
+In `Quarequin/snes-mode7` both fallbacks now lower. At that checkpoint the first refusal was the
 fractional constant `390625e-8`.
 
 Procedures can return `Sprite[]` through inferred results, including an
@@ -1998,15 +1998,103 @@ previous passes. Pinned offline PXT compiled all 6 new native
 passes. Audit evidence is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-parallel-qualification/`.
 
+### Fractional local literals and sprite event scope
+
+A fractional scientific-notation literal in a local declaration uses
+double storage through numeric procedures and motion. Integer-only calls
+still need an explicit projection. `Quarequin/snes-mode7` passes its
+`390625e-8` declaration and reaches `pins.createBuffer`.
+
+Sprite parameters in overlap, lifecycle, status, tile and wall callbacks
+can shadow an authored sprite name. Callback mutations use the event's
+sprite, while separately authored procedures still resolve the outer
+sprite when inlined across a pause. Six headless replays matched 69
+frames. The unchanged `GiovanniPanaino/spritekind` snapshot passed
+native smoke and compiled under pinned MakeCode. Its replay matched 38
+frames through both startup splashes, movement and shooting.
+
+The 1,199-snapshot corpus audit found
+392 native smoke passes and preserved the frame hashes of all
+388 previous passes. Pinned offline PXT compiled all
+4 new passes. All 266 probe unit tests passed.
+VPS evidence is at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-local-scope-qualification/`.
+
+### Managed replacements during sprite callbacks
+
+Synchronous lifecycle and contact callbacks can install a new
+`sprites.create` result in a managed global binding or clear it.
+Creation callbacks observe the previous binding until the new sprite
+returns. During a wall hit, each handler keeps the original participant
+even if an earlier handler destroys it and allocates another sprite.
+The Snake Remastered snapshot passed native smoke and pinned MakeCode
+compilation. The Bloby snapshot reached the wall callback movement guard.
+
+### Buffers, sprite lists and legacy galleries
+
+The Linux probe supports bounded fixed-length `Buffer` values, byte
+assignments and column-major image row reads and writes. The image
+blitter preserves clipping, nearest-neighbor scaling, transparency,
+self-copy order and the matching simulator's overlap-check behavior.
+Fractional local quotients, two-argument extrema and comma-separated
+`for` increments cover additional graphics calculations. The unchanged
+`Quarequin/snes-mode7` extension compiles in pinned MakeCode. Its native
+lowering reaches the nested block's `color` declaration. The image
+replays exercise the new APIs in standalone runnable projects.
+
+The Inventory route can read previous membership in a scene's sprite-kind
+index, snapshot sprites in order, and filter by squared distance. A
+`Sprite[].forEach` callback shares lexical captures and uses the list's
+initial length. `darzu/arcade-inventory` compiles in pinned MakeCode and
+now reaches the fractional follow speed passed to `Sprite.follow`.
+
+Legacy fixed resource helpers resolve through the pinned MakeCode
+project loader and retain their authored order, including underscore
+helper filenames and dotted static image namespaces. Existing generated
+resource companions keep their verification. Three of the six archived
+legacy galleries are resource-only projects. Circle advances to member
+call resolution. Bomberman lacks a resource required by pinned PXT.
+Bigger Tilemaps reaches the `tsconfig.json` manifest entry.
+
+All 269 Arcade unit tests passed. Nine headless replays matched 116
+MakeCode frames. The 1,199-snapshot corpus audit found
+395 native smoke passes and preserved the frame hashes of all
+392 prior passes. Pinned offline PXT compiled all
+3 new passes. VPS evidence is at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-buffer-inventory-gallery-sprint/`.
+
+### Scoped graphics routines, fractional follow and wall replacements
+
+Nested scalar declarations in a procedure can shadow an outer local of
+the same scalar family while retaining distinct storage across loop
+iterations and callback resumption. Compound conditions short-circuit
+numeric operands against zero and NaN. `Quarequin/snes-mode7` compiles
+with pinned MakeCode and its native lowering reaches two local
+coordinate functions with an optional parameter.
+
+`Sprite.follow` now preserves fractional speed and turn rates. Inventory
+passes that step and reaches its `setTimeout` closure. A wall callback
+can position and launch a replacement while later wall callbacks still
+see the original participant. The runtime guards aliases to an active
+collision sprite. Synchronous placement remains guarded when a tile
+callback can suspend. The unchanged `cioffstix/bloby-bloblob-lobby` passed
+native smoke and compiled under pinned MakeCode.
+
+The project loader accepts root `tsconfig.json` as MakeCode metadata.
+Member dispatch respects a Sprite parameter shadowing an authored
+namespace. Both larger legacy-gallery projects compile with pinned
+MakeCode. Circle reaches a class-valued result. Bigger Tilemaps reaches
+a result switch whose five enum cases lack a fallback path.
+
+All 271 Arcade unit tests passed. Fifteen headless replays matched 223
+MakeCode frames. The 1,199-snapshot corpus audit found
+397 native smoke passes and preserved the frame hashes of all
+395 prior passes. Pinned offline PXT compiled all
+2 new passes. VPS evidence is at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-scope-motion-gallery-followup/`.
+
 ### Next Linux Arcade capabilities
 
-- **Sprite callback parameter scope.** Use the overlap callback in
-  `GiovanniPanaino/spritekind` where the two callback arguments differ
-  from each other and one name collides with an outer sprite. Resolve
-  callback-local names before outer bindings while preserving access to
-  the outer sprite from other callbacks. Compare argument order, sprite
-  identity and the external binding after the callback returns. Re-audit
-  the unchanged project and confirm pinned PXT compilation.
 - **Versioned package gaps.** Rank the exact dependency and version groups
   in `unsupportedDependencyCounts`. Distinguish unsupported packages from
   unqualified versions of already integrated packages. For each admitted
@@ -2015,13 +2103,12 @@ passes. Audit evidence is at
   fixtures for the supported API. Keep other versions outside the
   allowlist. Re-audit the projects that use the version and confirm PXT
   compilation for each new Linux pass.
-- **Inventory scene lookup and timers.** Trace the exact semantics of
-  `game.currentScene().spritesByKind[kind].sprites()` in pinned PXT before
-  admitting that property path. Verify fresh lists, absent kinds, live
-  membership and order. Re-audit `darzu/arcade-inventory` after each change.
-  Qualify distance arithmetic and a timed pickup capturing a sprite with
-  visible hit and miss cases. Confirm both PXT compilation and native
-  execution of the unchanged archive.
+- **Inventory timed pickup.** Trace base MakeCode's one-shot
+  `setTimeout` scheduling for fractional, zero and negative delays.
+  Retain each `Sprite[].forEach` iteration's item and outer source
+  parameter through the timer. Verify simultaneous pickups, removal
+  before firing, and the ordering of visible hit and miss outcomes.
+  Re-audit the unchanged `darzu/arcade-inventory` project.
 - **Duckie lighting buffers.** Start at `lighting.bandPalettes` in
   `BioShrimpCoding/duckie`. Qualify typed `Buffer[]` storage, bounded
   allocation with `control.createBuffer`, and indexed byte reads and writes.
@@ -2030,20 +2117,17 @@ passes. Audit evidence is at
   Cover storage captured by a callback and report invalid lengths at the
   authored location. Re-audit the original source and record whether
   `LightSource` classes or a graphics API are the next blocker.
-- **Managed sprite replacement in collision scripts.** Use the two
-  newly exposed blockers in `BOU-CIEL1/Stage-Decouverte-Ynov-Snake-Remastered`
-  and `cioffstix/bloby-bloblob-lobby`. Trace PXT replacement and removal
-  order while a callback retains the old collision participants. Replay
-  replacement, deletion and a later overlap against the new sprite.
-  Check generation reuse and behaviors after a wait before re-auditing
-  both examples.
-- **Mode 7 fractional constants and image row buffers.** Extend inferred
-  fractional local constants while preserving the integer requirements of
-  indices and bitwise operations. Compare scientific notation and the exact
-  literal `390625e-8` against PXT. Then trace `pins.createBuffer` and
-  image row reads and writes in `Quarequin/snes-mode7`. Record the original
-  archive's first remaining failure and verify pixels for any admitted
-  rendering path.
+- **Suspending tile contacts during wall replacement motion.** Use a
+  fixture in which a wall callback places a replacement on a tile whose
+  handler waits. Preserve the original collision and movement state
+  through the nested continuation. Compare the placement, delay, next
+  wall handler, and first physics step after resume in pinned MakeCode.
+- **Mode 7 local coordinate closures and polygon fills.** Revisit the
+  coordinate closures at `Quarequin/snes-mode7` lines 109–110 with omitted
+  and explicit Boolean arguments. Verify per-loop captures and negative
+  coordinates before adding the `helpers.imageFillPolygon4` operation.
+  Compare transparent pixels, clipped polygon edges, and pixel output
+  from an authored distortion replay. Recompile the unchanged library.
 - **Fighting-game callback operations.** Trace the first unsupported
   callback operation after the attacker identity check in
   `lithawk007/fighting-game`. Resolve whether the unchanged snapshot can
@@ -2070,13 +2154,12 @@ passes. Audit evidence is at
   missing entries and false. Compare at least two generation swaps and a
   reset against PXT, including a callback that writes the active buffer.
   Re-audit Conway's and record the next blocker.
-- **Legacy resource galleries.** Six projects were refused at a declared
-  `.jres` file outside the existing `.g.jres` convention. Resolve an archived
-  gallery and its matching authored helper in pinned PXT. Compare resource
-  IDs, namespace prefixes and image or tile bytes before expanding the
-  loader. Keep authored helpers in execution order and keep generated
-  companion verification. Qualify an image and a tilemap replay, then
-  record the verdict for all six projects and compare the full corpus.
+- **Circle and Bigger Tilemaps library types.** Qualify Circle's
+  class-valued result with constructor, alias and image-method calls.
+  For Bigger Tilemaps, verify `TileMapData` properties and exhaustive enum
+  return paths, including how PXT handles a number outside the enum.
+  Re-audit both unchanged snapshots. The Bomberman archive still lacks
+  the resource named in its pinned MakeCode diagnostic.
 
 ## Backend decision
 

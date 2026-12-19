@@ -47,6 +47,10 @@ void game_draw_image_rect(const struct arcade_image *image, int32_t x, int32_t y
     int32_t height, int32_t color, const char *source, int line);
 void game_draw_image(const struct arcade_image *image, const struct arcade_image *from,
     int32_t x, int32_t y, bool opaque, const char *source, int line);
+bool game_image_blit(const struct arcade_image *image, const struct arcade_image *from,
+    int32_t x, int32_t y, int32_t width, int32_t height,
+    int32_t from_x, int32_t from_y, int32_t from_width, int32_t from_height,
+    bool transparent, bool check, const char *source, int line);
 void game_set_image_pixel(const struct arcade_image *image, int32_t x, int32_t y, int32_t color,
     const char *source, int line);
 void game_fill_image_rect(const struct arcade_image *image, int32_t x, int32_t y, int32_t width,
@@ -75,6 +79,7 @@ struct arcade_tilemap *game_worldmap_at(const struct arcade_worldmap_list *list,
 
 typedef void (*arcade_location_callback)(unsigned slot, int32_t column, int32_t row);
 void game_register_wall_hit(int32_t kind, arcade_location_callback callback);
+int game_require_other_wall_sprite(int slot, const char *source, int line);
 void game_set_tilemap(struct arcade_tilemap *map);
 int32_t game_tilemap_dimension(bool columns);
 int32_t game_tilemap_width(void);
@@ -247,7 +252,7 @@ double game_sprite_coordinate(unsigned slot, enum arcade_coordinate coordinate);
 void game_position_precise(unsigned slot, double x, double y);
 void game_write_coordinate(unsigned slot, enum arcade_coordinate coordinate, double value, int adjustment);
 void game_velocity_precise(unsigned slot, double x, double y);
-void game_follow_sprite(unsigned slot, int target, int32_t speed, int32_t turn_rate);
+void game_follow_sprite(unsigned slot, int target, double speed, double turn_rate);
 void game_sprite_say_legacy(unsigned slot, const char16_t *value, int32_t duration, int32_t foreground, int32_t background);
 void game_sprite_say_text(unsigned slot, const char16_t *value, int32_t duration, int32_t foreground, int32_t background);
 void game_sprite_say_text_with_animation(unsigned slot, const char16_t *value, int32_t duration,
@@ -412,10 +417,25 @@ struct arcade_list_item {
     int32_t number;
     struct arcade_list *list;
 };
-enum arcade_list_kind { ARCADE_LIST_NUMBER, ARCADE_LIST_SPRITE, ARCADE_LIST_IMAGE, ARCADE_LIST_ROWS };
-/* Numeric items use an int32_t array. Other kinds use arcade_list_item entries. */
+enum arcade_list_kind { ARCADE_LIST_NUMBER, ARCADE_LIST_SPRITE, ARCADE_LIST_IMAGE, ARCADE_LIST_ROWS, ARCADE_LIST_BYTES };
+/* Numeric lists use int32_t; Buffer storage is zero-filled bytes. Other lists use arcade_list_item. */
 struct arcade_list *game_create_list(enum arcade_list_kind kind, size_t count, const void *items,
     const char *source, int line);
+struct arcade_list *game_create_buffer(int32_t length, const char *source, int line);
+int32_t game_buffer_get(const struct arcade_list *buffer, int32_t index);
+void game_buffer_set(struct arcade_list *buffer, int32_t index, int32_t value);
+void game_image_get_rows(const struct arcade_image *image, int32_t column, struct arcade_list *buffer,
+    const char *source, int line);
+void game_image_set_rows(const struct arcade_image *image, int32_t column, const struct arcade_list *buffer,
+    const char *source, int line);
+struct arcade_scene_kind_index {
+    unsigned depth;
+    uint64_t generation;
+};
+struct arcade_scene_kind_index game_scene_kind_index(void);
+bool game_has_sprite_kind(struct arcade_scene_kind_index index, int32_t kind);
+struct arcade_list *game_snapshot_sprite_kind(struct arcade_scene_kind_index index, int32_t kind,
+                                              const char *source, int line);
 struct arcade_list *game_sprites_of_kind(int32_t kind, const char *source, int line);
 int32_t game_list_length(const struct arcade_list *list);
 int32_t game_list_number_index_of(const struct arcade_list *list, int32_t number, int32_t from,

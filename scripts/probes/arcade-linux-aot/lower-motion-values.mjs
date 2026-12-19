@@ -2,6 +2,8 @@
 
 export const MOTION_MATH = new Map([
     ['Math.abs', {functionName: 'fabs', arity: 1, alwaysReal: false}],
+    ['Math.min', {functionName: 'arcade_real_min', arity: 2, alwaysReal: false}],
+    ['Math.max', {functionName: 'arcade_real_max', arity: 2, alwaysReal: false}],
     ['Math.sqrt', {functionName: 'sqrt', arity: 1, alwaysReal: true}],
     ['Math.sin', {functionName: 'sin', arity: 1, alwaysReal: true}],
     ['Math.cos', {functionName: 'cos', arity: 1, alwaysReal: true}],
@@ -12,6 +14,7 @@ export const MOTION_MATH = new Map([
 // choosing their C storage, even when their first initializer is an integer.
 export function motionValueDeclarations (ts, file, coordinates, arithmetic, procedures, resolveProcedure) {
     const declarations = new Set();
+    const motion = new Set();
     const writes = [];
     const scopeBindings = new WeakMap();
 
@@ -53,7 +56,20 @@ export function motionValueDeclarations (ts, file, coordinates, arithmetic, proc
             (!node.type || node.type.kind === ts.SyntaxKind.NumberKeyword) &&
             !(ts.isVariableStatement(node.parent.parent) && ts.isModuleBlock(node.parent.parent.parent))) {
             declarations.add(node);
-            writes.push([node, node.initializer, false]);
+            let literal = node.initializer;
+            while (ts.isParenthesizedExpression(literal)) literal = literal.expression;
+            if (ts.isPrefixUnaryExpression(literal) && literal.operator === ts.SyntaxKind.MinusToken) {
+                literal = literal.operand;
+                while (ts.isParenthesizedExpression(literal)) literal = literal.expression;
+            }
+            if (owner && ts.isNumericLiteral(literal)) {
+                const value = Number(literal.text);
+                if (Number.isFinite(value) && !Number.isInteger(value)) motion.add(node);
+            }
+            // A local const quotient carries its fractional result into later uses.
+            const localQuotient = Boolean(owner && (node.parent.flags & ts.NodeFlags.Const) &&
+                ts.isBinaryExpression(literal) && literal.operatorToken.kind === ts.SyntaxKind.SlashToken);
+            writes.push([node, node.initializer, localQuotient]);
         } else if (ts.isBinaryExpression(node) && ts.isIdentifier(node.left) &&
             node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && node.operatorToken.kind <= ts.SyntaxKind.LastAssignment) {
             const target = binding(node.left);
@@ -72,7 +88,6 @@ export function motionValueDeclarations (ts, file, coordinates, arithmetic, proc
     }
 
     inspect(file, null);
-    const motion = new Set();
     function readsMotion (node, boundary = false) {
         if (ts.isIdentifier(node)) return motion.has(binding(node));
         if (ts.isNumericLiteral(node)) return boundary && !Number.isInteger(Number(node.text));
@@ -93,6 +108,7 @@ export function motionValueDeclarations (ts, file, coordinates, arithmetic, proc
             if (node.operatorToken.kind === ts.SyntaxKind.BarBarToken) {
                 return readsMotion(node.left, true) || readsMotion(node.right, true);
             }
+            if (node.operatorToken.kind === ts.SyntaxKind.AsteriskAsteriskToken) return true;
             if (arithmetic.has(node.operatorToken.getText(file))) {
                 return boundary && node.operatorToken.kind === ts.SyntaxKind.SlashToken ||
                     readsMotion(node.left, boundary) || readsMotion(node.right, boundary);

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 export const IMAGE_REFERENCE = 'Image';
+export const BUFFER_REFERENCE = 'Buffer';
 export const TILE_LOCATION = 'tile location';
 export const SPRITE_REFERENCE = 'sprite reference';
 export const SPRITE_LIST = 'Sprite[]';
+export const SCENE_KIND_INDEX = 'scene sprite kinds';
 export const IMAGE_LIST = 'Image[]';
 export const NUMBER_LIST = 'number[]';
 export const NUMBER_LISTS = 'number[][]';
@@ -14,8 +16,9 @@ export const LIST_ELEMENTS = new Map([
     [NUMBER_LISTS, {type: NUMBER_LIST, field: 'list', annotation: NUMBER_LIST}]
 ]);
 export const BACKGROUND_WORKER = 'background callback';
-const TYPES = {number: 'int32_t', wide: 'int64_t', real: 'double', boolean: 'bool', text: 'struct arcade_text_value',
-    [IMAGE_REFERENCE]: 'const struct arcade_image *', [TILE_LOCATION]: 'struct arcade_tile_location',
+const TYPES = {[SCENE_KIND_INDEX]: 'struct arcade_scene_kind_index', number: 'int32_t', wide: 'int64_t', real: 'double', boolean: 'bool', text: 'struct arcade_text_value',
+    [IMAGE_REFERENCE]: 'const struct arcade_image *', [BUFFER_REFERENCE]: 'struct arcade_list *',
+    [TILE_LOCATION]: 'struct arcade_tile_location',
     [SPRITE_REFERENCE]: 'struct arcade_sprite_ref', [BACKGROUND_WORKER]: 'struct arcade_worker'};
 
 export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequence, temporary, numericEnums, namespaceBinding, hasImageValue, isMotionBinding, coordinateValue) {
@@ -55,6 +58,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         if (node?.kind === kinds.StringKeyword) return 'text';
         if (node?.getText(file) === 'tiles.Location') return TILE_LOCATION;
         if (node?.getText(file) === 'Image') return IMAGE_REFERENCE;
+        if (node?.getText(file) === 'Buffer') return BUFFER_REFERENCE;
         const list = listType(node);
         if (list) return list;
         refuse(node || required, 'Use an explicit number, boolean or tiles.Location type.');
@@ -85,15 +89,16 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         return undefinedValue(node, scope) ? 'NULL' : null;
     }
 
-    function condition (node, scope) {
-        if (ts.isParenthesizedExpression(node)) return condition(node.expression, scope);
+    function condition (node, scope, allowNumeric = false) {
+        if (ts.isParenthesizedExpression(node)) return condition(node.expression, scope, allowNumeric);
         if (ts.isBinaryExpression(node)) {
             const op = logical.get(node.operatorToken.kind);
-            if (op) return `((${condition(node.left, scope)}) ${op} (${condition(node.right, scope)}))`;
+            if (op) return `((${condition(node.left, scope, true)}) ${op} (${condition(node.right, scope, true)}))`;
         }
-        const value = expression(node, scope);
+        const value = expression(node, scope, 'boolean');
         if (value.type === IMAGE_REFERENCE) return `arcade_image_present(${value.code})`;
-        if (value.numericListItem) return `((${value.code}) != 0)`;
+        if (value.numericListItem || (allowNumeric && value.type === 'number')) return `((${value.code}) != 0)`;
+        if (allowNumeric && value.type === 'real') return `arcade_real_truthy(${value.code})`;
         return requireType(node, value, 'boolean');
     }
 
@@ -263,6 +268,8 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
                     const present = `(${(left.isNull ? right : left).code}).valid`;
                     return {type: 'boolean', code: equality.get(op) === '==' ? `!${present}` : present};
                 }
+                if (left.type === SCENE_KIND_INDEX) refuse(node, 'Test an entry in the Arcade scene sprite kind index.');
+                if (left.type === BUFFER_REFERENCE) refuse(node, 'Compare Arcade Buffer bytes instead of Buffer identity.');
                 if (left.type === SPRITE_REFERENCE) return {type: 'boolean', code: orderedPair(([a, b]) =>
                     `${equality.get(op) === '!=' ? '!' : ''}game_same_sprite(${a}, ${b})`)};
                 return {type: 'boolean', code: orderedPair(([a, b]) => `((${a}) ${equality.get(op)} (${b}))`)};
@@ -294,6 +301,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             const annotation = node.type?.getText(file);
             let type = null;
             if (annotation === 'Image') type = IMAGE_REFERENCE;
+            else if (annotation === 'Buffer') type = BUFFER_REFERENCE;
             else if (annotation === 'Sprite') type = SPRITE_REFERENCE;
             else if (node.type?.kind === kinds.BooleanKeyword) type = 'boolean';
             else if (node.type?.kind === kinds.NumberKeyword || numericEnums.has(annotation)) type = 'number';
@@ -421,18 +429,43 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         return declareBinding(list.declarations[0], scope, suppliedInitializer);
     }
 
+    function shadowedScalar (node, scope, block) {
+        const name = node.name.text;
+        const outer = scope.get(name);
+        if (!outer?.lexicalBlock || outer.lexicalBlock === block || !ts.isBlock(block) ||
+            !['number', 'real', 'boolean'].includes(outer.type)) return undefined;
+        for (let ancestor = block.parent; ancestor !== outer.lexicalBlock; ancestor = ancestor.parent) {
+            if (!ancestor || ts.isFunctionLike(ancestor)) return undefined;
+        }
+        // Scope maps are filled in declaration order. Do not resolve a
+        // pre-declaration use, including a self-initializer, to the outer value.
+        function check (part, captured = false) {
+            captured ||= ts.isFunctionLike(part);
+            if (ts.isIdentifier(part) && part.text === name && part !== node.name &&
+                !(ts.isPropertyAccessExpression(part.parent) && part.parent.name === part)) {
+                if (part.pos < node.end) refuse(part, 'Use the shadowed Arcade local after its declaration.');
+                if (captured) refuse(part, 'Keep a shadowed Arcade local outside nested callback captures.');
+            }
+            ts.forEachChild(part, child => { check(child, captured); });
+        }
+        check(block);
+        return outer;
+    }
+
     function declareBinding (node, scope, suppliedInitializer, allowUndefinedScalar = false) {
         const list = node.parent;
         if (!(list.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const)) ||
             !ts.isIdentifier(node.name) || node.exclamationToken) {
             refuse(node, 'Declare an Arcade binding with let or const and an identifier.');
         }
+        const block = list.parent.parent;
+        const shadowed = shadowedScalar(node, scope, block);
         const annotation = isMotionBinding(node) ? 'real' : declaredType(node.type);
         if (!node.initializer) {
             if (!(list.flags & ts.NodeFlags.Let)) refuse(node, 'Initialize each Arcade const.');
             if (allowUndefinedScalar && (!annotation || annotation === 'number' || annotation === 'boolean')) {
                 const type = annotation || 'number';
-                const value = {...binding(node.name, scope), type, mutable: true, state: true,
+                const value = {...binding(node.name, scope, shadowed), type, lexicalBlock: ts.isBlock(block) ? block : null, mutable: true, state: true,
                     initializer: '(struct arcade_scalar_state){0}'};
                 scope.set(value.name, value);
                 return value;
@@ -445,10 +478,14 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             expression(node.initializer, scope, runtimeImage ? IMAGE_REFERENCE : annotation) :
             {type: IMAGE_REFERENCE, code: 'NULL'});
         const type = annotation || initial.type;
-        const block = list.parent.parent;
+        if (type === SCENE_KIND_INDEX && (!(list.flags & ts.NodeFlags.Const) || !ts.isBlock(block))) {
+            refuse(node, 'Capture the Arcade scene sprite kind index in a local const.');
+        }
         const localImage = node.name.text === 'img' && type === IMAGE_REFERENCE && ts.isBlock(block);
         if (localImage) checkImageTag(block);
-        const value = {...binding(node.name, scope, undefined, localImage), type, mutable: !(list.flags & ts.NodeFlags.Const),
+        const localSpriteList = node.name.text === 'sprites' && type === SPRITE_LIST && ts.isBlock(block);
+        const value = {...binding(node.name, scope, ['number', 'real', 'boolean'].includes(type) ? shadowed : undefined,
+            localImage || localSpriteList), type, lexicalBlock: ts.isBlock(block) ? block : null, mutable: !(list.flags & ts.NodeFlags.Const),
             initializer: requireType(node.initializer, initial, type)};
         scope.set(value.name, value);
         return value;

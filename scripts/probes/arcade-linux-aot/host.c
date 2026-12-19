@@ -167,6 +167,7 @@ static unsigned waiting_overlap_scripts;
 static bool overlap_script_busy(unsigned first, unsigned second);
 static bool overlap_script_keeps_slot(unsigned slot);
 static struct sprite_slots borrowed_overlap_slots;
+static struct sprite_slots active_wall_hits;
 
 enum { MAX_LIFECYCLE_HANDLERS = 16 };
 struct lifecycle_handler {
@@ -182,6 +183,9 @@ struct kind_membership { unsigned slot; int32_t kind; };
 static struct scene_kinds {
     struct kind_membership entries[MAX_KIND_MEMBERSHIPS];
     unsigned count;
+    int32_t *seen;
+    size_t seen_count, seen_capacity;
+    uint64_t generation;
 } sprite_kinds[MAX_DIALOG_DEPTH + 1];
 
 // Each substep places at most 5 × 5 distinct keys per sprite. Cells are at
@@ -819,10 +823,11 @@ static bool suspended_tile_contact_keeps_slot(unsigned slot) {
 static struct arcade_sprite_ref reserve_sprite_slot(const char *source, int line) {
     // Reclaim detached objects once their binding or runtime references are gone.
     for (unsigned slot = ARCADE_NAMED_SPRITES; slot < MAX_SPRITES; slot++) {
+        if (slot_present(&borrowed_overlap_slots, slot) ||
+                (waiting_overlap_scripts && overlap_script_keeps_slot(slot)) ||
+                suspended_tile_contact_keeps_slot(slot)) continue;
         if (sprites[slot].detached && !sprite_is_retained(slot, false)) retire_sprite(slot, false);
-        if (!sprites[slot].alive && !slot_present(&borrowed_overlap_slots, slot) &&
-                (!waiting_overlap_scripts || !overlap_script_keeps_slot(slot)) &&
-                !suspended_tile_contact_keeps_slot(slot)) {
+        if (!sprites[slot].alive) {
             return (struct arcade_sprite_ref){slot, sprite_generation + 1};
         }
     }
@@ -842,6 +847,46 @@ int32_t game_sprite_kind(unsigned slot) {
     return sprites[slot].kind;
 }
 
+static bool kind_set_present(const struct scene_kinds *scene, int32_t kind) {
+    for (size_t index = 0; index < scene->seen_count; index++) {
+        if (scene->seen[index] == kind) return true;
+    }
+    return false;
+}
+
+static void remember_sprite_kind(struct scene_kinds *scene, int32_t kind) {
+    if (kind_set_present(scene, kind)) return;
+    if (scene->seen_count == scene->seen_capacity) {
+        if (scene->seen_capacity > SIZE_MAX / sizeof(*scene->seen) / 2) {
+            SDL_OutOfMemory();
+            fail("Record Arcade sprite kind");
+        }
+        const size_t capacity = scene->seen_capacity ? scene->seen_capacity * 2 : 16;
+        int32_t *seen = realloc(scene->seen, capacity * sizeof(*seen));
+        if (!seen) {
+            SDL_OutOfMemory();
+            fail("Record Arcade sprite kind");
+        }
+        scene->seen = seen;
+        scene->seen_capacity = capacity;
+    }
+    scene->seen[scene->seen_count++] = kind;
+}
+
+static void release_sprite_kind_storage(void) {
+    for (unsigned depth = 0; depth <= MAX_DIALOG_DEPTH; depth++) free(sprite_kinds[depth].seen);
+}
+
+struct arcade_scene_kind_index game_scene_kind_index(void) {
+    const unsigned depth = current_dialog_depth();
+    return (struct arcade_scene_kind_index){depth, sprite_kinds[depth].generation};
+}
+
+bool game_has_sprite_kind(struct arcade_scene_kind_index index, int32_t kind) {
+    const struct scene_kinds *scene = &sprite_kinds[index.depth];
+    return index.generation == scene->generation && kind_set_present(scene, kind);
+}
+
 void game_set_sprite_kind(unsigned slot, int32_t kind) {
     struct arcade_sprite *sprite = &sprites[slot];
     if (sprite->kind == kind) return;
@@ -859,6 +904,7 @@ void game_set_sprite_kind(unsigned slot, int32_t kind) {
             SDL_SetError("Arcade reached its limit of sprite kind memberships in one scene");
             fail("Set Arcade sprite kind");
         }
+        remember_sprite_kind(scene, kind);
         scene->entries[scene->count++] = (struct kind_membership){slot, kind};
     }
     sprite->kind = kind;
@@ -1613,13 +1659,27 @@ void game_register_wall_hit(int32_t kind, arcade_location_callback callback) {
     wall_handlers[wall_handler_count++] = (struct wall_handler){kind, callback};
 }
 
+int game_require_other_wall_sprite(int slot, const char *source, int line) {
+    if (slot >= 0 && slot < MAX_SPRITES && slot_present(&active_wall_hits, (unsigned)slot)) {
+        SDL_SetError("%s:%d: An Arcade wall handler cannot move its active collision sprite", source, line);
+        fail("Move another Arcade sprite");
+    }
+    return slot;
+}
+
 static void dispatch_wall_hits(unsigned slot, int32_t column, int32_t row) {
     // The pinned runtime selects every handler for this hit before running any of them.
     const int32_t kind = sprites[slot].kind;
+    const struct sprite_slots previous_borrows = borrowed_overlap_slots;
+    const struct sprite_slots previous_hits = active_wall_hits;
+    add_slot(&borrowed_overlap_slots, slot);
+    add_slot(&active_wall_hits, slot);
     for (unsigned index = 0; index < wall_handler_count; index++) {
         const struct wall_handler *handler = &wall_handlers[index];
         if (handler->kind == kind) handler->callback(slot, column, row);
     }
+    active_wall_hits = previous_hits;
+    borrowed_overlap_slots = previous_borrows;
 }
 
 static enum axis_wall_response collide_axis(unsigned slot, const struct arcade_tilemap *map, struct wall_bounds ink,
@@ -1822,7 +1882,7 @@ bool game_is_hitting_tile(unsigned slot, enum arcade_edge edge) {
 
 int32_t game_number_round(double value, enum arcade_rounding rounding, const char *source, int line) {
     const double lower = floor(value);
-    const double rounded = rounding == ARCADE_CEIL ? ceil(value) :
+    const double rounded = rounding == ARCADE_TRUNC ? trunc(value) : rounding == ARCADE_CEIL ? ceil(value) :
         rounding == ARCADE_ROUND && value - lower >= 0.5 ? lower + 1 : lower;
     if (!isfinite(rounded) || rounded < INT32_MIN || rounded > INT32_MAX) {
         fprintf(stderr, "%s:%d: Rounded Arcade number is outside the signed 32-bit range.\n", source, line);
@@ -2222,7 +2282,7 @@ static struct {
 
 struct sprite_follow {
     struct arcade_sprite_ref follower, target;
-    int32_t speed, turn_rate;
+    double speed, turn_rate;
 };
 
 struct scene_followers {
@@ -2264,9 +2324,10 @@ static void prune_followers(struct scene_followers *scene) {
     }
 }
 
-void game_follow_sprite(unsigned slot, int target, int32_t speed, int32_t turn_rate) {
+void game_follow_sprite(unsigned slot, int target, double speed, double turn_rate) {
     if (slot >= MAX_SPRITES || target == (int)slot) return;
-    if (speed < 0 || speed > POSITION_LIMIT || turn_rate < 0) {
+    if (!isfinite(speed) || !isfinite(turn_rate) || speed < 0 || speed > POSITION_LIMIT ||
+            turn_rate < 0 || turn_rate > INT32_MAX) {
         SDL_SetError("Arcade follow requires a bounded nonnegative speed and turn rate");
         fail("Set Arcade sprite following");
     }
@@ -3531,7 +3592,9 @@ static void release_dialog_scene(void) {
     }
     sprite_events[depth].created_count = 0;
     sprite_events[depth].destroyed_count = 0;
-    sprite_kinds[depth].count = 0;
+    struct scene_kinds *kinds = &sprite_kinds[depth];
+    free(kinds->seen);
+    *kinds = (struct scene_kinds){.generation = kinds->generation + 1};
     for (unsigned slot = 0; slot < MAX_SPRITES; slot++) {
         sprites[slot].animations[depth] = (struct image_animation){0};
         sprites[slot].movements[depth].path = NULL;
@@ -6482,6 +6545,7 @@ int main(int argc, char **argv) {
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) < 0) fail("Initialize SDL");
     atexit(SDL_Quit);
     atexit(release_overlap_storage);
+    atexit(release_sprite_kind_storage);
     probe_input = probe;
     if (probe) SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER);
