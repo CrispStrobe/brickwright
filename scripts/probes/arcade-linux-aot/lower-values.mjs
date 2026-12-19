@@ -14,10 +14,9 @@ export const LIST_ELEMENTS = new Map([
     [NUMBER_LISTS, {type: NUMBER_LIST, field: 'list', annotation: NUMBER_LIST}]
 ]);
 export const BACKGROUND_WORKER = 'background callback';
-export const NUMBER_PAIR_HANDLER = 'number pair handler';
 const TYPES = {number: 'int32_t', wide: 'int64_t', real: 'double', boolean: 'bool', text: 'struct arcade_text_value',
     [IMAGE_REFERENCE]: 'const struct arcade_image *', [TILE_LOCATION]: 'struct arcade_tile_location',
-    [SPRITE_REFERENCE]: 'struct arcade_sprite_ref', [BACKGROUND_WORKER]: 'struct arcade_worker', [NUMBER_PAIR_HANDLER]: 'arcade_number_pair_handler'};
+    [SPRITE_REFERENCE]: 'struct arcade_sprite_ref', [BACKGROUND_WORKER]: 'struct arcade_worker'};
 
 export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequence, temporary, numericEnums, namespaceBinding, hasImageValue, isMotionBinding, coordinateValue) {
     const kinds = ts.SyntaxKind;
@@ -32,6 +31,8 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
     const bitwise = new Map([[kinds.AmpersandToken, '&'], [kinds.BarToken, '|'], [kinds.CaretToken, '^']]);
     const shifts = new Map([[kinds.LessThanLessThanToken, 'arcade_shift_left'],
         [kinds.GreaterThanGreaterThanToken, 'arcade_shift_right']]);
+    const handlerTypes = new Map();
+    const handlerArity = type => handlerTypes.get(type);
     let nextSlot = 0;
 
     function requireType (node, value, type) {
@@ -129,7 +130,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         }
         const state = namespaceBinding(node, scope);
         if (state) {
-            if (state.type === NUMBER_PAIR_HANDLER) refuse(node, 'Use an Arcade handler in an assignment or call.');
+            if (handlerArity(state.type)) refuse(node, 'Use an Arcade handler in an assignment or call.');
             return {type: state.type, code: readBinding(state)};
         }
         if (isUpdate(node)) return {type: lookup(node.operand, scope).type, code: increment(node, scope)};
@@ -168,7 +169,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         }
         if (ts.isIdentifier(node)) {
             const found = lookup(node, scope);
-            if (found.type === NUMBER_PAIR_HANDLER) refuse(node, 'Use an Arcade handler in an assignment or call.');
+            if (handlerArity(found.type)) refuse(node, 'Use an Arcade handler in an assignment or call.');
             return {type: found.type, code: readBinding(found)};
         }
         if (node.kind === kinds.NullKeyword) {
@@ -502,12 +503,15 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
 
     function handlerType (node) {
         if (isWorkerType(node)) return BACKGROUND_WORKER;
-        if (node.typeParameters || node.type.kind !== kinds.VoidKeyword || node.parameters.length !== 2 ||
+        const arity = node.parameters.length;
+        if (node.typeParameters || node.type.kind !== kinds.VoidKeyword || !arity ||
             !node.parameters.every(param => ts.isIdentifier(param.name) && param.type?.kind === kinds.NumberKeyword &&
                 !param.dotDotDotToken && !param.questionToken && !param.initializer && !param.modifiers)) {
-            refuse(node, 'Use a synchronous Arcade handler with two required number arguments and a void result.');
+            refuse(node, 'Use a synchronous Arcade handler with required number arguments and a void result.');
         }
-        return NUMBER_PAIR_HANDLER;
+        const type = 'arcade_number_handler_' + arity;
+        handlerTypes.set(type, arity);
+        return type;
     }
 
     function parameterType (node, enumName = null) {
@@ -593,6 +597,6 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         return ts.isBinaryExpression(node) && namespaceBinding(node.left, scope) ? assignment(node, scope) : null;
     }
 
-    return {expression, condition, emptyImage, inferResult, requireType, declaration, declare, declareBinding, stateDeclaration, parameter, parameterType, handlerType, isWorkerType, listType,
-        assignment, assignNamespace, update, isUpdate, iteratorBinding, mutableValue, writeBinding, cType: type => LIST_ELEMENTS.has(type) ? 'struct arcade_list *' : TYPES[type]};
+    return {expression, condition, emptyImage, inferResult, requireType, declaration, declare, declareBinding, stateDeclaration, parameter, parameterType, handlerType, handlerArity, handlerTypes, isWorkerType, listType,
+        assignment, assignNamespace, update, isUpdate, iteratorBinding, mutableValue, writeBinding, cType: type => LIST_ELEMENTS.has(type) ? 'struct arcade_list *' : handlerArity(type) ? type : TYPES[type]};
 }

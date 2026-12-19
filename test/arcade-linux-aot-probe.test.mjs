@@ -481,10 +481,10 @@ Life.step()
 Life.register((column, row) => { scene.setBackgroundColor(column - row + 7) })
 `;
     const c = lowerArcadeProbe(source, 'handler.ts');
-    assert.match(c, /static arcade_number_pair_handler arcade_namespace_value_0;/);
+    assert.match(c, /static arcade_number_handler_2 arcade_namespace_value_0;/);
     assert.match(c, /void arcade_procedure_1\(int32_t, int32_t\);/);
     assert.match(c, /arcade_namespace_value_0 = value_\d+;/);
-    assert.match(c, /chosen = arcade_namespace_value_0; if \(!chosen\) chosen = arcade_procedure_1;\s*int32_t first = arcade_procedure_2\(\); int32_t second = arcade_procedure_2\(\);/);
+    assert.match(c, /chosen = arcade_namespace_value_0; if \(!chosen\) chosen = arcade_procedure_1;\s*int32_t argument_0 = arcade_procedure_2\(\);\s*int32_t argument_1 = arcade_procedure_2\(\);/);
     assert.match(c, /arcade_procedure_0\(arcade_inline_handler_0\)/);
 });
 
@@ -497,8 +497,8 @@ namespace Life {
 }
 `;
     const cases = [
-        [scope.replace('column: number, row: number', 'column: number'), /two required number arguments/],
-        [scope + 'Life.register((column: boolean, row: number) => {})', /two required number arguments/],
+        [scope.replace('column: number, row: number', 'column: number'), /1 required number argument/],
+        [scope + 'Life.register((column: boolean, row: number) => {})', /2 required number argument/],
         [scope + 'Life.register((column, row) => { pause(1) })', /completes without waiting/],
         [scope + 'function relay() { Life.invoke() }\nLife.register((x,y) => { relay() })', /cannot dispatch another handler/],
         [scope + 'function relay(x: number, y: number) { Life.invoke() }\nLife.register(relay)',
@@ -510,6 +510,36 @@ namespace Life {
         [scope.replace('updateHandler(1, 2)', 'updateHandler(1)'), /Expected an Arcade call with 2 argument/]
     ];
     for (const [source, expected] of cases) assert.throws(() => lowerArcadeProbe(source, 'handler.ts'), expected);
+});
+
+test('Arcade numeric handlers preserve arity through slots, parameters and calls', () => {
+    const source = `
+namespace Calendar {
+    let saved: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void
+    function forward(handler: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void) {
+        saved = handler
+    }
+    export function install(handler: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void) {
+        forward(handler)
+    }
+    export function emit() { saved(1, 2, 3, 4, 5, 6, 7) }
+}
+function one(handler: (n: number) => void) { handler(4) }
+Calendar.install((a, b, c, d, e, f, g): void => { scene.setBackgroundColor(g) })
+one((n) => { scene.setBackgroundColor(n) })
+Calendar.emit()
+`;
+    const c = lowerArcadeProbe(source);
+    assert.match(c, /typedef void \(\*arcade_number_handler_7\)\(int32_t(?:, int32_t){6}\)/);
+    assert.match(c, /typedef void \(\*arcade_number_handler_1\)\(int32_t\)/);
+    assert.match(c, /chosen\(argument_0, argument_1, argument_2, argument_3, argument_4, argument_5, argument_6\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('a, b, c, d, e, f, g): void', 'a, b, c, d, e, f): void')),
+        /7 required number argument/);
+    assert.throws(() => lowerArcadeProbe(source.replace('a, b, c, d, e, f, g): void', 'a, b, c, d, e, f, g: boolean): void')),
+        /7 required number argument/);
+    assert.throws(() => lowerArcadeProbe(source.replace('forward(handler)', 'one(handler)')), /1 required number argument/);
+    assert.throws(() => lowerArcadeProbe(source.replace('saved(1, 2, 3, 4, 5, 6, 7)', 'saved(1, 2, 3, 4, 5, 6)')),
+        /Expected an Arcade call with 7 argument/);
 });
 
 test('Arcade namespace state retains undefined, scalar values, and qualified writes', () => {

@@ -30,19 +30,19 @@ static inline int32_t arcade_shift_right(int32_t value, int32_t count) {
     return arcade_signed_bits(((uint32_t)value >> shift) | extension);
 }
 
-typedef void (*arcade_number_pair_handler)(int32_t, int32_t);
+static bool arcade_number_handler_active;
 
-static inline void arcade_call_number_pair_handler(arcade_number_pair_handler handler,
-        int32_t first, int32_t second, const char *source, int line) {
-    static bool active;
-    if (!handler || active) {
+static inline void arcade_begin_number_handler(bool assigned, const char *source, int line) {
+    if (!assigned || arcade_number_handler_active) {
         fprintf(stderr, "%s:%d: %s Arcade namespace handler.\n", source, line,
-            handler ? "Re-entered an active" : "Called an unassigned");
+            assigned ? "Re-entered an active" : "Called an unassigned");
         exit(EXIT_FAILURE);
     }
-    active = true;
-    handler(first, second);
-    active = false;
+    arcade_number_handler_active = true;
+}
+
+static inline void arcade_end_number_handler(void) {
+    arcade_number_handler_active = false;
 }
 
 /* A zero-initialized image reference has MakeCode's undefined value. */

@@ -2,7 +2,7 @@
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
-import {arcadeValues, BACKGROUND_WORKER, IMAGE_LIST, IMAGE_REFERENCE, LIST_ELEMENTS, NUMBER_LIST, NUMBER_PAIR_HANDLER, SPRITE_LIST, SPRITE_REFERENCE, TILE_LOCATION} from './lower-values.mjs';
+import {arcadeValues, BACKGROUND_WORKER, IMAGE_LIST, IMAGE_REFERENCE, LIST_ELEMENTS, NUMBER_LIST, SPRITE_LIST, SPRITE_REFERENCE, TILE_LOCATION} from './lower-values.mjs';
 import {arcadeMusic} from './lower-music.mjs';
 import {decodePackedArcadeImage} from '../../../overlay/scratch-gui/src/lib/bw-makecode/arcade-assets.js';
 import {MOTION_MATH, motionValueDeclarations} from './lower-motion-values.mjs';
@@ -2617,7 +2617,7 @@ game_continue_after_tile_move(${resume});`));
         } else privateMembers.set(value.name, value);
         if (value.type === IMAGE_REFERENCE) namespaceImageRoots.push(symbol);
         if (LIST_ELEMENTS.has(value.type)) namespaceListRoots.push(symbol);
-        if (value.type === NUMBER_PAIR_HANDLER) handlerSlots.push(value);
+        if (values.handlerArity(value.type)) handlerSlots.push(value);
         else namespaceStates.push(value.type === IMAGE_REFERENCE || LIST_ELEMENTS.has(value.type) ? `static ${values.cType(value.type)} ${symbol};` :
             `static struct arcade_scalar_state ${symbol};`);
         if (value.initializer) {
@@ -3063,7 +3063,7 @@ game_continue_after_tile_move(${resume});`));
 
     function procedureArgument (node, type, scope) {
         if (type === SPRITE_REFERENCE) return {type, code: spriteArgument(node, scope)};
-        if (type === NUMBER_PAIR_HANDLER) return {type, code: handlerValue(node, scope)};
+        if (values.handlerArity(type)) return {type, code: handlerValue(node, type, scope)};
         if (type === BACKGROUND_WORKER) return {type, code: workerValue(node, scope)};
         return {type, code: values.requireType(node, values.expression(node, scope, type), type)};
     }
@@ -3199,21 +3199,26 @@ ${symbol}_start(${repeat}, interval_context);`;
     function handlerBinding (node, scope) {
         node = unwrapHandler(node);
         const value = namespaceBinding(node, scope) ?? (ts.isIdentifier(node) && scope.get(node.text));
-        if (value?.type !== NUMBER_PAIR_HANDLER) return null;
+        if (!values.handlerArity(value?.type)) return null;
         value.used = true;
         return value;
     }
 
-    function handlerValue (node, scope) {
+    function handlerValue (node, type, scope) {
         node = unwrapHandler(node);
+        const arity = values.handlerArity(type);
+        const mismatch = `Use a synchronous Arcade handler with ${arity} required number argument(s) and a void result.`;
         const bound = handlerBinding(node, scope);
-        if (bound) return bound.symbol;
-        if (syncCallback(node, 2)) {
+        if (bound) {
+            if (bound.type !== type) refuse(node, mismatch);
+            return bound.symbol;
+        }
+        if (syncCallback(node, arity, false, true)) {
             if (inlineHandlers.has(node)) return inlineHandlers.get(node).symbol;
             const ownNames = new Set(node.parameters.map(param => param.name.text));
-            if (node.parameters.some(param => !ts.isIdentifier(param.name) || param.dotDotDotToken ||
+            if (node.parameters.some(param => !ts.isIdentifier(param.name) || param.dotDotDotToken || param.modifiers ||
                 param.initializer || param.questionToken || (param.type && param.type.kind !== ts.SyntaxKind.NumberKeyword))) {
-                refuse(node, 'Use an Arcade handler with two required number arguments.');
+                refuse(node, mismatch);
             }
             if (containsOperation(node.body, child => {
                 if (!ts.isIdentifier(child) || ownNames.has(child.text) ||
@@ -3229,7 +3234,7 @@ ${symbol}_start(${repeat}, interval_context);`;
                     effects && (effects.waits || effects.finishes || (tileWaits && effects.moves));
             })) refuse(node, 'Use an Arcade namespace handler that completes without waiting or ending the game.');
             const symbol = 'arcade_inline_handler_' + inlineHandlers.size;
-            inlineHandlers.set(node, {symbol, definition: node, resultType: null});
+            inlineHandlers.set(node, {symbol, definition: node, arity, resultType: null});
             return symbol;
         }
 
@@ -3240,8 +3245,9 @@ ${symbol}_start(${repeat}, interval_context);`;
             procedure.resultType || procedure.unsupportedResult ||
             ![undefined, ts.SyntaxKind.VoidKeyword].includes(procedure.definition.type?.kind) ||
             procedure.definition.parameters.some(parameter => parameter.initializer) ||
-            procedureParameterTypes(procedure).join(',') !== 'number,number') {
-            refuse(node, 'Use a synchronous Arcade handler with two required number arguments and a void result.');
+            procedure.definition.parameters.length !== arity ||
+            procedureParameterTypes(procedure).some(type => type !== 'number')) {
+            refuse(node, mismatch);
         }
         const effects = procedureEffect.get(procedure.id);
         if (effects.waits || effects.finishes || (tileWaits && effects.moves)) {
@@ -3258,7 +3264,7 @@ ${symbol}_start(${repeat}, interval_context);`;
         if (node.operatorToken.kind !== ts.SyntaxKind.EqualsToken) refuse(node, 'Assign an Arcade namespace handler with =.');
         const reset = unwrapHandler(node.right);
         const value = ts.isIdentifier(reset) && reset.text === 'undefined' && !scope.has(reset.text) &&
-            !namespaceBinding(reset, scope) ? 'NULL' : handlerValue(node.right, scope);
+            !namespaceBinding(reset, scope) ? 'NULL' : handlerValue(node.right, target.type, scope);
         return `${target.symbol} = ${value};`;
     }
 
@@ -3267,12 +3273,16 @@ ${symbol}_start(${repeat}, interval_context);`;
         const either = ts.isBinaryExpression(target) && target.operatorToken.kind === ts.SyntaxKind.BarBarToken;
         const bound = handlerBinding(either ? target.left : target, scope);
         if (!bound) return null;
-        const fallback = either ? handlerValue(target.right, scope) : 'NULL';
-        const [left, right] = call(form, 2).map(node => integerExpression(node, scope));
-        // Snapshot the callee before either argument can assign a replacement.
-        return `{ arcade_number_pair_handler chosen = ${bound.symbol}; if (!chosen) chosen = ${fallback};
-    int32_t first = ${left}; int32_t second = ${right};
-    arcade_call_number_pair_handler(chosen, first, second, __FILE__, __LINE__); }`;
+        const fallback = either ? handlerValue(target.right, bound.type, scope) : 'NULL';
+        const args = call(form, values.handlerArity(bound.type)).map(node => integerExpression(node, scope));
+        // Snapshot the callee before its arguments can assign a replacement.
+        return body([
+            `${bound.type} chosen = ${bound.symbol}; if (!chosen) chosen = ${fallback};`,
+            ...args.map((code, index) => `int32_t argument_${index} = ${code};`),
+            'arcade_begin_number_handler(chosen != NULL, __FILE__, __LINE__);',
+            `chosen(${args.map((_, index) => 'argument_' + index).join(', ')});`,
+            'arcade_end_number_handler();'
+        ]);
     }
 
     function invokeProcedure (procedure, nodes, args) {
@@ -3660,10 +3670,11 @@ ${symbol}_start(${repeat}, interval_context);`;
         return setup ? `{ ${setup} ${callDialog} }` : callDialog;
     }
 
-    function syncCallback (node, parameterCount = 0, allowCall = false) {
+    function syncCallback (node, parameterCount = 0, allowCall = false, allowExplicitVoid = false) {
         return (ts.isFunctionExpression(node) || ts.isArrowFunction(node)) &&
             node.parameters.length === parameterCount && !node.modifiers && !node.asteriskToken &&
-            !node.typeParameters && !node.type && (ts.isBlock(node.body) ||
+            !node.typeParameters && (!node.type || allowExplicitVoid && node.type.kind === ts.SyntaxKind.VoidKeyword) &&
+            (ts.isBlock(node.body) ||
                 allowCall && ts.isArrowFunction(node) && ts.isCallExpression(unwrapHandler(node.body))) &&
             (!node.name || !containsOperation(node.body, child => ts.isIdentifier(child) && child.text === node.name.text));
     }
@@ -3817,7 +3828,7 @@ if (game_has_ended()) goto arcade_script_end;`;
         procedureReturn = {type: procedure.resultType, exit: end ? `goto ${end};` : 'return;'};
         try {
             const lines = statements(procedure.definition.body, scope, false, false, false, fiber);
-            if (lines.some(line => line.includes('arcade_call_number_pair_handler('))) procedure.dispatchesHandler = true;
+            if (lines.some(line => line.includes('arcade_begin_number_handler('))) procedure.dispatchesHandler = true;
             const fields = intervalActivation?.fields;
             if (!fields?.length) return lines;
             intervalDeclarations.push(`struct ${type} ${body(fields.map(field => `${field.storage} ${field.member};`))};`);
@@ -4610,12 +4621,15 @@ arcade_resume_${step}:;`);
             ts.isCallExpression(node) && functions.get(procedureId(node))?.dispatchesHandler);
         rejectNestedHandlerDispatch(handler);
     }
+    const handlerParameters = arity => Array(arity).fill('int32_t').join(', ');
     const handlerDeclarations = [
-        ...handlerSlots.filter(slot => slot.used).map(slot => `static arcade_number_pair_handler ${slot.symbol};`),
-        ...[...namedHandlerTargets].map(({symbol}) => `void ${symbol}(int32_t, int32_t);`),
-        ...[...compiledHandlers.keys()].map(symbol => `static void ${symbol}(int32_t, int32_t);`)
+        ...handlerSlots.filter(slot => slot.used).map(slot => `static ${slot.type} ${slot.symbol};`),
+        ...[...namedHandlerTargets].map(({symbol, definition}) => `void ${symbol}(${handlerParameters(definition.parameters.length)});`),
+        ...[...inlineHandlers.values()].map(({symbol, arity}) => `static void ${symbol}(${handlerParameters(arity)});`)
     ];
-    const declarations = ['#include "host.h"\n#include "values.h"', `const char arcade_score_id[65] = "${scoreId}";`,
+    const handlerTypes = [...values.handlerTypes].map(([type, arity]) =>
+        `typedef void (*${type})(${handlerParameters(arity)});`);
+    const declarations = ['#include "host.h"\n#include "values.h"', ...handlerTypes, `const char arcade_score_id[65] = "${scoreId}";`,
         ...(glyphs ? [glyphs] : []), ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
         ...[...worldmapLists.values()].map(({symbol}) => `static struct arcade_worldmap_list ${symbol};`),
         ...worldmapInitializers, ...[...emittedImages.values()].flatMap(image => image.declarations),
