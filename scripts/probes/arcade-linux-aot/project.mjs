@@ -5,18 +5,23 @@ import {createRequire} from 'node:module';
 import {createAssetKindLookup} from '../../../overlay/scratch-gui/src/lib/bw-makecode/asset-kind-lookup.js';
 import {parseAnimationJres} from '../../../overlay/scratch-gui/src/lib/bw-makecode/arcade-animation-assets.js';
 import {ANIMATION_JRES_MIME} from '../../../overlay/scratch-gui/src/lib/bw-makecode/animation-jres.js';
-import {decodeMkcdImage} from '../../../overlay/scratch-gui/src/lib/bw-makecode/arcade-assets.js';
+import {ARCADE_PALETTE, decodeMkcdImage} from '../../../overlay/scratch-gui/src/lib/bw-makecode/arcade-assets.js';
 import {BUILTIN_IMAGES} from '../../../overlay/scratch-gui/src/lib/bw-makecode/arcade-builtin-images.js';
 import {parseTileAssetEntries} from '../../../overlay/scratch-gui/src/lib/bw-makecode/tile-assets.js';
+import {createFixedImageResourceMaterializer} from '../../../overlay/scratch-gui/src/lib/bw-makecode/fixed-jres-images.js';
+import {toImgLiteral} from '../../../overlay/scratch-gui/src/lib/bw-makecode/pixel-image.js';
 
 const requireGui = createRequire(new URL('../../../packages/scratch-gui/package.json', import.meta.url));
 const ts = requireGui('typescript');
 
-const SOURCE = /^(?:(?!pxt_modules\/)[A-Za-z0-9_][A-Za-z0-9_.-]*\/)*[A-Za-z0-9][A-Za-z0-9_.-]*\.ts$/;
+const SOURCE = /^(?:(?!pxt_modules\/)[A-Za-z0-9_][A-Za-z0-9_.-]*\/)*[A-Za-z0-9_][A-Za-z0-9_.-]*\.ts$/;
 const pythonLocation = Symbol('pythonLocation');
+const legacyGallerySources = Symbol('legacyGallerySources');
 const PYTHON_SOURCE = /^[A-Za-z0-9][A-Za-z0-9_.-]*\.py$/;
 const COMPANION = /\.g\.ts$/;
-const GALLERY = /^[A-Za-z0-9][A-Za-z0-9_.-]*\.g\.jres$/;
+const GALLERY = /^[A-Za-z0-9][A-Za-z0-9_.-]*\.jres$/;
+const GENERATED_GALLERY = /\.g\.jres$/;
+const FIXED_IMAGE_FACTORY = /image\s*\.\s*ofBuffer\s*\(\s*hex``\s*\)/g;
 const BUILTIN_DEPENDENCIES = new Set(['device', 'animation', 'controller', 'multiplayer']);
 export const ARCADE_TIMERS_SPEC = 'github:microsoft/arcade-timers#v1.1.0';
 export const ARCADE_TILEMAPS_SPEC = 'github:microsoft/pxt-tilemaps#v1.12.0';
@@ -203,6 +208,67 @@ function generatedTokens (source) {
     return JSON.stringify(tokens);
 }
 
+// Keep verified fixed images at their authored declaration positions. Packed
+// initializers preserve source lines and use the same decoder as packed artwork.
+function packedLegacySource (source, {source: materialized, resources}) {
+    let rewritten = '';
+    let originalEnd = 0, materializedEnd = 0, index = 0;
+    for (const match of source.matchAll(FIXED_IMAGE_FACTORY)) {
+        const preceding = source.slice(originalEnd, match.index);
+        if (!materialized.startsWith(preceding, materializedEnd)) throw new Error('Legacy gallery source mapping differs.');
+        materializedEnd += preceding.length;
+        rewritten += preceding;
+        if (materialized.startsWith(match[0], materializedEnd)) {
+            materializedEnd += match[0].length;
+            rewritten += match[0];
+        } else {
+            const resource = resources[index++];
+            const literal = resource && toImgLiteral(resource);
+            if (!literal || !materialized.startsWith(literal, materializedEnd)) {
+                throw new Error('Legacy gallery resource mapping differs.');
+            }
+            const bytes = Buffer.from(resource.resource.data, 'base64').toString('hex');
+            // Preserve any line breaks inside a multiline factory expression.
+            const padding = match[0].replace(/[^\r\n]/g, '');
+            rewritten += 'image.ofBuffer(hex`' + bytes + '`)' + padding;
+            materializedEnd += literal.length;
+        }
+        originalEnd = match.index + match[0].length;
+    }
+    const tail = source.slice(originalEnd);
+    if (index !== resources.length || materialized.slice(materializedEnd) !== tail) {
+        throw new Error('Legacy gallery source mapping is incomplete.');
+    }
+    return rewritten + tail;
+}
+
+async function prepareLegacyGalleries (manifestPath, projectFiles) {
+    const config = JSON.parse(projectFiles['pxt.json']);
+    if (!config.files.some(name => GALLERY.test(name) && !GENERATED_GALLERY.test(name))) return;
+    const helpers = config.files.filter(name => SOURCE.test(name) && !COMPANION.test(name) &&
+        projectFiles[name].search(FIXED_IMAGE_FACTORY) >= 0);
+    if (!helpers.length) return;
+    const original = {...projectFiles, 'pxt.json': JSON.stringify({...config, testFiles: []})};
+    const {resolveProjectInputs} = await import('../../lib/pxt-node.mjs');
+    const resolved = await resolveProjectInputs('arcade', original);
+    if (!resolved.runtimeConfig.palette || resolved.runtimeConfig.palette.length !== ARCADE_PALETTE.length ||
+        resolved.runtimeConfig.palette.some((color, index) => index > 0 && color.toLowerCase() !== ARCADE_PALETTE[index])) {
+        throw new Error(`${manifestPath}: Legacy Arcade galleries require the default Arcade palette.`);
+    }
+    const materialize = createFixedImageResourceMaterializer(original, resolved);
+    const sources = new Map();
+    for (const name of helpers) {
+        try {
+            const source = projectFiles[name];
+            const prepared = materialize(null, name, source);
+            if (prepared.resources.length) sources.set(name, packedLegacySource(source, prepared));
+        } catch (error) {
+            throw new Error(`${join(dirname(manifestPath), name)}: ${error.message}`, {cause: error});
+        }
+    }
+    projectFiles[legacyGallerySources] = sources;
+}
+
 export async function readArcadeProbeInput (manifestPath, readSource) {
     if (!readSource) {
         const root = await realpath(dirname(manifestPath));
@@ -291,6 +357,7 @@ export async function readArcadeProbeInput (manifestPath, readSource) {
         projectFiles['pxt.json'] = JSON.stringify({...pythonConfig, preferredEditor: 'tsprj',
             files: pythonConfig.files.filter(name => name !== 'main.py')});
     }
+    await prepareLegacyGalleries(manifestPath, projectFiles);
     return projectFiles;
 }
 
@@ -335,8 +402,10 @@ export function arcadeProjectSources (source, filename, projectFiles) {
     const helpers = files.filter(name => name !== 'main.ts' && SOURCE.test(name) && !COMPANION.test(name));
     const python = projectFiles[pythonLocation];
     const barePython = python && filename.endsWith('.py');
-    return [...helpers.map(name => ({source: projectFiles[name], filename: name})), {
-        source, filename: barePython ? filename + ' (generated TypeScript)' : filename,
+    const legacy = projectFiles[legacyGallerySources];
+    return [...helpers.map(name => ({source: legacy?.get(name) ?? projectFiles[name], filename: name})), {
+        source: source === projectFiles['main.ts'] ? legacy?.get('main.ts') ?? source : source,
+        filename: barePython ? filename + ' (generated TypeScript)' : filename,
         authoredLocation: barePython ? offset => python(offset, filename) : python
     }];
 }
@@ -348,7 +417,7 @@ export function arcadeProjectAssetLookup (projectFiles) {
     const tilemaps = new Map(), tiles = new Map(), unavailableTilemaps = new Set();
     const order = projectFiles?.['pxt.json'] ? JSON.parse(projectFiles['pxt.json']).files : Object.keys(projectFiles || {});
     const galleriesInOrder = [
-        ...order.filter(name => GALLERY.test(name) && !order.includes(name.replace(/\.jres$/, '.ts'))),
+        ...order.filter(name => GALLERY.test(name) && GENERATED_GALLERY.test(name) && !order.includes(name.replace(/\.jres$/, '.ts'))),
         ...order.filter(name => COMPANION.test(name)).map(name => name.replace(/\.ts$/, '.jres'))
     ];
     for (const filename of galleriesInOrder) {
