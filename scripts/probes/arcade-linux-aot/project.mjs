@@ -54,8 +54,6 @@ function readRecord (text, filename) {
 }
 
 const EMPTY_FACTORY = /^helpers\._registerFactory\(\s*"(?:song|json)"\s*,\s*function\s*\(\s*name\s*:\s*string\s*\)\s*\{\s*switch\s*\(\s*helpers\.stringTrim\(name\)\s*\)\s*\{\s*\}\s*return\s+null\s*;\s*\}\s*\)\s*;?$/;
-const TRANSPARENCY_FACTORY = /^helpers\._registerFactory\(\s*"tile"\s*,\s*function\s*\(\s*name\s*:\s*string\s*\)\s*\{\s*switch\s*\(\s*helpers\.stringTrim\(name\)\s*\)\s*\{\s*case\s+"transparency16"\s*:\s*return\s+transparency16\s*;\s*\}\s*return\s+null\s*;\s*\}\s*\)\s*;?$/;
-
 const TILE_FACTORY = /^helpers\._registerFactory\(\s*"tile"\s*,/;
 
 function omitGeneratedFactories (source, pattern, namespace) {
@@ -117,13 +115,16 @@ function normalizeLegacyTilemapFactory (source) {
     return {source, missingTileFactory};
 }
 
-function transparencyOnly (gallery) {
+function legacyFixedTileGallery (gallery) {
     const entry = gallery.transparency16;
-    if (Object.keys(gallery).length !== 2 || gallery['*']?.namespace !== 'myTiles' ||
-        entry?.tilemapTile !== true || entry.mimeType !== 'image/x-mkcd-f4' || typeof entry.data !== 'string' ||
-        entry.id || entry.namespace || entry.displayName) return false;
-    const image = decodeMkcdImage(entry.data);
-    return image?.width === 16 && image.height === 16 && image.pixels.every(pixel => pixel === 0);
+    if (gallery['*']?.namespace !== 'myTiles' ||
+        entry?.tilemapTile !== true || typeof entry.data !== 'string') return false;
+    const transparency = decodeMkcdImage(entry.data);
+    if (transparency?.width !== 16 || transparency.height !== 16 ||
+        transparency.pixels.some(pixel => pixel !== 0)) return false;
+    return Object.entries(gallery).every(([key, tile]) => key === '*' ||
+        (/^[a-zA-Z_$][\w$]*$/.test(key) && tile?.tilemapTile === true && tile.mimeType === 'image/x-mkcd-f4' &&
+            typeof tile.data === 'string' && !tile.id && !tile.namespace && !tile.displayName));
 }
 
 // Older PXT generators wrote -Infinity for factory entries with an empty
@@ -179,10 +180,10 @@ function matchesGeneratedCompanion (saved, expected, gallery) {
     if (normalized === generatedTokens(canonical)) return true;
     if (legacy.missingTileFactory &&
         normalized === generatedTokens(omitGeneratedFactories(canonical, TILE_FACTORY, 'myTiles'))) return true;
-    // Some original exports declare the transparent tile without registering
-    // a tagged-template factory. Keep its member but compare all other code.
-    return transparencyOnly(gallery) &&
-        normalized === generatedTokens(omitGeneratedFactories(canonical, TRANSPARENCY_FACTORY));
+    // Older image-only companions declare fixed tile members without a tagged
+    // template factory. Compare all remaining code against the pinned output.
+    return legacyFixedTileGallery(gallery) &&
+        normalized === generatedTokens(omitGeneratedFactories(canonical, TILE_FACTORY, 'myTiles'));
 }
 
 function generatedTokens (source) {
@@ -437,8 +438,8 @@ export function arcadeProjectAssetLookup (projectFiles) {
         }
         const entries = parseTileAssetEntries(source);
         if (entries.length) {
-            const omittedFactory = legacy.missingTileFactory || (typeof companion === 'string' && transparencyOnly(gallery) &&
-                companion === omitGeneratedFactories(companion, TRANSPARENCY_FACTORY));
+            const omittedFactory = legacy.missingTileFactory || (typeof companion === 'string' && legacyFixedTileGallery(gallery) &&
+                companion === omitGeneratedFactories(companion, TILE_FACTORY, 'myTiles'));
             if (!omittedFactory) mapGalleries[filename] = source;
             for (const {key, tile} of entries) {
                 const member = `myTiles.${key.split('.').at(-1)}`;
