@@ -55,6 +55,8 @@ void game_set_image_pixel(const struct arcade_image *image, int32_t x, int32_t y
     const char *source, int line);
 void game_fill_image_rect(const struct arcade_image *image, int32_t x, int32_t y, int32_t width,
     int32_t height, int32_t color, const char *source, int line);
+void game_fill_image_polygon4(const struct arcade_image *image, const int32_t points[8], int32_t color,
+    const char *source, int line);
 void game_track_image_bindings(const struct arcade_image *const *const *bindings, size_t count);
 
 enum { ARCADE_TILE_LIMIT = 256, ARCADE_TILEMAP_CELLS = 16384 };

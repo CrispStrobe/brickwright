@@ -1490,6 +1490,19 @@ test('Arcade projects honor the active editor when both Python and TypeScript ar
     assert.doesNotMatch(lowerArcadeProbe(blank['main.ts'], 'main.ts', blank), /game_background\(8\)/);
 });
 
+test('Arcade polygon helpers receive one mutable image and four ordered vertices', () => {
+    const source = [
+        'const art = image.create(12, 12)',
+        'let left = 2',
+        'helpers.imageFillPolygon4(art, left++, -2.5, 6, 2, 8, 8, 1, 9, 5)'
+    ].join('\n');
+    const c = lowerArcadeProbe(source, 'polygon.ts');
+    assert.match(c, /game_fill_image_polygon4\([^,]+, \(int32_t\[8\]\)\{/);
+    assert.match(c, /game_to_int32\(-\(2\.5\)\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace(', 1, 9, 5)', ', 1, 9)')),
+        /Expected an Arcade call with 10 argument/);
+});
+
 test('Arcade local scientific literals use fractional storage and integer consumers still require projection', () => {
     const source = [
         'function projection(scale: number) {',
