@@ -32,7 +32,7 @@ scene.setBackgroundColor(near(50).length)
 `;
     assert.throws(() => lowerArcadeProbe(source.replace('actor.x <= limit', 'actor.x')), /Expected an Arcade boolean value/);
     assert.throws(() => lowerArcadeProbe(source.replace('return sprites', 'if (limit < 0) return [0]\n    return sprites')),
-        /Return compatible numbers, booleans, strings, images or typed lists/);
+        /Return compatible numbers, booleans, strings, images, tilemap data or typed lists/);
 });
 
 test('Arcade emits one filter helper when indexing a typed result directly', () => {

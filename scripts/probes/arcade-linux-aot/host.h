@@ -10,6 +10,10 @@
 #define ARCADE_MAX_TILE_OVERLAP_HANDLERS 64
 #define ARCADE_MAX_WORLD_MAPS 32
 
+void game_register_render_callback(void (*run)(void *), bool shade);
+void game_render_fill(void *target, int32_t x, int32_t y, int32_t width, int32_t height, int32_t ink);
+void game_render_print(void *target, const char16_t *text, int32_t x, int32_t y, int32_t ink);
+
 enum arcade_dialog_layout {
     ARCADE_DIALOG_BOTTOM, ARCADE_DIALOG_LEFT, ARCADE_DIALOG_RIGHT,
     ARCADE_DIALOG_TOP, ARCADE_DIALOG_CENTER, ARCADE_DIALOG_FULL
@@ -55,6 +59,8 @@ void game_set_image_pixel(const struct arcade_image *image, int32_t x, int32_t y
     const char *source, int line);
 void game_fill_image_rect(const struct arcade_image *image, int32_t x, int32_t y, int32_t width,
     int32_t height, int32_t color, const char *source, int line);
+void game_fill_image_polygon4(const struct arcade_image *image, const int32_t points[8], int32_t color,
+    const char *source, int line);
 void game_track_image_bindings(const struct arcade_image *const *const *bindings, size_t count);
 
 enum { ARCADE_TILE_LIMIT = 256, ARCADE_TILEMAP_CELLS = 16384 };
@@ -79,15 +85,20 @@ struct arcade_tilemap *game_worldmap_at(const struct arcade_worldmap_list *list,
 
 typedef void (*arcade_location_callback)(unsigned slot, int32_t column, int32_t row);
 void game_register_wall_hit(int32_t kind, arcade_location_callback callback);
+void game_register_legacy_wall_hit(int32_t kind, int32_t color, arcade_location_callback callback);
 int game_require_other_wall_sprite(int slot, const char *source, int line);
 void game_set_tilemap(struct arcade_tilemap *map);
+void game_set_legacy_tilemap(const struct arcade_image *image, int32_t size, const char *source, int line);
+void game_define_legacy_tile(int32_t index, const struct arcade_image *image, bool wall);
+void game_place_on_legacy_color(int32_t slot, int32_t index);
+int32_t game_tilemap_data_scale(const struct arcade_tilemap *map);
 int32_t game_tilemap_dimension(bool columns);
 int32_t game_tilemap_width(void);
 void game_set_fresh_tilemap(struct arcade_tilemap *map, const unsigned char *cells, const unsigned char *walls, int image_count);
 void game_register_tile_overlap(int32_t kind, const struct arcade_image *tile,
         arcade_location_callback callback);
 struct arcade_tile_location {
-    int32_t column, row;
+    double column, row;
     bool valid;
 };
 
@@ -97,10 +108,12 @@ struct arcade_tile_selection {
 };
 
 void game_select_tiles(struct arcade_tile_selection *selection, const struct arcade_image *image);
+void game_select_legacy_tiles(struct arcade_tile_selection *selection, int32_t color);
+void game_place_on_legacy_tile(int32_t slot, struct arcade_tile_location location, const char *source, int line);
 struct arcade_tile_location game_next_selected_tile(struct arcade_tile_selection *selection);
 bool game_sprite_tile_kind_at(unsigned slot, int dx, int dy, const struct arcade_image *image);
-struct arcade_tile_location game_tile_location(int32_t column, int32_t row);
-int32_t game_tile_location_axis(struct arcade_tile_location location, bool column, const char *source, int line);
+struct arcade_tile_location game_tile_location(double column, double row);
+double game_tile_location_axis(struct arcade_tile_location location, bool column, const char *source, int line);
 int32_t game_tile_location_pixel(struct arcade_tile_location location, bool horizontal, const char *source, int line);
 struct arcade_tile_location game_neighbor_tile(struct arcade_tile_location location, int dx, int dy,
         const char *source, int line);
@@ -405,6 +418,8 @@ void *game_fiber_callback_locals(const struct arcade_fiber *fiber);
 void game_start_worker(struct arcade_worker worker, bool repeat, const char *source, int line);
 void game_track_fiber_workers(struct arcade_fiber *fiber, const size_t *offsets, size_t count);
 void game_track_fiber_contexts(struct arcade_fiber *fiber, const size_t *offsets, size_t count);
+void game_schedule_timeout(void (*run)(struct arcade_fiber *), size_t local_size, double delay,
+    void *captures, size_t capture_size, const struct arcade_callback_roots *roots);
 void game_schedule_timer(void (*run)(struct arcade_fiber *), size_t size, int32_t delay,
     struct arcade_fiber **pending);
 void game_throttle_timer(void (*run)(struct arcade_fiber *), size_t size, int32_t delay, uint64_t *until);

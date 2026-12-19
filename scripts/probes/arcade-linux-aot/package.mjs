@@ -9,7 +9,7 @@ import {gzipSync} from 'node:zlib';
 import {captureBuildInputs, compilerIdentity, elfMetadata, fileIdentity, glibcRequirement, inspectLinuxDependencies,
     run, sha256, sorted} from './package-support.mjs';
 
-import {endingRuntimeFiles, legacyRuntimeFiles, packagePaths, previousRuntimeFiles, runtimeFiles} from './package-layout.mjs';
+import {endingRuntimeFiles, legacyRuntimeFiles, packagePaths, previousRuntimeFiles, runtimeFiles, scoreRuntimeFiles} from './package-layout.mjs';
 
 export {inspectLinuxDependencies};
 const here = dirname(fileURLToPath(import.meta.url));
@@ -23,9 +23,11 @@ const legacyCompilerPaths = ['build.mjs', 'host.c', 'host.h', 'lower.mjs', 'lowe
 const previousCompilerPaths = [...new Set([...legacyCompilerPaths, ...previousRuntimeFiles,
     'lower-music.mjs', 'package-layout.mjs', 'project.mjs'])].sort();
 const endingCompilerPaths = [...new Set([...previousCompilerPaths, ...endingRuntimeFiles, 'lower-movement.mjs'])].sort();
-const compilerPaths = [...new Set([...endingCompilerPaths, ...runtimeFiles])].sort();
+const scoreCompilerPaths = [...new Set([...endingCompilerPaths, ...scoreRuntimeFiles])].sort();
+const compilerPaths = [...new Set([...scoreCompilerPaths, ...runtimeFiles, 'lower-motion-values.mjs'])].sort();
 const packageLayouts = [
     {runtime: runtimeFiles, compiler: compilerPaths},
+    {runtime: scoreRuntimeFiles, compiler: scoreCompilerPaths},
     {runtime: endingRuntimeFiles, compiler: endingCompilerPaths},
     {runtime: previousRuntimeFiles, compiler: previousCompilerPaths},
     {runtime: legacyRuntimeFiles, compiler: legacyCompilerPaths}
