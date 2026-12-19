@@ -79,7 +79,7 @@ Take them in order; T1–T3 finish the programme, the rest are follow-ups.
 - Context: loading a circuit runs `_syncNetlist`, which restores a snapshot of the
   previous board, clock included, onto an unrelated circuit. That is what made the
   stale op-amp timestamp large enough to matter.
-- Do: PR in CrispStrobe/bw-circuit-ui so a fixture swap starts at time 0 (or only
+- Do: PR in CrispStrobe/cw-circuit-ui so a fixture swap starts at time 0 (or only
   restores state for the same netlist), with a node test (LM324 fixture → advance
   1 ms → load LM741 fixture → board time 0). Then a brickwright pin move
   (recipe: memory note "lite-pin-move-gotchas" / commit `c1a19f3a0`).
@@ -128,10 +128,10 @@ reports its combined PR verdict under the check name `full CI requested`. That
 job verifies change scope, the default source checks for code, and every
 additional tier selected by the PR's labels.
 
-The code path passed on [Robot Lab #2798](https://github.com/CrispStrobe/brickwright/pull/2798).
+The code path passed on [Robot Lab #2798](https://github.com/CrispStrobe/crispwright/pull/2798).
 The docs-only path reported a passing check with the source and build tiers skipped
-in [runs 48723986732](https://github.com/CrispStrobe/brickwright/actions/runs/48723986732)
-and [48730891912](https://github.com/CrispStrobe/brickwright/actions/runs/48730891912).
+in [runs 48723986732](https://github.com/CrispStrobe/crispwright/actions/runs/48723986732)
+and [48730891912](https://github.com/CrispStrobe/crispwright/actions/runs/48730891912).
 The current workflow's admission and tier selection tests also passed.
 
 Main now requires `full CI requested` from GitHub Actions. Existing administrator

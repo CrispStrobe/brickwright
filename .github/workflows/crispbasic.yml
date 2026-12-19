@@ -439,6 +439,13 @@ jobs:
           sudo apt-get install -y --no-install-recommends build-essential nasm
       - name: Check source preparation
         run: npm test
+      - name: Check out the pinned BBCSDL source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: rtrussell/BBCSDL
+          ref: 6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f
+          path: packages/crisp-basic/.build/BBCSDL
+          persist-credentials: false
       - name: Build the pinned headless core
         run: npm run build:native
       - name: Run real native runtime and CLI tests
@@ -477,6 +484,13 @@ jobs:
       - name: Install Brickwright source integration dependencies
         working-directory: .
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check out the pinned BBCSDL source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: rtrussell/BBCSDL
+          ref: 6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f
+          path: packages/crisp-basic/.build/BBCSDL
+          persist-credentials: false
       - name: Build both real interpreter backends
         env:
           EMCC: ${{ github.workspace }}/packages/crisp-basic/.build/emsdk/upstream/emscripten/emcc

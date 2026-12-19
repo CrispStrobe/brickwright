@@ -20,7 +20,7 @@ Follow the task IDs across repositories. Take only the prerequisites for the
 selected build. The engine can test control signals before the final artwork
 exists. A physical layout needs both the agreed model and the correct footprint.
 
-| Topic | [bw-parts](https://github.com/CrispStrobe/bw-parts/blob/main/docs/BREADBOARD-ROADMAP.md) | [bw-board](https://github.com/CrispStrobe/bw-board/blob/master/docs/BREADBOARD-ROADMAP.md) | [bw-circuit-ui](https://github.com/CrispStrobe/bw-circuit-ui/blob/master/docs/BREADBOARD-ROADMAP.md) |
+| Topic | [bw-parts](https://github.com/CrispStrobe/cw-parts/blob/main/docs/BREADBOARD-ROADMAP.md) | [bw-board](https://github.com/CrispStrobe/cw-board/blob/master/docs/BREADBOARD-ROADMAP.md) | [bw-circuit-ui](https://github.com/CrispStrobe/cw-circuit-ui/blob/master/docs/BREADBOARD-ROADMAP.md) |
 |---|---|---|---|
 | [Shared infrastructure](#bb-base) | PART-01, 05 | ENG-01–05 | UI-02, 05, 09–10 |
 | [TTL trainer](#bb-ttl) | PART-02, 14 | ENG-06–10 | UI-01, 14 |
@@ -64,7 +64,7 @@ whether a reading is a voltage, logic state or rendered sample. Preserve the
 
 ### From the stack to a programmable 8-bit computer
 
-Start from [the two logic ladders](https://github.com/CrispStrobe/bw-circuit-ui/blob/master/docs/LADDERS.md).
+Start from [the two logic ladders](https://github.com/CrispStrobe/cw-circuit-ui/blob/master/docs/LADDERS.md).
 The [eight-bit machine](../overlay/scratch-gui/examples/pc118-eight-bit-machine/intro.md)
 still has a four-bit address path. Preserve its 100 + 100 demonstration.
 Keep the stack, flags and microcode visible between clock edges.
@@ -84,7 +84,7 @@ Keep the stack, flags and microcode visible between clock edges.
 ### W65C02 music workstation
 
 Use [the existing video lesson](../overlay/scratch-gui/examples/eater6502-vdp-hello/intro.md)
-and [AY decoder fixture](https://github.com/CrispStrobe/bw-board/blob/master/test/m6502-extract-ay.test.mjs)
+and [AY decoder fixture](https://github.com/CrispStrobe/cw-board/blob/master/test/m6502-extract-ay.test.mjs)
 as starting points. The following is a **new map**. It differs from the Eater
 serial and Aurora benches. Preserve those configurations.
 
@@ -174,7 +174,7 @@ at the fidelity the circuit supports.
 | PC-01 · P2 | Build an 8088 trainer around the 8255, serial console, PIT and PIC. Preserve existing simplified bus parts. | A switch controls the LED port, a serial byte echoes and a periodic ISR increments a counter. Masking the IRQ suppresses service. A separate ALE exercise requires a latched address trace. |
 | PC-02 · P2 | After ENG-20 and UI-12, add ADC0809 and DAC0832 cards to PC-01. | A stepped input on two channels follows the conversion deadline. Record quantization error and the held output before transfer. Identify the assumed output amplifier. A missing reference prevents a valid reading. |
 | PC-03 · P2 | Join two PC-01 machines with NE2000 cards and the local hub after BASE-04. | Local loopback, a peer frame and its reply match expected guest buffers. Unplugging the link prevents delivery. The example runs offline. |
-| PC-04 · Parallel | Continue W386-08–09 from the [merged POST and COM1 lessons](https://github.com/CrispStrobe/brickwright/pull/2781). Reconcile any existing IRQ work before adding fixtures. | Each stage has its own edited-circuit run for PIT output, PIC masking, acknowledge, ISA, DMA grants, locked transfers and address pipelining. Cutting the timer or acknowledge path changes service. Keep POST `$5A` and COM1 echo as controls. |
+| PC-04 · Parallel | Continue W386-08–09 from the [merged POST and COM1 lessons](https://github.com/CrispStrobe/crispwright/pull/2781). Reconcile any existing IRQ work before adding fixtures. | Each stage has its own edited-circuit run for PIT output, PIC masking, acknowledge, ISA, DMA grants, locked transfers and address pipelining. Cutting the timer or acknowledge path changes service. Keep POST `$5A` and COM1 echo as controls. |
 | PC-05 · Parallel | After PC-04, complete W386-10–12. | The same edited circuit boots permitted DOS media and runs a protected-mode program. Reference and accelerated traces agree on RAM, ordered transfers, waits and faults. Publish throughput and Stop latency. |
 
 Use [the W386 criteria](TARGET-EMULATOR-PERFORMANCE.md#wired-386dx-breadboard)
@@ -216,6 +216,15 @@ The [laboratory task list](BREADBOARD-LABS.md) assigns a separate observable
 result to every instrument, sound project, modem, storage device, calculator,
 control experiment and alternative processor. Start with LAB-01, the EEPROM
 programmer, and LAB-02, the wavetable generator. Both reuse the 28C256.
+
+A behavioral-only JavaScript model is an oracle/reference helper, not a
+completed breadboard circuit lab. The classification and evidence live in
+`cw-board/docs/BREADBOARD-ROADMAP.md` (BB-LAB): `cw-board` PR #910
+(`603ff8d5`, branch `feat/real-board-labs`) adds exported real `BoardImpl`
+circuit benches for LAB-16, LAB-25, LAB-26, LAB-29, LAB-31 and LAB-32;
+standalone pure-JS LAB-19, LAB-22..24, LAB-27, LAB-28 and LAB-30 remain
+demoted to behavioral-only/pending circuit integration, and the standalone
+oracles for the six bench labs are no longer counted as circuit completion.
 
 ## BB-FPGA
 
@@ -265,11 +274,11 @@ breadboard wiring or prove compatibility with the original proprietary ROM.
 
 Supplier plans for this lane:
 
-- [bw-board engine tasks RB-ENG](https://github.com/CrispStrobe/bw-board/blob/master/docs/BREADBOARD-ROADMAP.md)
+- [bw-board engine tasks RB-ENG](https://github.com/CrispStrobe/cw-board/blob/master/docs/BREADBOARD-ROADMAP.md)
   own component adapters, bus scheduling and measured net behavior.
-- [bw-circuit-ui tasks RB-UI](https://github.com/CrispStrobe/bw-circuit-ui/blob/master/docs/BREADBOARD-ROADMAP.md)
+- [bw-circuit-ui tasks RB-UI](https://github.com/CrispStrobe/cw-circuit-ui/blob/master/docs/BREADBOARD-ROADMAP.md)
   own editable circuit kits, placement, instrumentation and interactions.
-- [bw-parts tasks RB-PART](https://github.com/CrispStrobe/bw-parts/blob/main/docs/BREADBOARD-ROADMAP.md)
+- [bw-parts tasks RB-PART](https://github.com/CrispStrobe/cw-parts/blob/main/docs/BREADBOARD-ROADMAP.md)
   own package geometry, pin identities, breakout/module contracts and part origins.
 - Brickwright owns profile selection, Code/Machines/Controller/Debugger
   integration, licensing closure, curriculum and end-to-end release evidence.
@@ -303,12 +312,12 @@ with permission for every file.
 
 **Known blockers and candidate evidence (source review, not clearance):**
 
-- [bw-parts LICENSE](https://github.com/CrispStrobe/bw-parts/blob/main/LICENSE)
-  and [bw-circuit-ui LICENSE](https://github.com/CrispStrobe/bw-circuit-ui/blob/master/LICENSE)
+- [bw-parts LICENSE](https://github.com/CrispStrobe/cw-parts/blob/main/LICENSE)
+  and [bw-circuit-ui LICENSE](https://github.com/CrispStrobe/cw-circuit-ui/blob/master/LICENSE)
   currently use MPL-2.0. Even the existing editor/part stack needs explicit
   permissive grants covering required files and contributors or qualified
   replacements before a strict integrated release. Separately audit
-  [bw-board](https://github.com/CrispStrobe/bw-board/blob/master/THIRD-PARTY.md)
+  [bw-board](https://github.com/CrispStrobe/cw-board/blob/master/THIRD-PARTY.md)
   including test fixtures and the whole Brickwright dependency closure.
 - [chips NOTICE](../overlay/scratch-gui/static/chips/NOTICE) credits the
   Pepto VIC-II palette without explicit license terms and a tedplay-derived
@@ -389,7 +398,7 @@ software compatibility is an additional milestone.
 
 | Task | Scope and supplier dependencies | Definition of done |
 |---|---|---|
-| RB-MACH-01 · RB-P1 · ZX Spectrum 48K | RB-ENG-03/04, RB-PART-03, RB-UI-03. Reuse the existing [ULA](https://github.com/CrispStrobe/bw-board/blob/master/src/zx-ula.js), Z80 and standalone 16 KiB reset ROM loader. Wire shared screen RAM, ROM, ULA decode, matrix, beeper and interrupt. Full 16-bit I/O selection is needed for A8–A15 keyboard rows; the current extractor's low-port sweep alone is insufficient. | Own ROM from reset fills bitmap/attributes at $4000/$5800, changes border, sounds a tone, reads all eight keyboard half-rows and updates on frame IRQ. Rewire one keyboard address line and measure changed keys; cut ULA selection or IRQ and observe changed behavior. Compare ULA timing/contention against a documented reference. No stock or OpenSE ROM. |
+| RB-MACH-01 · RB-P1 · ZX Spectrum 48K | RB-ENG-03/04, RB-PART-03, RB-UI-03. Reuse the existing [ULA](https://github.com/CrispStrobe/cw-board/blob/master/src/zx-ula.js), Z80 and standalone 16 KiB reset ROM loader. Wire shared screen RAM, ROM, ULA decode, matrix, beeper and interrupt. Full 16-bit I/O selection is needed for A8–A15 keyboard rows; the current extractor's low-port sweep alone is insufficient. | Own ROM from reset fills bitmap/attributes at $4000/$5800, changes border, sounds a tone, reads all eight keyboard half-rows and updates on frame IRQ. Rewire one keyboard address line and measure changed keys; cut ULA selection or IRQ and observe changed behavior. Compare ULA timing/contention against a documented reference. No stock or OpenSE ROM. |
 | RB-MACH-02 · RB-P1 · MSX1-style | RB-ENG-05, RB-PART-04, RB-UI-04 after Z80-04. Wire Z80, TMS9918A, AY-3-8910, i8255, primary slot selection, memory, keyboard and cartridge. Original monitor, no MSX BIOS. | Source builds to a bootable image, draws an original tile, plays a note, scans keys and reads data from alternate slots. Change a slot select or VDP port wire and verify the corresponding memory/pixel/interrupt effect. Declare limits of MSX software compatibility. |
 | RB-MACH-03 · RB-P1 · Sega SG-1000 | RB-ENG-06, RB-PART-05, RB-UI-04. Reuse Z80/TMS9918A adapter, add SN76489, controller, RAM and ROM cartridge. | Original cartridge from reset draws a movable tile/sprite, reads input, writes PSG and services VDP IRQ. Disconnect controller or sound select and observe the expected effect without breaking unrelated video. No commercial cartridge or BIOS. |
 | RB-MACH-04 · RB-P2 · Amstrad CPC 464 | RB-ENG-07, RB-PART-06, RB-UI-05. Expose Z80, MC6845, AM40010 gate array, 8255, AY, RAM, keyboard, cassette and ROM decode using verified per-chip ticks. Start with an original diagnostic ROM, add permissively rebuilt firmware after RB-LIC-04. | From reset, validate programmed CRTC display mode/timing, gate-array palette, AY tone, PPI keyboard path and cassette loopback using original data. Changing CRTC address/control or cutting PPI–AY wiring changes the tested display/keyboard behavior respectively. No hidden fixed-machine map. |

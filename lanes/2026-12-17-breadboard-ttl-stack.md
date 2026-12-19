@@ -710,3 +710,170 @@ with aligned significand trace, tie-to-even both down (0x4000) and up
 0x3bfe), overflow of 65504 + 65504 → +Infinity and negative overflow →
 -Infinity, plus +0/Infinity/NaN handling. bw-board ENG-37 floating-point
 stage and Brickwright LAB-23 are marked complete.
+
+
+LAB-24 completed: `bw-board` `dfd4ddc0` adds `src/mechanical-calculator.js` and
+`test/lab24-mechanical-calculator.test.mjs`. Driven decimal digit wheels trace
+every tooth advance and carry; `0099 + 1` reads `0100` through the three-wheel
+carry chain and resets to `0000`. Ordinary steps wrap only their own wheel.
+Disconnecting the tens→hundreds linkage loses the high digit (`0000`), and
+disconnecting units→tens leaves the tens wheel at `0090`; the blocked link is
+recorded in the trace and reconnecting restores `0100`. bw-board ENG-37
+mechanical stage and Brickwright LAB-24 are marked complete.
+
+
+LAB-25 completed: `bw-board` `83e1c422` adds `src/differential-solver.js` and
+`test/lab25-differential-solver.test.mjs`. `Integrator` integrates its input
+with explicit Euler and clamps at a supply limit, reporting saturation count
+and first saturation time; `FirstOrderSolver` closes the feedback wire
+`(input - output) / timeConstant`. The test matches `exp(-t/tau)` at one and
+two time constants for tau=1 and tau=2, repeats at half the timestep and shows
+the Euler error shrinks, identifies saturation when a 2 V input reaches a 1 V
+limit while a 10 V limit stays linear, and verifies reset and bad-input
+refusals. bw-board ENG-35 first-order stage and Brickwright LAB-25 are marked
+complete.
+
+
+CI/main-red follow-up: Brickwright refreshed the Linux crate inventory lock
+hash after the 0.1.38 Cargo.lock bump (`1ede3fe6ba`) and merged PR #2870
+(SPIKE inventory regeneration, CI census, pin-move chain and gate-shape
+triage) plus PR #2871 (SPICE MCP tools and non-JIT Esp32SimBridge). The
+queued `bw-board` CI run on `fc6c2437` reported one test failure in
+`terminal-current-contract.test.mjs`: its OP/live boundary proof omitted the
+new `vdmos` kind admitted by #905. `bw-board` `1c91da0c` adds a driven VDMOS
+branch to that proof and is pushed with LAB-24 `dfd4ddc0` and LAB-25
+`83e1c422`. `sb3-creator` `514c95da`/`73acb16c` fixes the remaining main CI
+failures (Z80 `AT PORT CHIP` refusal cases, MUSIC-05 sibling guard,
+headless `machine`/`z80` extension registration and regenerated example
+enrolment) and pins siblings at `bw-board` `fc6c2437` and `bw-circuit-ui`
+`dc55f11` with all 331 EXPECTED.md provenance stamps refreshed.
+
+
+LAB-26 completed: `bw-board` `41f70fff` adds `src/harmonic-oscillator.js` and
+`test/lab26-harmonic-oscillator.test.mjs`. Position and velocity `Integrator`s
+are coupled by spring and damping feedback with symplectic Euler steps and
+analytic undamped/damped positions. The test matches period and phase over
+four cycles, checks coefficient period scaling and initial-velocity phase,
+shows the peak falls after a damping feedback change, checks the analytic
+damped solution, and verifies reset and invalid coefficient refusals.
+
+
+LAB-27 completed: `bw-board` `41f70fff` adds `src/ballistic-trajectory.js` and
+`test/lab27-ballistic-trajectory.test.mjs`. Position is integrated from
+velocity with midpoint-velocity constant-acceleration steps and interpolated
+ground crossing; tests compare flight time, apex and range against the
+no-drag formulas, verify 30/60-degree complementary ranges and distinct apexes,
+check an elevated launch and repeatability after reset, and refuse invalid
+launch parameters. bw-board ENG-35 trajectory stage and Brickwright LAB-27
+are marked complete; instrument acquisition remains open.
+
+
+CI/main-red follow-up (2026-12-19): the cw-* repository rename commit
+`e02da007c4` left workflow census tests on the old slugs and exposed a stale
+debugger slot fixture and a flaky blobless BBCSDL fetch. Brickwright updates
+the workflow census assertions, gives the debugger fixture a `hasAttribute`
+method, pins a full BBCSDL checkout in `crispbasic.yml`, and keeps vendored
+`packages/crisp-basic` byte-identical to its upstream pin. `bw-board`
+`bb91c321` accepts both old and `cw-board` provider origins in the historical
+context materializer and aligns the QEMU metadata guard control with the
+reviewed draft-skip workflow; its 41-packaged-script controls and 40-test
+historical source harness pass, including with the new origin URL. `bw-board`
+`41f70fff` adds LAB-26/27; its local 11-test solver/oscillator/trajectory
+suite passes.
+
+
+LAB-28 completed: `bw-board` `0ae226e2` adds `src/motor-speed-regulator.js` and
+`test/lab28-motor-speed-regulator.test.mjs`. The regulator reuses the DC
+motor's `stepMotorVelocity`/`advanceShaftAngle` mechanics with an explicit
+open/closed-loop controller and supply-limited PI drive. On the same
+0.002→0.01 N·m load step, the open-loop 8.24 V drive falls from 400 to
+360.2 rad/s while the closed loop holds 400 rad/s by raising its drive to
+9.04 V. Disconnecting feedback makes the sensor read 0 rad/s, saturates the
+12 V supply and overspeeds the motor to 587 rad/s (reported as
+`feedback-disconnected`); reconnecting recovers 400 rad/s under load.
+bw-board ENG-36 motor-regulator stage and Brickwright LAB-28 are marked
+complete; PID, PLC, CNC, line-following, obstacle-avoidance and LEGO
+controller tasks remain open.
+
+
+LAB-29 completed: `bw-board` `8e860c73` adds `src/pid-controller.js` and
+`test/lab29-pid-controller.test.mjs`. `PidController` computes P/I/D terms,
+differentiates the measurement rather than the error, clamps output limits,
+and suspends conditional integration while saturated in the error direction.
+On a fixed second-order plant, conservative gains (2, 1, 0.5) settle in
+7.68 s with no overshoot and 0.0025 steady-state error; aggressive gains
+(8, 4, 0.2) settle in 4.64 s with 17.6 % overshoot and 0.0004 error. Both
+gain sets saturate the 1.5 actuator limit, leave saturation before settling
+and recover without windup; setpoint-step derivative behavior and reset are
+also checked. bw-board ENG-36 PID stage and Brickwright LAB-29 are marked
+complete; PLC, CNC, line-following, obstacle-avoidance and LEGO-controller
+tasks remain open.
+
+
+LAB-30 completed: `bw-board` `9bbd7923` adds `src/plc-controller.js` and
+`test/lab30-plc.test.mjs`. `PlcController` exposes the input sample image,
+program execution and output update as separate phases: inputs are frozen at
+`sampleInputs`, latch/coil rungs execute sequentially (later rungs see
+earlier same-scan coils), and `updateOutputs` publishes the output image and
+change trace atomically. Tests cover sealed latched start, stop priority on a
+simultaneous conflicting request, raw-input changes after sampling waiting
+for the next scan, phase-order refusals, and reset/program validation.
+bw-board ENG-36 PLC stage and Brickwright LAB-30 are marked complete.
+
+
+LAB-31 completed: `bw-board` `05ddbb1c` adds `src/cnc-motion-controller.js` and
+`test/lab31-cnc-motion-controller.test.mjs`. `CncMotionController` plans a
+one-axis-per-pulse Bresenham line between integer step positions and records
+exact per-axis step counts and cumulative counters. Tests drive 7×3, reverse
+(2,-1) and negative (-5,2) lines to their requested endpoints; activating
+xMax refuses the next +x pulse at the current position (`limit:xMax`) while a
+retreat to 0 still succeeds, xMin and yMax behave per axis, clearing a limit
+allows replanning to finish, and reset/input validation are checked.
+bw-board ENG-36 CNC stage and Brickwright LAB-31 are marked complete.
+
+
+LAB-32 completed: `bw-board` `d359413e` adds `src/line-follower.js` and
+`test/lab32-line-follower.test.mjs`. The model is pure combinational
+hardware: three analogue sensors, a threshold/hysteresis `ComparatorBank`,
+two `HBridgeDriver`s and an eight-state truth table with no MCU. Centre
+stimulus gives 0.6/0.6 wheel speeds, left gives 0.3/0.8 and right 0.8/0.3;
+all eight bit patterns, comparator hysteresis, bridge forward/reverse/coast
+commands and lost-line behavior (both bridges disabled with a `lost-line`
+fault, recovering when the line returns) are checked. bw-board ENG-36
+line-follower stage and Brickwright LAB-32 are marked complete.
+
+## Correction (2026-12-19): real BoardImpl circuit labs vs behavioral oracles
+
+The earlier LAB-16, LAB-19 and LAB-22..LAB-32 completion notes above counted
+standalone pure-JS modules as breadboard/circuit labs. They are superseded:
+
+- **Real BoardImpl circuit benches** were built on `cw-board` branch
+  `feat/real-board-labs` (PR #910, commit `603ff8d5`), exported from
+  `src/index.js` and the `./lab-benches` package subpath:
+  `createLab16PacketRadioBench` (nRF24L01+ over `air.js`),
+  `createLab25FirstOrderBench` (op-amp + R + C MNA integrator),
+  `createLab26HarmonicOscillatorBench` (three op-amp MNA oscillator),
+  `createLab29PidThermalBench` (PID + ThermalPlant through board TMP36/heater),
+  `createLab31CncStepperBench` (two bipolar steppers + h_bridges + physical
+  limit switches) and `createLab32LineFollowerBench` (LM393 + 74HC32 +
+  h_bridge + dc_motor). Each factory returns a loadable circuit and a live
+  `BoardImpl`; real-board tests are in `test/lab16-real-nrf24.test.mjs`,
+  `test/lab25-real-opamp-integrator.test.mjs`,
+  `test/lab26-real-opamp-oscillator.test.mjs`,
+  `test/lab29-real-pid-thermal.test.mjs`,
+  `test/lab31-real-stepper-cnc.test.mjs`,
+  `test/lab32-real-line-follower.test.mjs`, and the gate
+  `test/lab-real-board-gate.test.mjs`.
+- **Behavioral-only JavaScript oracles** remain useful references but are not
+  circuit-lab completion: `packet-radio.js` (LAB-16 oracle),
+  `compactflash.js` (LAB-19), `rpn-calculator.js` (LAB-22),
+  `floating-calculator.js` (LAB-23), `mechanical-calculator.js` (LAB-24),
+  `differential-solver.js` (LAB-25 oracle), `harmonic-oscillator.js` (LAB-26
+  oracle), `ballistic-trajectory.js` (LAB-27), `motor-speed-regulator.js`
+  (LAB-28), `pid-controller.js` (LAB-29 oracle), `plc-controller.js`
+  (LAB-30), `cnc-motion-controller.js` (LAB-31 oracle) and `line-follower.js`
+  (LAB-32 oracle).
+- `cw-board/docs/BREADBOARD-ROADMAP.md` and `docs/BREADBOARD-LABS.md` now
+  distinguish the real `BoardImpl` benches from these oracles; LAB-19,
+  LAB-22..24, LAB-27, LAB-28 and LAB-30 remain kinetic/circuit integration
+  open, and the six real benches await merge/UI fixture integration.

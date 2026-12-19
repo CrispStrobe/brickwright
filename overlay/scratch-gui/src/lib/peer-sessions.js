@@ -24,7 +24,7 @@ let indicator = null;
 const native = () => window.__TAURI__ && window.__TAURI__.core;
 const invoke = (name, args) => native().invoke(name, args);
 const vm = () => window.__brickwrightStore?.getState()?.scratchGui?.vm;
-const title = () => window.__brickwrightStore?.getState()?.scratchGui?.projectTitle || 'Brickwright project';
+const title = () => window.__brickwrightStore?.getState()?.scratchGui?.projectTitle || 'CrispWright project';
 const alertError = error => {
     const message = String(error?.message || error);
     if (statusLine) statusLine.textContent = message;

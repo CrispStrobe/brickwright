@@ -10,7 +10,7 @@ Open the application menus with **⋯** if they are hidden in the compact layout
    **Edit → CAD tools → Shapes…** to add a primitive, then use **Move tool**
    to position it. **Fit model in view** brings the assembly into view.
 2. To start from an existing part, use **File → Model library…** or
-   **File → Import STL or STEP into CAD…**. To reopen an editable Brickwright CAD
+   **File → Import STL or STEP into CAD…**. To reopen an editable CrispWright CAD
    design, use **File → Open CAD design…** and select its `.bcad` file.
 3. Use **File → Save CAD design (.bcad)…** for the editable CAD design.
    Use **Export CAD model…** for geometry interchange.

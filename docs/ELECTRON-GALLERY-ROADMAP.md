@@ -22,15 +22,15 @@ sound, teaching functionality or language coverage is acceptable for
 an existing target. Do not silently downgrade an edition to make it fit.
 
 Existing implementation stacks (unmerged at planning time):
-[#2646](https://github.com/CrispStrobe/brickwright/pull/2646) →
-[#2648](https://github.com/CrispStrobe/brickwright/pull/2648) →
-[#2653](https://github.com/CrispStrobe/brickwright/pull/2653) →
-[#2655](https://github.com/CrispStrobe/brickwright/pull/2655) →
-[#2657](https://github.com/CrispStrobe/brickwright/pull/2657);
+[#2646](https://github.com/CrispStrobe/crispwright/pull/2646) →
+[#2648](https://github.com/CrispStrobe/crispwright/pull/2648) →
+[#2653](https://github.com/CrispStrobe/crispwright/pull/2653) →
+[#2655](https://github.com/CrispStrobe/crispwright/pull/2655) →
+[#2657](https://github.com/CrispStrobe/crispwright/pull/2657);
 the BASIC II fork of #2648 runs through
-[#2650](https://github.com/CrispStrobe/brickwright/pull/2650) →
-[#2654](https://github.com/CrispStrobe/brickwright/pull/2654) →
-[#2656](https://github.com/CrispStrobe/brickwright/pull/2656).
+[#2650](https://github.com/CrispStrobe/crispwright/pull/2650) →
+[#2654](https://github.com/CrispStrobe/crispwright/pull/2654) →
+[#2656](https://github.com/CrispStrobe/crispwright/pull/2656).
 Integrate and qualify both stacks without changing unrelated ownership.
 
 ## EGallery-01 — Shared catalogue and variants

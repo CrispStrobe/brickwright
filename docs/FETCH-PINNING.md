@@ -118,7 +118,7 @@ the live tree before landing: `bw-circuit-ui` and `bw-board` both match their pi
 `overlay/scratch-gui/src/lib/offline-assets.js` fetches
 
 ```
-https://github.com/CrispStrobe/brickwright/releases/download/library-pack-v1/brickwright-library.zip
+https://github.com/CrispStrobe/crispwright/releases/download/library-pack-v1/brickwright-library.zip
 ```
 
 A release **tag** is movable and a release **asset** can be deleted and re-uploaded under the
@@ -254,7 +254,7 @@ not ok 5 - every content-fetch site is in the declared census, and every census 
     file with its class and, if it is `waived`, the reason it cannot be sha-addressed:
     + actual - expected
     + [
-    +   'scripts/integrate.mjs  [raw]  raw.githubusercontent.com/CrispStrobe/bw-board/master/src/index.js'
+    +   'scripts/integrate.mjs  [raw]  raw.githubusercontent.com/CrispStrobe/cw-board/master/src/index.js'
     + ]
     - []
 ```

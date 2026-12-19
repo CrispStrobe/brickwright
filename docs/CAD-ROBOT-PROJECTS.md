@@ -422,7 +422,7 @@ between solves. It still uses the same matrix entries, pivot rules,
 and event times. All 82 targeted tests passed on Board's mainline,
 including scope loads, netlist replacement, sparse pattern changes,
 and current conservation.
-[Board mainline](https://github.com/CrispStrobe/bw-board/commit/a03b03640b61156893906788652f1307e81fc7b7)
+[Board mainline](https://github.com/CrispStrobe/cw-board/commit/a03b03640b61156893906788652f1307e81fc7b7)
 
 A paired Chrome comparison kept the Jolt 5.7.0 module, models, and 600
 ticks identical. Atlas's non-mechanical work fell from 1.70 to 1.58 ms
@@ -432,7 +432,7 @@ All motion and electrical traces matched exactly. Overall throughput
 varied with worker scheduling during the runs. The browser tests used
 the two Board changes applied to Lite's existing Board pin, with
 no other Board changes.
-[Tested Board backport](https://github.com/CrispStrobe/bw-board/commit/c908e55d)
+[Tested Board backport](https://github.com/CrispStrobe/cw-board/commit/c908e55d)
 
 Separately, the upstream single-box SIMD backport passed 653 native
 cases and preserved both coupled traces. It made Atlas's mechanical
@@ -466,7 +466,7 @@ rollback also saves only populated maps while still clearing every map
 it restores. All 45 targeted Board tests passed, including the boundary
 between the two index paths, sparse refactorization, and current
 conservation.
-[Board mainline](https://github.com/CrispStrobe/bw-board/commit/032290ad)
+[Board mainline](https://github.com/CrispStrobe/cw-board/commit/032290ad)
 
 Chrome replayed 600 ticks in each run order, comparing the new code
 with the earlier terminal-index and buffer-reuse candidate on the same
@@ -474,7 +474,7 @@ Jolt 5.7.0 build. Both robots' motion and electrical traces matched
 exactly. Atlas's host time fell from 2.21 to 2.13 ms and from 2.29 to
 2.15 ms per tick. Scout's fell from 1.18 to 1.12 ms and from 1.39 to
 1.31 ms. The test covers the real Circuit engine and CAD worker.
-[Board backport for the Lite pin](https://github.com/CrispStrobe/bw-board/commit/22b14d5e)
+[Board backport for the Lite pin](https://github.com/CrispStrobe/cw-board/commit/22b14d5e)
 
 The CAD clock candidate schedules program continuation with browser
 message tasks. The task boundary still lets the VM's promise
@@ -489,7 +489,7 @@ the runs. After subtracting the instrumented work, mean overhead was
 0.55 to 0.38 ms per tick in one order and 0.41 to 0.42 ms in reverse.
 The results do not establish a repeatable clock-specific throughput
 gain, so this change remains a candidate.
-[CAD clock candidate](https://github.com/CrispStrobe/brickwright/commit/195502ee0)
+[CAD clock candidate](https://github.com/CrispStrobe/crispwright/commit/195502ee0)
 
 ### Sparse numeric refactorization
 
@@ -497,8 +497,8 @@ The Board solver now precomputes the pivot-order row indices when it
 factors a matrix and reuses its zeroed scatter buffer for subsequent
 same-pattern numeric refactors. Pivot selection and row traversal
 order are unchanged. All 51 targeted tests passed on Board's mainline.
-[Board change](https://github.com/CrispStrobe/bw-board/commit/e21e2dae)
-[Backport tested against Lite's Board pin](https://github.com/CrispStrobe/bw-board/commit/b1e71df9)
+[Board change](https://github.com/CrispStrobe/cw-board/commit/e21e2dae)
+[Backport tested against Lite's Board pin](https://github.com/CrispStrobe/cw-board/commit/b1e71df9)
 
 On a 20-row, 29-entry matrix recorded during an accepted Atlas
 refactor, seven alternating Node trials measured a median of 1.16 µs
@@ -513,7 +513,7 @@ matrix fell from 0.31 to 0.17 µs, but Atlas's host time rose from 2.09
 to 2.46 ms per tick in one browser order and fell from 2.12 to 1.93 ms
 in reverse. Both robot traces matched. That experiment remains on
 its candidate branch.
-[CSC layout candidate](https://github.com/CrispStrobe/bw-board/commit/ab11f876)
+[CSC layout candidate](https://github.com/CrispStrobe/cw-board/commit/ab11f876)
 
 Both robots also passed the local full Chrome GUI proof with SDK
 `7760321`, the Jolt 5.7 SIMD override, and the new Board refactor
@@ -554,7 +554,7 @@ value.
 
 ### Circuit stamping setup
 
-[bw-board master](https://github.com/CrispStrobe/bw-board/commit/1d8699a81f1864d8708f6bbe516ef8179b07eef3)
+[bw-board master](https://github.com/CrispStrobe/cw-board/commit/1d8699a81f1864d8708f6bbe516ef8179b07eef3)
 now reuses the static solver classifications, resolves each device's
 terminal map once per stamp, and only copies a drive map when an
 explicit rail actually suppresses an opted-in board supply. All 85
@@ -584,7 +584,7 @@ at 0.325× in a single run. That sample has no paired baseline.
 
 ### Live circuit option allocation
 
-[Board source](https://github.com/CrispStrobe/bw-board/commit/2a15e76fca1efcd253d5aa7c44c450011e47a012)
+[Board source](https://github.com/CrispStrobe/cw-board/commit/2a15e76fca1efcd253d5aa7c44c450011e47a012)
 now builds the live solver options once and adds warm-start fields only
 when applicable. This removes the compatibility build's object-spread
 copies from the main solve path. All 50 focused tests passed on the
@@ -950,7 +950,7 @@ netlist. Each electrical substep still reads current rail settings and
 uses the same event timing and capacitor math. With zero capacitors and
 all rails already at the front of the voltage map, non-rail entries stay
 in place. Replacing the netlist rebuilds the lookup.
-[Board source](https://github.com/CrispStrobe/bw-board/commit/dfcbd548afca66eec12ef166ec0a20b9fc8799d9)
+[Board source](https://github.com/CrispStrobe/cw-board/commit/dfcbd548afca66eec12ef166ec0a20b9fc8799d9)
 
 Paired Chrome worker comparisons used the same CAD worker and Jolt 5.7
 SIMD bytes. Each run advanced 600 coupled ticks. The sampled motion, net
@@ -980,7 +980,7 @@ The MNA solver keeps a flat table of Newton checkpoints and copies a
 shared solution vector once per checkpoint. Restoring a checkpoint still
 returns independent vectors. The solver constructs return objects directly
 and keeps the same optional diagnostic fields and fallback rules.
-[Board source](https://github.com/CrispStrobe/bw-board/commit/ae6f226e0020154e602a146de3c0a70a7157f339)
+[Board source](https://github.com/CrispStrobe/cw-board/commit/ae6f226e0020154e602a146de3c0a70a7157f339)
 
 The paired Chrome worker test used the same CAD worker and Jolt 5.7 SIMD
 bytes. It matched all sampled voltages, shaft readings, poses and restart
@@ -1013,7 +1013,7 @@ Netlist edits and finite scope loads replace the solver arrays. Resistance
 measurements and reference selection for batteries and supplies keep their
 existing paths. Per-solve voltage source rows and intrinsic transistor
 nodes still use the current circuit conditions.
-[Board source](https://github.com/CrispStrobe/bw-board/commit/3dc119b42f0bd20f52ed5e65cb67b81471a99448)
+[Board source](https://github.com/CrispStrobe/cw-board/commit/3dc119b42f0bd20f52ed5e65cb67b81471a99448)
 
 Both matched Chrome worker orders used the same CAD worker and Jolt 5.7
 SIMD bytes. Each run advanced 600 coupled ticks. The sampled net voltages,
@@ -1048,7 +1048,7 @@ independent voltage sources, capacitors, and parts that may require a
 voltage row. Each solve still reads current component parameters before
 assigning rows. Netlist and scope-load changes replace the lists along
 with the underlying topology.
-[Board source](https://github.com/CrispStrobe/bw-board/commit/36210dabe979d8829b0f93c5cf5dafb6200e5b99)
+[Board source](https://github.com/CrispStrobe/cw-board/commit/36210dabe979d8829b0f93c5cf5dafb6200e5b99)
 
 Both Chrome worker orders matched all sampled voltages, shaft readings,
 motion and restart frames over 600 ticks per run. Solve counts were
@@ -1074,7 +1074,7 @@ Atlas and Scout wire the Uno's automatic 5 V supply fallback to an
 explicit ideal rail. The solver now skips that fallback during the drive's
 normal net lookup. This avoids copying the drive table for drive-only boards.
 Registered stamp callbacks still receive the filtered state.
-[Board source](https://github.com/CrispStrobe/bw-board/commit/2ab1589777ae71d3aae68d23bf4ebfb8247121b7)
+[Board source](https://github.com/CrispStrobe/cw-board/commit/2ab1589777ae71d3aae68d23bf4ebfb8247121b7)
 
 The sampled voltages, shaft readings, motion and restart frames matched
 exactly across 600 coupled ticks per run in both Chrome worker orders.
@@ -1101,7 +1101,7 @@ The bindings are rebuilt with the netlist. Each solve still uses the
 current GPIO mode, level and logic voltage, and the model keeps ownership
 of its supply terminals. A regression test covers both snapshot restore
 and reusing a device ID with different wiring.
-[Board source](https://github.com/CrispStrobe/bw-board/commit/d98b7dd23fc5888f9515b1fd5cce83f73ef28c6a)
+[Board source](https://github.com/CrispStrobe/cw-board/commit/d98b7dd23fc5888f9515b1fd5cce83f73ef28c6a)
 
 All 119 focused tests passed. A focused Chrome benchmark used both
 robot circuits, with repeated writes to six pins over 120,000
@@ -1596,7 +1596,7 @@ All 61 focused tests passed, including H-bridge motion, GPIO, current
 conservation, reference rails, Newton budget and Microtronic scheduling.
 Brickwright currently pins Board `cc18f3c8` and CAD SDK `f0136b8`.
 Sustained 1× qualification for the shipping application remains open.
-[Board source](https://github.com/CrispStrobe/bw-board/commit/34306ce3fa8facd370c8859ddae4bc85abe4c84a)
+[Board source](https://github.com/CrispStrobe/cw-board/commit/34306ce3fa8facd370c8859ddae4bc85abe4c84a)
 
 ### Skip seam repair for closed collision hulls
 

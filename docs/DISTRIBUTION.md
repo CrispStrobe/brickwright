@@ -18,7 +18,7 @@ GPL/AGPL oracle code stays outside the product entirely.
 
 ## Licensing
 
-Brickwright's application code is **BSD-3-Clause**. The shipped dependency
+CrispWright's application code is **BSD-3-Clause**. The shipped dependency
 set is open source under BSD-3-Clause, Apache-2.0, MIT and MPL-2.0 — **no GPL or
 AGPL code is bundled**. [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md) has the
 exact file-and-package inventory.
@@ -26,7 +26,7 @@ exact file-and-package inventory.
 ### Why this base
 
 The Scratch Foundation relicensed its whole stack from BSD-3-Clause to AGPL-3.0
-on 2024-11-25 (scratch-gui commit `3de24da0`). Brickwright pins the **last
+on 2024-11-25 (scratch-gui commit `3de24da0`). CrispWright pins the **last
 BSD-3 commit** of each component:
 
 | Component | Pin | License |
@@ -71,15 +71,15 @@ This was established by re-runnable checks, not by trust:
 
 ### How this differs from mainline Brickwright and from TurboWarp
 
-Brickwright freezes a BSD-licensed Scratch stack (so upstream security and
+CrispWright freezes a BSD-licensed Scratch stack (so upstream security and
 compatibility fixes must be ported deliberately) and does **not** use
 TurboWarp's compiler or addon system. In exchange it ships its own electronics,
 debugger, lesson and native-device layers — including direct LEGO Bluetooth —
-without depending on TurboWarp. Brickwright is not a TurboWarp fork.
+without depending on TurboWarp. CrispWright is not a TurboWarp fork.
 
 ### Trademarks
 
-Brickwright is an independent project. **Not affiliated with or endorsed
+CrispWright is an independent project. **Not affiliated with or endorsed
 by Scratch, MIT, the LEGO Group, STC, Arduino, or Raspberry Pi, nor by the makers of the
 circuit file formats the Circuit tab imports and exports (KiCad, EasyEDA, EAGLE,
 LTspice). All trademarks belong to their owners.** It is likewise not authorized
@@ -88,7 +88,7 @@ it names for compatibility.
 
 In particular, **LEGO®, MINDSTORMS, SPIKE, WeDo, BOOST, Powered Up and Technic
 are trademarks of the LEGO Group, which does not sponsor, authorize or endorse
-this project.** Brickwright uses these names only to identify the LEGO
+this project.** CrispWright uses these names only to identify the LEGO
 products it supports. The virtual SPIKE hub is an independent reimplementation
 and bundles no LEGO firmware (the LEGO MINDSTORMS MicroPython firmware that
 real-hardware USB use requires is supplied by the user). Scratch is a trademark of the Scratch Foundation / MIT;

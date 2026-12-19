@@ -132,12 +132,12 @@ The tested implementation is Brickwright `1512f923b42d64ab13dfdba969ef02fc1591bc
 
 | Check | Actual result | Evidence |
 | --- | --- | --- |
-| NMOS CPU reference vectors | 1,510,000 / 1,510,000 passed | [Engine qualification and reproducible harness](https://github.com/CrispStrobe/bw-board/blob/e834b270cd21ca90be4407610566cdd75750168d/docs/KIM1.md#cpu-qualification-and-tests) |
+| NMOS CPU reference vectors | 1,510,000 / 1,510,000 passed | [Engine qualification and reproducible harness](https://github.com/CrispStrobe/cw-board/blob/e834b270cd21ca90be4407610566cdd75750168d/docs/KIM1.md#cpu-qualification-and-tests) |
 | Focused engine and electrical-circuit tests | 26 passed, 0 failed, 0 skipped | [Supplier receipt](receipts/2026-11-25-kim1-ui.json) |
 | UI integration tests | 10 passed, 0 failed, 0 skipped | [Supplier receipt](receipts/2026-11-25-kim1-ui.json) |
-| Actual CircuitDesigner Chromium interaction | All 11 groups passed | [Upstream run](https://github.com/CrispStrobe/bw-circuit-ui/actions/runs/45706138128) |
-| Brickwright source suite | 179 passed, 0 failed, 0 skipped | [App job](https://github.com/CrispStrobe/brickwright/actions/runs/45709736264/job/139540746767) |
-| Built Brickwright application in Chromium | All 5 groups passed | [App receipt](receipts/2026-11-25-kim1-app.json), [app job](https://github.com/CrispStrobe/brickwright/actions/runs/45709736264/job/139540746767) |
+| Actual CircuitDesigner Chromium interaction | All 11 groups passed | [Upstream run](https://github.com/CrispStrobe/cw-circuit-ui/actions/runs/45706138128) |
+| Brickwright source suite | 179 passed, 0 failed, 0 skipped | [App job](https://github.com/CrispStrobe/crispwright/actions/runs/45709736264/job/139540746767) |
+| Built Brickwright application in Chromium | All 5 groups passed | [App receipt](receipts/2026-11-25-kim1-app.json), [app job](https://github.com/CrispStrobe/crispwright/actions/runs/45709736264/job/139540746767) |
 
 The CPU oracle checks registers, final RAM and instruction cycle totals for 10,000 generated cases per documented opcode. It does not grade every bus transaction or asynchronous interrupt timing.
 
@@ -160,4 +160,4 @@ The sole ordinary engine-test failure is present on the exact pre-KIM base as we
 
 Both fail `test/multimeter-chain.test.mjs:163`, current mode `A`: expected digits `0 9 7`, actual `0 9 2`. The candidate adds exactly 26 passing KIM tests. See the [comparison receipt and original run links](receipts/2026-11-25-kim1-engine-ci-comparison.json).
 
-The feature code remains on `feat/kim1-circuits` in all three repositories, with [engine PR #771](https://github.com/CrispStrobe/bw-board/pull/771) and [UI PR #176](https://github.com/CrispStrobe/bw-circuit-ui/pull/176). No feature merge, deployment or release qualification is claimed. Landing must still satisfy the repository's upstream-default and exact-pin qualification rules.
+The feature code remains on `feat/kim1-circuits` in all three repositories, with [engine PR #771](https://github.com/CrispStrobe/cw-board/pull/771) and [UI PR #176](https://github.com/CrispStrobe/cw-circuit-ui/pull/176). No feature merge, deployment or release qualification is claimed. Landing must still satisfy the repository's upstream-default and exact-pin qualification rules.
