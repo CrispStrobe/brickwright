@@ -1820,9 +1820,9 @@ Both unchanged archive snapshots compile in pinned MakeCode.
 The four new replays matched 55 RGB frames against pinned MakeCode.
 The prior switch replays matched another 27 frames, and all 254 probe
 tests passed. The full audit preserved all 381 native smoke passes
-and their frame hashes across 1,199 archived snapshots. The other
-changed diagnostic now points to the unsupported `TileMap` annotation
-in `marcelliusweave/exp` rather than its enclosing declaration.
+and their frame hashes across 1,199 archived snapshots. The diagnostic
+in `marcelliusweave/exp` now identifies the unsupported `TileMap`
+annotation at line 3.
 VPS evidence is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-ordered-locals-qualification/`.
 
