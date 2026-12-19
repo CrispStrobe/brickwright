@@ -1,6 +1,6 @@
 # x86 loading scope in Lite
 
-Use [the GUI recipe](I80386-GUI.md) for the actual local-file fields and screen controls. The [bw-board loading guide](https://github.com/CrispStrobe/bw-board/blob/master/docs/X86-LOADING-GUIDE.md) describes the distinct Node CLI loaders and the architecture/backend boundaries. Public software examples use freely licensed or freeware guests, including FreeDOS, ELKS, xv6 and owned fixtures. MIT-released DOS versions remain valid free-software examples; their licensing does not apply to unrelated commercial releases or game data.
+Use [the GUI recipe](I80386-GUI.md) for the actual local-file fields and screen controls. The [bw-board loading guide](https://github.com/CrispStrobe/cw-board/blob/master/docs/X86-LOADING-GUIDE.md) describes the distinct Node CLI loaders and the architecture/backend boundaries. Public software examples use freely licensed or freeware guests, including FreeDOS, ELKS, xv6 and owned fixtures. MIT-released DOS versions remain valid free-software examples; their licensing does not apply to unrelated commercial releases or game data.
 
 ## Formats and execution paths
 

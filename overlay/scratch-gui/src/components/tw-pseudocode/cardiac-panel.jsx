@@ -31,12 +31,12 @@ const COPY = {
         correct: 'Your prediction matches.', different: 'Compare your prediction with the actual state below.',
         missing: 'Enter both predictions as decimal integers.', invalid: 'Use a two-digit PC and a signed four-digit accumulator.',
         waitPrediction: 'No instruction completed. Add an input card if the machine is waiting.',
-        reference: 'Instruction guide', original: 'Original opcode order · Brickwright CARDIAC v1',
+        reference: 'Instruction guide', original: 'Original opcode order · CrispWright CARDIAC v1',
         mappings: ['INP: read a card into memory', 'CLA: load memory into ACC', 'ADD: add memory to ACC', 'TAC: branch if ACC < 0',
             'SFT: shift left, then right (decimal)', 'OUT: output a memory word', 'STO: store ACC’s low three digits',
             'SUB: subtract memory from ACC', 'JMP: save return in 99, then jump', 'HRS: halt and set PC to operand'],
         limits: 'Memory holds −999…999; ACC holds −9999…9999. Overflow keeps the low digits. An empty reader waits without inventing a zero. Negative instruction words are skipped.',
-        clearOutput: 'Clear output tray', error: 'CARDIAC', loaded: 'Loaded program', modern: 'Modern Brickwright I/O adapter',
+        clearOutput: 'Clear output tray', error: 'CARDIAC', loaded: 'Loaded program', modern: 'Modern CrispWright I/O adapter',
         threshold: 'Night-light: sample < 500 → 001; sample ≥ 500 → 000.', value: 'Cell value (−999…999)'
     },
     de: {
@@ -62,12 +62,12 @@ const COPY = {
         correct: 'Deine Vorhersage stimmt.', different: 'Vergleiche deine Vorhersage mit dem tatsächlichen Zustand unten.',
         missing: 'Gib beide Vorhersagen als dezimale ganze Zahlen ein.', invalid: 'Verwende einen zweistelligen PC und einen vorzeichenbehafteten vierstelligen Akkumulator.',
         waitPrediction: 'Kein Befehl abgeschlossen. Lege eine Karte ein, falls die Maschine wartet.',
-        reference: 'Befehlsübersicht', original: 'Originale Opcode-Reihenfolge · Brickwright CARDIAC v1',
+        reference: 'Befehlsübersicht', original: 'Originale Opcode-Reihenfolge · CrispWright CARDIAC v1',
         mappings: ['INP: Karte in den Speicher lesen', 'CLA: Speicher nach ACC laden', 'ADD: Speicher zu ACC addieren', 'TAC: springen, falls ACC < 0',
             'SFT: dezimal nach links, dann rechts schieben', 'OUT: ein Speicherwort ausgeben', 'STO: die letzten drei ACC-Ziffern speichern',
             'SUB: Speicher von ACC subtrahieren', 'JMP: Rücksprung in 99 speichern und springen', 'HRS: anhalten und PC auf Operand setzen'],
         limits: 'Speicher: −999…999; ACC: −9999…9999. Bei Überlauf bleiben die letzten Ziffern. Ein leerer Leser wartet ohne erfundene Null. Negative Befehlswörter werden übersprungen.',
-        clearOutput: 'Ausgabeablage leeren', error: 'CARDIAC', loaded: 'Geladenes Programm', modern: 'Moderner Brickwright-I/O-Adapter',
+        clearOutput: 'Ausgabeablage leeren', error: 'CARDIAC', loaded: 'Geladenes Programm', modern: 'Moderner CrispWright-I/O-Adapter',
         threshold: 'Nachtlicht: Messwert < 500 → 001; Messwert ≥ 500 → 000.', value: 'Zellwert (−999…999)'
     }
 };

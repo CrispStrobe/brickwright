@@ -6,7 +6,7 @@ import styles from './starter-journeys.css';
 
 const COPY = {
     en: {
-        eyebrow: 'Welcome to Brickwright',
+        eyebrow: 'Welcome to CrispWright',
         heading: 'What would you like to make?',
         intro: 'Build circuits. Program machines. See how they work.',
         detail: 'Choose a working starter project. You can change everything and open this screen again from Settings.',
@@ -16,10 +16,10 @@ const COPY = {
         cancelled: 'Opening the starter was cancelled.',
         failed: 'The starter project could not be opened.',
         trademarks: 'LEGO®, SPIKE™ and Technic™ are trademarks of the LEGO Group, which does not ' +
-            'sponsor, authorize or endorse Brickwright.'
+            'sponsor, authorize or endorse CrispWright.'
     },
     de: {
-        eyebrow: 'Willkommen bei Brickwright',
+        eyebrow: 'Willkommen bei CrispWright',
         heading: 'Was möchtest du machen?',
         intro: 'Baue Schaltungen. Programmiere Maschinen. Verstehe, wie sie funktionieren.',
         detail: 'Wähle ein fertiges Startprojekt. Du kannst alles verändern und diesen Dialog später ' +
@@ -29,7 +29,7 @@ const COPY = {
         loading: 'Startprojekt wird geöffnet…',
         cancelled: 'Das Öffnen des Startprojekts wurde abgebrochen.',
         failed: 'Das Startprojekt konnte nicht geöffnet werden.',
-        trademarks: 'LEGO®, SPIKE™ und Technic™ sind Marken der LEGO Gruppe, die Brickwright weder ' +
+        trademarks: 'LEGO®, SPIKE™ und Technic™ sind Marken der LEGO Gruppe, die CrispWright weder ' +
             'unterstützt noch autorisiert oder empfiehlt.'
     }
 };

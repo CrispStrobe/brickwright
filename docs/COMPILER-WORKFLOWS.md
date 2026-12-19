@@ -86,7 +86,7 @@ covers using Cowgol's host stages and linking directly for a guest machine.
 
 [CrispLogo](https://github.com/CrispStrobe/CrispLogo)'s compiler, `logoc`,
 has a compact C89 target: a console subset of Logo with procedures, words
-and checked integers from −32767 to 32767. Brickwright's ACK package
+and checked integers from −32767 to 32767. CrispWright's ACK package
 compiles that C for the EM interpreters and the retro guests. Code has no
 Logo profile for this route yet; use the terminal.
 
@@ -98,7 +98,7 @@ cmake --preset=host -DCMAKE_C_COMPILER=clang
 cmake --build --preset=host --target logoc
 ```
 
-Then compile a Logo program to C89 and build and run it with Brickwright.
+Then compile a Logo program to C89 and build and run it with CrispWright.
 CrispLogo's `tests/fixtures/compiler/compact-console.lgo` is a good first
 program:
 
@@ -259,7 +259,7 @@ It omits unsupported types, out-of-scope variables and declarations on or
 after the paused line. Missing or unsupported debug metadata leaves the
 console runnable with instruction-level controls.
 
-## Open the right output in Brickwright
+## Open the right output in CrispWright
 
 | Artifact | Where to open it |
 | --- | --- |

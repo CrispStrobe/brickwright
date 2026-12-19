@@ -1,4 +1,4 @@
-# Brickwright documentation
+# CrispWright documentation
 
 | I want to… | Read |
 | --- | --- |
@@ -38,9 +38,9 @@
 
 ## Related projects
 
-The [Brickwright README](../README.md#build-and-contribute) links the shared
+The [CrispWright README](../README.md#build-and-contribute) links the shared
 board, circuit, conversion, and compiler repositories. Use their manuals
-when working directly with those projects. Use the Brickwright guides for
+when working directly with those projects. Use the CrispWright guides for
 the routes exposed in the editor and CLI.
 
 ## Engineering references

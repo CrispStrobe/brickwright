@@ -192,7 +192,7 @@ export function createIndexedDbMachineStore(opts = {}) {
             };
             req.onblocked = () => {
                 abandoned = true;
-                reject(new Error('Machine library is blocked. Close other Brickwright windows and retry.'));
+                reject(new Error('Machine library is blocked. Close other CrispWright windows and retry.'));
             };
             req.onupgradeneeded = () => {
                 if (abandoned) {

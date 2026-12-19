@@ -3,9 +3,9 @@
 ## Result and exact source
 
 The combined implementation at
-[`59f079bfa0b890a37701334a1de36f0a9b115458`](https://github.com/CrispStrobe/brickwright/commit/59f079bfa0b890a37701334a1de36f0a9b115458)
+[`59f079bfa0b890a37701334a1de36f0a9b115458`](https://github.com/CrispStrobe/crispwright/commit/59f079bfa0b890a37701334a1de36f0a9b115458)
 passed all seven jobs in
-[CrispBASIC run 46125708968](https://github.com/CrispStrobe/brickwright/actions/runs/46125708968),
+[CrispBASIC run 46125708968](https://github.com/CrispStrobe/crispwright/actions/runs/46125708968),
 completed **28 November 2026 at 09:36:33 CET**. The workflow recorded **900
 passing test executions**, with zero failures, cancellations or skipped tests.
 Shared tests run on several platforms; this is an execution count, not a claim
@@ -18,10 +18,10 @@ not merge any repository's default branch.
 
 | Repository / role | Saved feature branch | Qualified implementation |
 | --- | --- | --- |
-| Brickwright integration | [`feature/crispbasic-portable-simulators-20261128`](https://github.com/CrispStrobe/brickwright/tree/feature/crispbasic-portable-simulators-20261128) | `59f079bfa0b890a37701334a1de36f0a9b115458` |
-| Board profiles | [`feature/crispbasic-machine-profiles-20261128`](https://github.com/CrispStrobe/bw-board/tree/feature/crispbasic-machine-profiles-20261128) | `8be0fbc8e91f1ed2cebb26883210efceef9234cc` |
+| Brickwright integration | [`feature/crispbasic-portable-simulators-20261128`](https://github.com/CrispStrobe/crispwright/tree/feature/crispbasic-portable-simulators-20261128) | `59f079bfa0b890a37701334a1de36f0a9b115458` |
+| Board profiles | [`feature/crispbasic-machine-profiles-20261128`](https://github.com/CrispStrobe/cw-board/tree/feature/crispbasic-machine-profiles-20261128) | `8be0fbc8e91f1ed2cebb26883210efceef9234cc` |
 | Pseudocode compiler | [`feature/crispbasic-roundtrip-20261128`](https://github.com/CrispStrobe/sb3-creator/tree/feature/crispbasic-roundtrip-20261128) | `2c991d9a590d189eaad66c96951d4815a9f34e29` |
-| Standalone runtime, incorporated into integration | [`feature/crispbasic-runtime-ports-20261128`](https://github.com/CrispStrobe/brickwright/tree/feature/crispbasic-runtime-ports-20261128) | `597fc385277769c10c9c5791081b19002e638b6f` |
+| Standalone runtime, incorporated into integration | [`feature/crispbasic-runtime-ports-20261128`](https://github.com/CrispStrobe/crispwright/tree/feature/crispbasic-runtime-ports-20261128) | `597fc385277769c10c9c5791081b19002e638b6f` |
 
 The integrated runtime is `0.1.0-dev.7`. Its BBCSDL source remains pinned to
 `6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f`; `bw-circuit-ui` remains pinned to
@@ -35,13 +35,13 @@ earlier runtime-only checkpoint.
 
 | Job | Passing executions | Scope |
 | --- | ---: | --- |
-| [Native ARM64](https://github.com/CrispStrobe/brickwright/actions/runs/46125708968/job/140919726773) | 159 | 117 source-preparation checks and 42 real native runtime/CLI checks on Linux ARM64 |
-| [Native x64](https://github.com/CrispStrobe/brickwright/actions/runs/46125708968/job/140919726942) | 159 | The same 117 source and 42 native checks on Linux x64 |
-| [WASM and integration](https://github.com/CrispStrobe/brickwright/actions/runs/46125708968/job/140919726918) | 526 | 162 WASM, 10 native/WASM parity, 18 engine-browser, 292 Brickwright integration, 30 ownership/CAD and 14 focused GUI-browser checks |
-| [Portable CLI, Linux ARM64](https://github.com/CrispStrobe/brickwright/actions/runs/46125708968/job/140921222659) | 15 | Real Node CLI execution of the downloaded shared WASM artifact |
-| [Portable CLI, macOS 15 ARM64](https://github.com/CrispStrobe/brickwright/actions/runs/46125708968/job/140921222678) | 15 | Real Node CLI execution of the same WASM artifact |
-| [Portable CLI, Windows Server 2025 x64](https://github.com/CrispStrobe/brickwright/actions/runs/46125708968/job/140921222769) | 14 | Real Node CLI execution of the same WASM artifact; POSIX-signal cases are outside this platform's suite |
-| [Complete production editor](https://github.com/CrispStrobe/brickwright/actions/runs/46125708968/job/140921222677) | 12 | Full flagged webpack build, emitted-asset authentication and actual Chromium interaction |
+| [Native ARM64](https://github.com/CrispStrobe/crispwright/actions/runs/46125708968/job/140919726773) | 159 | 117 source-preparation checks and 42 real native runtime/CLI checks on Linux ARM64 |
+| [Native x64](https://github.com/CrispStrobe/crispwright/actions/runs/46125708968/job/140919726942) | 159 | The same 117 source and 42 native checks on Linux x64 |
+| [WASM and integration](https://github.com/CrispStrobe/crispwright/actions/runs/46125708968/job/140919726918) | 526 | 162 WASM, 10 native/WASM parity, 18 engine-browser, 292 Brickwright integration, 30 ownership/CAD and 14 focused GUI-browser checks |
+| [Portable CLI, Linux ARM64](https://github.com/CrispStrobe/crispwright/actions/runs/46125708968/job/140921222659) | 15 | Real Node CLI execution of the downloaded shared WASM artifact |
+| [Portable CLI, macOS 15 ARM64](https://github.com/CrispStrobe/crispwright/actions/runs/46125708968/job/140921222678) | 15 | Real Node CLI execution of the same WASM artifact |
+| [Portable CLI, Windows Server 2025 x64](https://github.com/CrispStrobe/crispwright/actions/runs/46125708968/job/140921222769) | 14 | Real Node CLI execution of the same WASM artifact; POSIX-signal cases are outside this platform's suite |
+| [Complete production editor](https://github.com/CrispStrobe/crispwright/actions/runs/46125708968/job/140921222677) | 12 | Full flagged webpack build, emitted-asset authentication and actual Chromium interaction |
 | **Total** | **900** | **All seven jobs successful** |
 
 The production job authenticated **20 runtime assets against the packaging
@@ -58,8 +58,8 @@ The hosted run retained these artifacts:
 
 | Artifact | GitHub ID | Size | SHA-256 |
 | --- | --- | ---: | --- |
-| [WASM runtime](https://github.com/CrispStrobe/brickwright/actions/runs/46125708968/artifacts/15255483018) | `15255483018` | 123,092 bytes | `ba501e86095af3eeb56fbcb2e6bbdd24232c31750898882bc376038d41a03e18` |
-| [Production qualification evidence](https://github.com/CrispStrobe/brickwright/actions/runs/46125708968/artifacts/15255693031) | `15255693031` | 958,607 bytes | `851701820ca5465a77b5ba0e0c127a701b3bf71e815fb9e81de6cb8bee1bd992` |
+| [WASM runtime](https://github.com/CrispStrobe/crispwright/actions/runs/46125708968/artifacts/15255483018) | `15255483018` | 123,092 bytes | `ba501e86095af3eeb56fbcb2e6bbdd24232c31750898882bc376038d41a03e18` |
+| [Production qualification evidence](https://github.com/CrispStrobe/crispwright/actions/runs/46125708968/artifacts/15255693031) | `15255693031` | 958,607 bytes | `851701820ca5465a77b5ba0e0c127a701b3bf71e815fb9e81de6cb8bee1bd992` |
 
 The hashes above are GitHub artifact archive digests, not individual WASM or
 screenshot hashes. Artifact retention expires on 5 December 2026; the source,
@@ -73,7 +73,7 @@ with **375 tests, zero failures and zero skips**. This includes BOM/Unicode
 whitespace marker regressions. The `bw-board` profile change passed **94
 focused tests** for profile admission, registration, terminals, electrical
 drive/read and cleanup. The adopted board commit also passed its ordinary
-repository CI in [run 46123632767](https://github.com/CrispStrobe/bw-board/actions/runs/46123632767).
+repository CI in [run 46123632767](https://github.com/CrispStrobe/cw-board/actions/runs/46123632767).
 All steps in the test job passed; four optional vector/corpus jobs were skipped.
 
 An isolated full local production checkout at `59f079b` independently passed

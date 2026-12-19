@@ -85,7 +85,7 @@ BW_VERIFY_PSEUDOCODE_Z80_HOSTED=1 BW_VERIFY_PSEUDOCODE_RISCV_HOSTED=1 \
 ```
 
 The ATmega328P PDIP-28 and ESP8266 GPIO interface come from
-[bw-circuit-ui #192](https://github.com/CrispStrobe/bw-circuit-ui/pull/192).
+[bw-circuit-ui #192](https://github.com/CrispStrobe/cw-circuit-ui/pull/192).
 Each new Pseudocode lesson runs through the Scratch VM and the circuit
 solver with expected LED transitions. When opening a pin lesson in the
 app, require the correct chip, rail voltage, and visible Circuit Designer

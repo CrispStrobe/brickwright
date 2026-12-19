@@ -7,7 +7,7 @@ local execution evidence and a required hosted journey**. Owner-requested scope 
 product name, not a branding decision.
 This is the extension of [PLAN milestone 2](../notes/academy.md#milestone-2--examples-become-guided-lessons),
 not a replacement for existing lessons, examples, the editor, or the runtime
-and simulator tracks. [Implementation PR #1875](https://github.com/CrispStrobe/brickwright/pull/1875)
+and simulator tracks. [Implementation PR #1875](https://github.com/CrispStrobe/crispwright/pull/1875)
 adds the bounded trial and complete legacy catalogue validation. The
 [initial qualification receipt](academy-trial/2026-11-29/qualification.json),
 [composed qualification record](academy-trial/2026-11-29/composed-qualification.json)
@@ -106,8 +106,8 @@ and packaging contract is proven; package boundaries may be revisited then.
 
 Initial inspection used the indexed baseline 5890b43a. The follow-up source
 audit on 2026-11-29 checked main at
-[af27aee9](https://github.com/CrispStrobe/brickwright/tree/af27aee947ff7fd292c03e5e7d5dcd7ed951b30e).
-[PR #1855](https://github.com/CrispStrobe/brickwright/pull/1855) had already
+[af27aee9](https://github.com/CrispStrobe/crispwright/tree/af27aee947ff7fd292c03e5e7d5dcd7ed951b30e).
+[PR #1855](https://github.com/CrispStrobe/crispwright/pull/1855) had already
 merged as 8606edf9, including authored Code documents and owned console
 execution. Reuse that landed infrastructure; Academy integration, canonical
 CPython and platform qualification remain separate work. This is a source
@@ -124,7 +124,7 @@ pins, active claims and tests before implementation.
 | Existing lesson technical reviews | Detect whether named benches can produce claimed observations; readiness arms rather than completes measurement | Execute and verify actual Python examples, task solutions and incorrect controls; preserve distinction between availability, actions and evidence |
 | Existing progress | Local storage keyed by lesson ID and version; method and time per checkpoint | Import lazily/idempotently without declaring assessment success; keep original stored data until migration is verified |
 | [code-execution-session.js](../overlay/scratch-gui/src/lib/code-execution-session.js) and [workers](../overlay/scratch-gui/src/lib/code-execution-workers.js) | Owned worker session, run IDs, bounded output, timeout, input protocol, cancellation; explicitly not a security sandbox | Reuse execution/session ownership; extend via scoped adapters, no duplicate editor or worker lifecycle |
-| Authored-source integration on main via [#1855](https://github.com/CrispStrobe/brickwright/pull/1855) | Authored language/text, revision, runtime, target, projections and diagnostics; owned console execution | Extend the landed contract with Academy attempt ownership; coordinate remaining R/LP owners, preserve exact visible source and refused conversions, qualify each course route |
+| Authored-source integration on main via [#1855](https://github.com/CrispStrobe/crispwright/pull/1855) | Authored language/text, revision, runtime, target, projections and diagnostics; owned console execution | Extend the landed contract with Academy attempt ownership; coordinate remaining R/LP owners, preserve exact visible source and refused conversions, qualify each course route |
 | [LICENSE](../LICENSE), [third-party notices](../THIRD-PARTY-NOTICES.md), [model intake classifier](../scripts/lib/model-license.mjs) | Own code BSD-3-Clause; component-specific notices; model classifier admits some CC BY-SA | Separate stricter education intake allowlist; do not accidentally inherit SA policy or relicense supplier works |
 
 Milestone 2's historical count and lesson wave review remain intact. The

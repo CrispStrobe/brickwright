@@ -1179,8 +1179,8 @@ displayed the expected LCD, expander, DAC and EEPROM state.
 
 The micro:bit target follows the matching channels of a wired shifter
 when selecting GPIO feedback. The existing published LabWired engine
-runs the firmware. [Board source](https://github.com/CrispStrobe/bw-board/commit/5e2e2e65534d4488b1c5b6ac2b7e87594ed759e7) ·
-[Supplier CI](https://github.com/CrispStrobe/bw-board/actions/runs/49023902216)
+runs the firmware. [Board source](https://github.com/CrispStrobe/cw-board/commit/5e2e2e65534d4488b1c5b6ac2b7e87594ed759e7) ·
+[Supplier CI](https://github.com/CrispStrobe/cw-board/actions/runs/49023902216)
 
 | Firmware | SHA-256 |
 | --- | --- |
@@ -1218,8 +1218,8 @@ button/LED and motor wired regressions also passed.
 The release uses bw-board `bc368196`, bw-circuit-ui `ced511b`, and the
 LabWired TIMER correction at `8a05187`. The published WebAssembly SHA-256
 is `5db9d422b6b0896c5d87164e4fdb9bd3c4e54f8ebe5ef922147d8c48147589fe`.
-[Deterministic LabWired release](https://github.com/CrispStrobe/bw-board/releases/tag/labwired-wasm-8a051879) ·
-[bw-board release evidence](https://github.com/CrispStrobe/bw-board/actions/runs/49015803146)
+[Deterministic LabWired release](https://github.com/CrispStrobe/cw-board/releases/tag/labwired-wasm-8a051879) ·
+[bw-board release evidence](https://github.com/CrispStrobe/cw-board/actions/runs/49015803146)
 
 [Wired bench](../overlay/scratch-gui/native-examples/crisplib-microbit-v2-sensor-snapshots/circuit.json) ·
 [CrispLib device APIs, sources, and AVR-independent build recipe](https://github.com/CrispStrobe/CrispLib/blob/main/docs/microbit-v2-sensor-snapshots.md)
@@ -1817,7 +1817,7 @@ node scripts/verify-crisplib-stm32-gallery.mjs http://127.0.0.1:8618/ --pico --l
 
 Local Chromium 153.0.8010.12 opened and ran 25 Circuit cards, five
 per row in the table. The GUI source was Brickwright
-[`94f2dc3c`](https://github.com/CrispStrobe/brickwright/commit/94f2dc3c)
+[`94f2dc3c`](https://github.com/CrispStrobe/crispwright/commit/94f2dc3c)
 with the pinned LabWired `71be0f25`, Board `8318abe` and Circuit UI
 `cc1ff08`. The built GUI was served on loopback and requests outside that
 origin were blocked.
@@ -1848,7 +1848,7 @@ Brickwright `94f2dc3c` GUI bundle and its installed Board `8318abe`
 and Circuit UI `cc1ff08`. The standalone wired replays of the shipped
 HEX images also passed all 35 mixed-bus scenarios and all 30 I²C
 snapshot scenarios with the new engine and the same Board revision.
-[Verified engine assets](https://github.com/CrispStrobe/bw-board/releases/tag/labwired-wasm-2edfa4d6)
+[Verified engine assets](https://github.com/CrispStrobe/cw-board/releases/tag/labwired-wasm-2edfa4d6)
 
 The hosted deployment replay is still open.
 
@@ -1873,23 +1873,23 @@ the slave's drive changes on a net outside the fast path. The
 replay releases SCL and SDA separately and runs the rest of the
 example without analog probe reads. All five firmware variants passed
 all 35 wired replay cases with the fix.
-[Solver change and regression test](https://github.com/CrispStrobe/bw-board/commit/8318abe9663bd3fe2fafe81316e7f2903fd6a40b) ·
-[SDA recovery supplier CI](https://github.com/CrispStrobe/bw-board/actions/runs/49034505654)
+[Solver change and regression test](https://github.com/CrispStrobe/cw-board/commit/8318abe9663bd3fe2fafe81316e7f2903fd6a40b) ·
+[SDA recovery supplier CI](https://github.com/CrispStrobe/cw-board/actions/runs/49034505654)
 
 All 35 wired replays passed again after Brickwright pinned LabWired
 `71be0f2583c7952ff47daaf300cb8e8c0dd78abe`. The current Circuit UI
 pin combines the SPI breakout drawing with the Instruments selection
 fix. The packaged Circuit UI and Board bytes and their gallery contracts
 passed local checks. The hosted gallery replay remains open.
-[Engine release](https://github.com/CrispStrobe/bw-board/releases/tag/labwired-wasm-71be0f25) ·
-[Combined Circuit UI revision](https://github.com/CrispStrobe/bw-circuit-ui/commit/cc1ff083) ·
+[Engine release](https://github.com/CrispStrobe/cw-board/releases/tag/labwired-wasm-71be0f25) ·
+[Combined Circuit UI revision](https://github.com/CrispStrobe/cw-circuit-ui/commit/cc1ff083) ·
 [Per-language wired results](https://github.com/CrispStrobe/CrispLib/blob/main/docs/microbit-v2-spi-sensors.md#simulator-qualification)
 
 The initial replay used LabWired `8a051879`, Board `106e7528724d8dce7a165706a10b19df2cf10d34`
 and Circuit UI `14e9d6f58dbefdb288bfe47c0e594d951babe004`.
-[Board source](https://github.com/CrispStrobe/bw-board/commit/106e7528724d8dce7a165706a10b19df2cf10d34) ·
-[Board CI](https://github.com/CrispStrobe/bw-board/actions/runs/49028542716) ·
-[Breakout drawing and terminals](https://github.com/CrispStrobe/bw-circuit-ui/commit/14e9d6f58dbefdb288bfe47c0e594d951babe004)
+[Board source](https://github.com/CrispStrobe/cw-board/commit/106e7528724d8dce7a165706a10b19df2cf10d34) ·
+[Board CI](https://github.com/CrispStrobe/cw-board/actions/runs/49028542716) ·
+[Breakout drawing and terminals](https://github.com/CrispStrobe/cw-circuit-ui/commit/14e9d6f58dbefdb288bfe47c0e594d951babe004)
 
 | Firmware | SHA-256 |
 | --- | --- |
@@ -2364,7 +2364,7 @@ done
 
 ## Two MAX7219 matrices on Uno and Nano
 
-The two board-specific schematics originated in [PR #2814](https://github.com/CrispStrobe/brickwright/pull/2814).
+The two board-specific schematics originated in [PR #2814](https://github.com/CrispStrobe/crispwright/pull/2814).
 The five reproducible firmware images and editable Code examples supersede
 the original prebuilt examples on the qualification branch.
 
@@ -2420,7 +2420,7 @@ The board runtime, ROMs, and WASM are identical to the rendering test pin.
 | Cowgol | `c73d0ef5` | `cd10c4a77b9fb79674f34925319a49e9140ce98aaa3f17de86cd0ffbd1a94ab7` |
 | ACK Pascal | `9d377c85` | `1fe59be2d8a19809805601a1388335381f51b9b7a991213f222ae3bb520caa0d` |
 
-[Engine change and timing tests](https://github.com/CrispStrobe/bw-board/pull/892)
+[Engine change and timing tests](https://github.com/CrispStrobe/cw-board/pull/892)
 
 ## Two MAX7219 matrices on Pico and Pico 2
 

@@ -10,7 +10,7 @@ const messages = defineMessages({
     defaultProjectTitle: {
         id: 'gui.gui.defaultBrickWrightProjectTitle',
         description: 'Default title for project',
-        defaultMessage: 'BrickWright Project'
+        defaultMessage: 'CrispWright Project'
     }
 });
 
