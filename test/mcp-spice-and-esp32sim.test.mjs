@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -7,6 +8,8 @@ import test from 'node:test';
 import {handleMcpRequest, validateSpiceFallback} from '../scripts/crispwright-mcp.mjs';
 import {
     Esp32SimBridge,
+    DEFAULT_ESP32SIM_WASM_URL,
+    loadDefaultEsp32SimWasm,
     BT_TX_TAG,
     BT_RX_TAG,
     BREDR_HANDLE_MIN,
@@ -623,6 +626,75 @@ test('Esp32SimBridge bridges BLE Adv 0xFFF0 Mould King, BLE GATT NUS, Classic BT
     airBus.leaveAir(ev3Peer);
     bridge.dispose();
     assert.equal(state.deleted, true);
+    bridge.dispose(); // idempotent
+});
+
+test('bundled zero-JIT esp32sim.wasm has only env.host_log import and live esp32sim_bt_* / esp32sim_bw_* exports', async () => {
+    assert.equal(DEFAULT_ESP32SIM_WASM_URL, 'static/esp32sim/esp32sim.wasm');
+
+    const wasmPath = join(ROOT, 'overlay/scratch-gui', DEFAULT_ESP32SIM_WASM_URL);
+    const provenancePath = join(ROOT, 'overlay/scratch-gui/static/esp32sim/provenance.json');
+    const wasmBytes = readFileSync(wasmPath);
+    const provenance = JSON.parse(readFileSync(provenancePath, 'utf8'));
+
+    assert.equal(provenance.repo, 'CrispStrobe/esp32sim');
+    assert.equal(provenance.license, 'MIT');
+    assert.match(provenance.commit, /^[0-9a-f]{40}$/);
+    assert.equal(provenance.bytes, wasmBytes.length);
+    assert.equal(
+        createHash('sha256').update(wasmBytes).digest('hex'),
+        provenance.sha256
+    );
+
+    // Strictly verify zero JIT host imports (App Store compliant)
+    const mod = new WebAssembly.Module(wasmBytes);
+    const imports = WebAssembly.Module.imports(mod);
+    assert.deepEqual(imports, [{module: 'env', name: 'host_log', kind: 'function'}]);
+
+    // Instantiate the real Wasm module through loadDefaultEsp32SimWasm / Esp32SimBridge
+    const bridge = await loadDefaultEsp32SimWasm({
+        loadBytes: relUrl => {
+            assert.equal(relUrl, DEFAULT_ESP32SIM_WASM_URL);
+            return wasmBytes;
+        }
+    });
+
+    assert.ok(bridge.emuPtr !== 0, 'expected non-zero esp32sim emulator handle');
+    assert.equal(bridge.boardEnabled, true, 'expected esp32sim_bw_board_enable to succeed');
+    assert.ok(bridge.wasm.memory instanceof WebAssembly.Memory);
+
+    const expectedBtExports = [
+        'esp32sim_bt_bridge_enable',
+        'esp32sim_bt_inject',
+        'esp32sim_bt_len',
+        'esp32sim_bt_ptr',
+        'esp32sim_bt_take'
+    ];
+    const expectedBwExports = [
+        'esp32sim_bw_adc_set',
+        'esp32sim_bw_board_enable',
+        'esp32sim_bw_gpio_ptr',
+        'esp32sim_bw_gpio_set',
+        'esp32sim_bw_gpio_take',
+        'esp32sim_bw_rmt_ptr',
+        'esp32sim_bw_rmt_take',
+        'esp32sim_bw_spi_ptr',
+        'esp32sim_bw_spi_rx',
+        'esp32sim_bw_spi_take',
+        'esp32sim_bw_uart_rx',
+        'esp32sim_bw_uart_tx_ptr',
+        'esp32sim_bw_uart_tx_take'
+    ];
+    for (const sym of [...expectedBtExports, ...expectedBwExports]) {
+        assert.equal(typeof bridge.wasm[sym], 'function', `missing live Wasm export: ${sym}`);
+    }
+
+    // Exercise live peripheral & BT bridge exports on the real Wasm instance
+    assert.equal(bridge.setPinInput(4, 1, 'digital'), true);
+    assert.equal(bridge.setPinInput(34, 2048, 'adc'), true);
+    assert.deepEqual(bridge.drainBtFrames(), []);
+
+    bridge.dispose();
     bridge.dispose(); // idempotent
 });
 

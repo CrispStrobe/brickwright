@@ -1,0 +1,8 @@
+{
+  "repo": "CrispStrobe/esp32sim",
+  "commit": "be84f9ddf5e573ae7e565a849ff117b850673ff2",
+  "license": "MIT",
+  "profile": "wasm32-unknown-unknown --no-default-features (zero-JIT)",
+  "sha256": "8727311251f1dcfabdee3e39e43cdac39ed0628ef30214c4f1faabd57bf5c23c",
+  "bytes": 3431278
+}

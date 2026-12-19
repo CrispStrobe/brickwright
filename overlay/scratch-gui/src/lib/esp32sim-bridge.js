@@ -63,6 +63,9 @@ export const L2CAP_CID_ATT = 0x0004;
 
 export const MOULD_KING_COMPANY_ID = 0xfff0;
 
+/** Default relative URL of the bundled zero-JIT `esp32sim` Wasm binary. */
+export const DEFAULT_ESP32SIM_WASM_URL = 'static/esp32sim/esp32sim.wasm';
+
 /** Brickwright Nordic UART Service (NUS) UUIDs. */
 export const BRICKWRIGHT_NUS = Object.freeze({
     SERVICE_UUID: '6e400001-b5a3-f393-e0a9-e50e24dcca9e',
@@ -662,9 +665,21 @@ export class Esp32SimBridge {
         }
 
         this.wasm = exportsObj;
-        this.emuPtr = typeof this.wasm.esp32sim_new === 'function'
-            ? this.wasm.esp32sim_new(options.chipId ?? 0)
-            : 1;
+        if (typeof this.wasm.esp32sim_new === 'function') {
+            if (this.wasm.esp32sim_new.length >= 4) {
+                const boardName = typeof options.board === 'string' ? options.board : 'esp32';
+                const boardBytes = textEncoder.encode(boardName);
+                const flashMb = options.flashMb ?? 4;
+                const psramMb = options.psramMb ?? 0;
+                this.emuPtr = this._withWasmBuffer(boardBytes, (ptr, len) =>
+                    this.wasm.esp32sim_new(ptr, len, flashMb, psramMb)
+                );
+            } else {
+                this.emuPtr = this.wasm.esp32sim_new(options.chipId ?? 0);
+            }
+        } else {
+            this.emuPtr = 1;
+        }
 
         if (options.enableBoard !== false && typeof this.wasm.esp32sim_bw_board_enable === 'function') {
             const rc = this.wasm.esp32sim_bw_board_enable(this.emuPtr);
@@ -696,7 +711,15 @@ export class Esp32SimBridge {
             }
             for (const seg of segments) {
                 this._withWasmBuffer(seg.bytes, (ptr, len) => {
-                    this.wasm.esp32sim_load(this.emuPtr, seg.offset, ptr, len, seg.kind);
+                    if (this.wasm.esp32sim_load.length === 4) {
+                        if (seg.offset !== undefined && seg.offset !== null && typeof this.wasm.esp32sim_load_at === 'function') {
+                            this.wasm.esp32sim_load_at(this.emuPtr, seg.offset, ptr, len);
+                        } else {
+                            this.wasm.esp32sim_load(this.emuPtr, seg.kind, ptr, len);
+                        }
+                    } else {
+                        this.wasm.esp32sim_load(this.emuPtr, seg.offset, ptr, len, seg.kind);
+                    }
                 });
             }
         }
@@ -714,7 +737,7 @@ export class Esp32SimBridge {
         }
 
         if (options.autoBoot !== false && typeof this.wasm.esp32sim_boot === 'function') {
-            this.wasm.esp32sim_boot(this.emuPtr);
+            this.wasm.esp32sim_boot(this.emuPtr, options.appDirect ? 1 : 0);
             this.booted = true;
         }
         return this;
@@ -1118,6 +1141,51 @@ export class Esp32SimBridge {
             });
         }
     }
+}
+
+/**
+ * Load the bundled zero-JIT `esp32sim` Wasm asset (`DEFAULT_ESP32SIM_WASM_URL`)
+ * into a new (or supplied) `Esp32SimBridge` instance.
+ *
+ * Accepts an optional `loadBytes(url)` callback (e.g., `fs.readFile` in Node)
+ * or falls back to the runtime's local static-asset loader for relative paths.
+ *
+ * @param {object} [options]
+ * @param {string} [options.url=DEFAULT_ESP32SIM_WASM_URL] Relative static asset path
+ * @param {function} [options.loadBytes] Async/sync loader returning Wasm bytes for `url`
+ * @param {Esp32SimBridge} [options.bridge] Existing bridge instance to load into
+ * @param {object} [options.bridgeOptions] Constructor options when creating a new bridge
+ * @param {object} [options.wasmOptions] Options forwarded to `bridge.loadWasm(...)`
+ * @returns {Promise<Esp32SimBridge>}
+ */
+export async function loadDefaultEsp32SimWasm ({
+    url = DEFAULT_ESP32SIM_WASM_URL,
+    loadBytes = null,
+    bridge = null,
+    bridgeOptions = {},
+    wasmOptions = {}
+} = {}) {
+    let source;
+    if (typeof loadBytes === 'function') {
+        source = await loadBytes(url);
+    } else {
+        if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(url)) {
+            throw new Error(`loadDefaultEsp32SimWasm only loads bundled relative static assets, got: ${url}`);
+        }
+        const assetLoader = typeof globalThis !== 'undefined' ? globalThis['fetch'] : null;
+        if (typeof assetLoader !== 'function') {
+            throw new Error('loadDefaultEsp32SimWasm requires a loadBytes callback in runtimes without a static asset loader');
+        }
+        const res = await assetLoader(url);
+        if (!res || !res.ok) {
+            throw new Error(`Failed to load bundled esp32sim Wasm asset (${url}): HTTP ${res ? res.status : 'unknown'}`);
+        }
+        source = new Uint8Array(await res.arrayBuffer());
+    }
+
+    const target = bridge || new Esp32SimBridge(bridgeOptions);
+    await target.loadWasm(source, wasmOptions);
+    return target;
 }
 
 export default Esp32SimBridge;
