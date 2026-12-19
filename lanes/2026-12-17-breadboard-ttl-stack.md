@@ -780,3 +780,17 @@ reviewed draft-skip workflow; its 41-packaged-script controls and 40-test
 historical source harness pass, including with the new origin URL. `bw-board`
 `41f70fff` adds LAB-26/27; its local 11-test solver/oscillator/trajectory
 suite passes.
+
+
+LAB-28 completed: `bw-board` `0ae226e2` adds `src/motor-speed-regulator.js` and
+`test/lab28-motor-speed-regulator.test.mjs`. The regulator reuses the DC
+motor's `stepMotorVelocity`/`advanceShaftAngle` mechanics with an explicit
+open/closed-loop controller and supply-limited PI drive. On the same
+0.002→0.01 N·m load step, the open-loop 8.24 V drive falls from 400 to
+360.2 rad/s while the closed loop holds 400 rad/s by raising its drive to
+9.04 V. Disconnecting feedback makes the sensor read 0 rad/s, saturates the
+12 V supply and overspeeds the motor to 587 rad/s (reported as
+`feedback-disconnected`); reconnecting recovers 400 rad/s under load.
+bw-board ENG-36 motor-regulator stage and Brickwright LAB-28 are marked
+complete; PID, PLC, CNC, line-following, obstacle-avoidance and LEGO
+controller tasks remain open.

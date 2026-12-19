@@ -78,7 +78,7 @@ and actuator separately. Reuse existing models and test against simulated loads.
 
 | Task | Build | Done when |
 |---|---|---|
-| LAB-28 · P2 | Motor speed regulator | Step the load and compare open- and closed-loop steady-state speed. Disconnect feedback and report the resulting behavior. |
+| LAB-28 · P2 ✅ | Motor speed regulator | Step the load and compare open- and closed-loop steady-state speed. Disconnect feedback and report the resulting behavior. Done: `bw-board` `0ae226e2` adds `src/motor-speed-regulator.js` reusing `stepMotorVelocity`/`advanceShaftAngle` with an explicit bounded-output PI `MotorSpeedRegulator`, plus `test/lab28-motor-speed-regulator.test.mjs`. With the same load step (0.002→0.01 N·m) the open-loop 8.24 V drive sags from 400 to 360.2 rad/s while the closed loop holds 400 rad/s by raising its drive to 9.04 V; disconnecting feedback makes the sensor read 0 rad/s, saturates the drive at 12 V and overspeeds to the full-supply 587 rad/s, reported as `feedback-disconnected`, and reconnecting recovers the loaded 400 rad/s target. Reset and invalid plant/controller inputs are checked. |
 | LAB-29 · P3 | PID controller after LAB-28 | Record overshoot, settling time and steady-state error for a fixed plant and two gain sets. Exercise actuator saturation and recovery. |
 | LAB-30 · P3 | Programmable logic controller | Expose input sampling, program execution and output update for each scan. Test a latched start, stop priority and a simultaneous conflicting request. |
 | LAB-31 · P3 | CNC motion controller | Drive a two-axis line and compare step counts and final position with the requested endpoint. A limit input stops motion toward the limit. |
