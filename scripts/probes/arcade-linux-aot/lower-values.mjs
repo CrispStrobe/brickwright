@@ -428,18 +428,43 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         return declareBinding(list.declarations[0], scope, suppliedInitializer);
     }
 
+    function shadowedScalar (node, scope, block) {
+        const name = node.name.text;
+        const outer = scope.get(name);
+        if (!outer?.lexicalBlock || outer.lexicalBlock === block || !ts.isBlock(block) ||
+            !['number', 'real', 'boolean'].includes(outer.type)) return undefined;
+        for (let ancestor = block.parent; ancestor !== outer.lexicalBlock; ancestor = ancestor.parent) {
+            if (!ancestor || ts.isFunctionLike(ancestor)) return undefined;
+        }
+        // Scope maps are filled in declaration order. Do not resolve a
+        // pre-declaration use, including a self-initializer, to the outer value.
+        function check (part, captured = false) {
+            captured ||= ts.isFunctionLike(part);
+            if (ts.isIdentifier(part) && part.text === name && part !== node.name &&
+                !(ts.isPropertyAccessExpression(part.parent) && part.parent.name === part)) {
+                if (part.pos < node.end) refuse(part, 'Use the shadowed Arcade local after its declaration.');
+                if (captured) refuse(part, 'Keep a shadowed Arcade local outside nested callback captures.');
+            }
+            ts.forEachChild(part, child => { check(child, captured); });
+        }
+        check(block);
+        return outer;
+    }
+
     function declareBinding (node, scope, suppliedInitializer, allowUndefinedScalar = false) {
         const list = node.parent;
         if (!(list.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const)) ||
             !ts.isIdentifier(node.name) || node.exclamationToken) {
             refuse(node, 'Declare an Arcade binding with let or const and an identifier.');
         }
+        const block = list.parent.parent;
+        const shadowed = shadowedScalar(node, scope, block);
         const annotation = isMotionBinding(node) ? 'real' : declaredType(node.type);
         if (!node.initializer) {
             if (!(list.flags & ts.NodeFlags.Let)) refuse(node, 'Initialize each Arcade const.');
             if (allowUndefinedScalar && (!annotation || annotation === 'number' || annotation === 'boolean')) {
                 const type = annotation || 'number';
-                const value = {...binding(node.name, scope), type, mutable: true, state: true,
+                const value = {...binding(node.name, scope, shadowed), type, lexicalBlock: ts.isBlock(block) ? block : null, mutable: true, state: true,
                     initializer: '(struct arcade_scalar_state){0}'};
                 scope.set(value.name, value);
                 return value;
@@ -452,14 +477,14 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             expression(node.initializer, scope, runtimeImage ? IMAGE_REFERENCE : annotation) :
             {type: IMAGE_REFERENCE, code: 'NULL'});
         const type = annotation || initial.type;
-        const block = list.parent.parent;
         if (type === SCENE_KIND_INDEX && (!(list.flags & ts.NodeFlags.Const) || !ts.isBlock(block))) {
             refuse(node, 'Capture the Arcade scene sprite kind index in a local const.');
         }
         const localImage = node.name.text === 'img' && type === IMAGE_REFERENCE && ts.isBlock(block);
         if (localImage) checkImageTag(block);
         const localSpriteList = node.name.text === 'sprites' && type === SPRITE_LIST && ts.isBlock(block);
-        const value = {...binding(node.name, scope, undefined, localImage || localSpriteList), type, mutable: !(list.flags & ts.NodeFlags.Const),
+        const value = {...binding(node.name, scope, ['number', 'real', 'boolean'].includes(type) ? shadowed : undefined,
+            localImage || localSpriteList), type, lexicalBlock: ts.isBlock(block) ? block : null, mutable: !(list.flags & ts.NodeFlags.Const),
             initializer: requireType(node.initializer, initial, type)};
         scope.set(value.name, value);
         return value;

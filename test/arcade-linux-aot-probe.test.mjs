@@ -3322,6 +3322,26 @@ scene.setBackgroundImage(make(original))
     assert.throws(() => lowerArcadeProbe(source), /Use an Image binding name other than “img”/);
 });
 
+test('Arcade nested scalar declarations keep an independent binding and refuse temporal or capture ambiguity', () => {
+    const source = [
+        'function colors() {',
+        '    let color = 4',
+        '    if (color > 0) { const color = 7; scene.setBackgroundColor(color) }',
+        '    return color',
+        '}',
+        'scene.setBackgroundColor(colors())'
+    ].join('\n');
+    const c = lowerArcadeProbe(source, 'shadows.ts');
+    assert.match(c, /int32_t (value_\d+) = 4;[\s\S]+int32_t (value_\d+) = 7;[\s\S]+game_set_background_number\(\2,[\s\S]+return \1;/);
+    assert.throws(() => lowerArcadeProbe(source.replace('const color = 7', 'const color = color')),
+        /Use the shadowed Arcade local after its declaration/);
+    assert.throws(() => lowerArcadeProbe(source.replace('const color = 7;', 'scene.setBackgroundColor(color); const color = 7;')),
+        /Use the shadowed Arcade local after its declaration/);
+    assert.throws(() => lowerArcadeProbe(source.replace('scene.setBackgroundColor(color) }',
+        'control.runInParallel(() => { scene.setBackgroundColor(color) }) }')),
+        /Keep a shadowed Arcade local outside nested callback captures/);
+});
+
 test('Arcade local declaration groups keep per-binding initialization and undefined state', () => {
     const c = lowerArcadeProbe(`
 function height(option: boolean) {
