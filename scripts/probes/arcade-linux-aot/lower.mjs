@@ -634,15 +634,34 @@ game_continue_after_tile_move(${resume});`));
     const actionAnimationNames = new Set(file.statements.flatMap(statement =>
         ts.isVariableStatement(statement) ? statement.declarationList.declarations.filter(item =>
             ts.isIdentifier(item.name) && isActionAnimation(item.initializer)).map(item => item.name.text) : []));
+    // A dotted legacy asset namespace can contribute static artwork without
+    // admitting executable nested namespace state.
+    function dottedImageGallery (statement) {
+        if (!ts.isModuleDeclaration(statement) || !statement.body || !ts.isModuleDeclaration(statement.body)) return null;
+        const names = [];
+        let module = statement;
+        while (ts.isModuleDeclaration(module) && ts.isIdentifier(module.name) && module.body) {
+            names.push(module.name.text);
+            module = module.body;
+        }
+        if (!ts.isModuleBlock(module) || !module.statements.length || !module.statements.every(member =>
+            ts.isVariableStatement(member) && member.modifiers?.some(modifier =>
+                modifier.kind === ts.SyntaxKind.ExportKeyword) &&
+            member.declarationList.declarations.every(item => isPackedImage(item.initializer)))) return null;
+        return {name: names.join('.'), declarations: module.statements};
+    }
     const knownNamespaceImages = new Set();
     for (const statement of file.statements) {
-        if (!ts.isModuleDeclaration(statement) || !statement.body || !ts.isModuleBlock(statement.body)) continue;
-        for (const member of statement.body.statements) {
+        if (!ts.isModuleDeclaration(statement) || !statement.body) continue;
+        const dotted = dottedImageGallery(statement);
+        const members = dotted?.declarations ?? (ts.isModuleBlock(statement.body) ? statement.body.statements : []);
+        const imageNamespace = dotted?.name ?? statement.name.text;
+        for (const member of members) {
             if (!ts.isVariableStatement(member) || !member.modifiers?.some(modifier =>
                 modifier.kind === ts.SyntaxKind.ExportKeyword)) continue;
             for (const item of member.declarationList.declarations) {
                 if (ts.isIdentifier(item.name) && (item.type && name(item.type) === 'Image' || isImageInitializer(item.initializer))) {
-                    knownNamespaceImages.add(statement.name.text + '.' + item.name.text);
+                    knownNamespaceImages.add(imageNamespace + '.' + item.name.text);
                 }
             }
         }
@@ -2933,6 +2952,11 @@ game_continue_after_tile_move(${resume});`));
             continue;
         }
         if (ts.isModuleDeclaration(statement)) {
+            const dotted = dottedImageGallery(statement);
+            if (dotted && !statement.modifiers) {
+                for (const member of dotted.declarations) declareImage(member, dotted.name);
+                continue;
+            }
             if (statement.modifiers || !ts.isIdentifier(statement.name) || !statement.body ||
                 !ts.isModuleBlock(statement.body)) refuse(statement, 'Declare an Arcade namespace with a body.');
             const namespace = statement.name.text;
