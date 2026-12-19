@@ -808,3 +808,14 @@ and recover without windup; setpoint-step derivative behavior and reset are
 also checked. bw-board ENG-36 PID stage and Brickwright LAB-29 are marked
 complete; PLC, CNC, line-following, obstacle-avoidance and LEGO-controller
 tasks remain open.
+
+
+LAB-30 completed: `bw-board` `cffb6079` adds `src/plc-controller.js` and
+`test/lab30-plc.test.mjs`. `PlcController` exposes the input sample image,
+program execution and output update as separate phases: inputs are frozen at
+`sampleInputs`, latch/coil rungs execute sequentially (later rungs see
+earlier same-scan coils), and `updateOutputs` publishes the output image and
+change trace atomically. Tests cover sealed latched start, stop priority on a
+simultaneous conflicting request, raw-input changes after sampling waiting
+for the next scan, phase-order refusals, and reset/program validation.
+bw-board ENG-36 PLC stage and Brickwright LAB-30 are marked complete.
