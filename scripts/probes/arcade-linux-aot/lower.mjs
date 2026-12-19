@@ -625,9 +625,9 @@ game_continue_after_tile_move(${resume});`));
         return ts.isPropertyAccessExpression(node) && !node.questionDotToken &&
             node.name.text === 'image' && name(node.expression) !== 'assets';
     }
-    const usesLegacyTileImages = projectDependencies?.['color-coded-tilemap'] === '*';
+    const usesColorCodedTilemap = projectDependencies?.['color-coded-tilemap'] === '*';
     const usesMutableImageAssets = containsOperation(file, node => isSpriteImageMember(node) ||
-        usesLegacyTileImages && ts.isCallExpression(node) && ['scene.setTileMap', 'scene.setTile'].includes(name(node.expression)));
+        usesColorCodedTilemap && ts.isCallExpression(node) && ['scene.setTileMap', 'scene.setTile'].includes(name(node.expression)));
     let projectAssets;
     const isProjectImage = node => node && ts.isTaggedTemplateExpression(node) &&
         ['assets.image', 'assets.tile'].includes(name(node.tag));
@@ -2703,7 +2703,7 @@ game_continue_after_tile_move(${resume});`));
         }
         if (['scene.setTileMap', 'scene.setTile', 'scene.placeOnRandomTile'].includes(api) &&
                 !scope.has('scene') && !functions.has(api)) {
-            if (!usesLegacyTileImages) refuse(form, 'Enable the bundled color-coded-tilemap dependency for legacy tile operations.');
+            if (!usesColorCodedTilemap) refuse(form, 'Enable the bundled color-coded-tilemap dependency for legacy tile operations.');
             if (contact?.kind === 'wall') {
                 refuse(form, 'Place sprites and edit color-coded tiles outside suspending tile contact paths.');
             }
@@ -3486,6 +3486,12 @@ game_continue_after_tile_move(${resume});`));
             const registration = scoreEvent ? prefix + integerExpression(args[0], globals) :
                 player ? `game_player_on_life_zero(${player}` : 'game_info_on_end(' + (api === 'info.onCountdownEnd');
             start.push(located(statement, registration + ', ' + symbol + ');'));
+        } else if (api === 'scene.onHitTile') {
+            if (!usesColorCodedTilemap) refuse(form, 'Enable the bundled color-coded-tilemap dependency for indexed wall callbacks.');
+            if (wallHits.length === 16) refuse(form, 'Use up to 16 wall hit registrations.');
+            const [kind, index, callback] = call(form, 3);
+            if (!syncCallback(callback, 1)) refuse(callback, 'Use a synchronous color-coded wall callback with one Sprite parameter.');
+            addContact(wallHits, 'legacy_wall_hit', spriteKind(kind), callback, statement, integerExpression(index, globals));
         } else if (api === 'scene.onHitWall') {
             if (wallHits.length === 16) refuse(form, 'Use up to 16 wall hit registrations.');
             const [kind, callback] = call(form, 2);
@@ -5201,6 +5207,7 @@ arcade_resume_${step}:;`);
         return spriteCallback(callback, symbol, true);
     });
     const locationCallback = (handler, kind, prefix, slot, fiber = null) => {
+        contact = {kind, prefix, spriteSlot: slot};
         for (const [index, parameter] of handler.callback.parameters.entries()) {
             const id = parameter.name;
             const type = index === 0 ? 'Sprite' : 'tiles.Location';
@@ -5211,13 +5218,13 @@ arcade_resume_${step}:;`);
             }
             reserved.add(id.text);
             if (index === 0) callbackSprites.set(id.text, slot);
-            else contact = {name: id.text, kind, prefix, spriteSlot: slot};
+            else contact.name = id.text;
         }
         inSpriteCallback = true;
         const scope = new Map(globals);
         const effects = statements(handler.callback.body, scope, true, false, false, fiber);
         inSpriteCallback = false;
-        reserved.delete(contact.name);
+        if (contact.name) reserved.delete(contact.name);
         clearCallbackSprites();
         contact = null;
         return effects;

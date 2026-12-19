@@ -63,6 +63,16 @@ scene.setTile(1, wall, true)
 const player = sprites.create(img\`9\`, SpriteKind.Player)
 player.setPosition(19, 20)
 player.vx = 50
+scene.onHitWall(SpriteKind.Player, (sprite, location) => {
+    scene.setBackgroundColor(3)
+})
+scene.onHitTile(SpriteKind.Player, 1, (sprite) => {
+    scene.setBackgroundColor(5)
+    sprite.setKind(SpriteKind.Enemy)
+})
+scene.onHitTile(SpriteKind.Player, 2, (sprite) => {
+    scene.setBackgroundColor(6)
+})
 controller.A.onEvent(ControllerButtonEvent.Pressed, () => {
     scene.setTile(1, wall)
     player.vx = 50

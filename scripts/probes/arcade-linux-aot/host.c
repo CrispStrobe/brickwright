@@ -242,7 +242,7 @@ static uint64_t tilemap_generation;
 enum { MAX_LOCATION_HANDLERS = 16 };
 _Static_assert(ARCADE_MAX_TILE_OVERLAP_HANDLERS <= 64, "Tile contacts use one 64-bit callback mask");
 static struct wall_handler {
-    int32_t kind;
+    int32_t kind, color;
     arcade_location_callback callback;
 } wall_handlers[MAX_LOCATION_HANDLERS];
 static unsigned wall_handler_count;
@@ -1771,12 +1771,20 @@ static bool blocks_on_wall(const struct arcade_sprite *sprite) {
 enum axis_wall_response { WALL_NONE, WALL_STOP, WALL_BOUNCE };
 struct motion_wall_response { enum axis_wall_response x, y; };
 
-void game_register_wall_hit(int32_t kind, arcade_location_callback callback) {
+static void register_wall_hit(int32_t kind, int32_t color, arcade_location_callback callback) {
     if (wall_handler_count == MAX_LOCATION_HANDLERS) {
         SDL_SetError("Too many Arcade wall hit callbacks");
         fail("Register Arcade wall hit");
     }
-    wall_handlers[wall_handler_count++] = (struct wall_handler){kind, callback};
+    wall_handlers[wall_handler_count++] = (struct wall_handler){kind, color, callback};
+}
+
+void game_register_wall_hit(int32_t kind, arcade_location_callback callback) {
+    register_wall_hit(kind, -1, callback);
+}
+
+void game_register_legacy_wall_hit(int32_t kind, int32_t color, arcade_location_callback callback) {
+    if (color >= 0 && color < 16) register_wall_hit(kind, color, callback);
 }
 
 int game_require_other_wall_sprite(int slot, const char *source, int line) {
@@ -1787,17 +1795,22 @@ int game_require_other_wall_sprite(int slot, const char *source, int line) {
     return slot;
 }
 
-static void dispatch_wall_hits(unsigned slot, int32_t column, int32_t row) {
-    // The pinned runtime selects every handler for this hit before running any of them.
+static void run_wall_handlers(unsigned slot, int32_t column, int32_t row, int32_t color) {
     const int32_t kind = sprites[slot].kind;
+    for (unsigned index = 0; index < wall_handler_count; index++) {
+        const struct wall_handler *handler = &wall_handlers[index];
+        if (handler->color == color && handler->kind == kind) handler->callback(slot, column, row);
+    }
+}
+
+static void dispatch_wall_hits(unsigned slot, int32_t column, int32_t row, int32_t color) {
     const struct sprite_slots previous_borrows = borrowed_overlap_slots;
     const struct sprite_slots previous_hits = active_wall_hits;
     add_slot(&borrowed_overlap_slots, slot);
     add_slot(&active_wall_hits, slot);
-    for (unsigned index = 0; index < wall_handler_count; index++) {
-        const struct wall_handler *handler = &wall_handlers[index];
-        if (handler->kind == kind) handler->callback(slot, column, row);
-    }
+    // Indexed handlers run before the generic wall-handler selection.
+    run_wall_handlers(slot, column, row, color);
+    run_wall_handlers(slot, column, row, -1);
     active_wall_hits = previous_hits;
     borrowed_overlap_slots = previous_borrows;
 }
@@ -1815,7 +1828,7 @@ static enum axis_wall_response collide_axis(unsigned slot, const struct arcade_t
     const int64_t cross_start = (horizontal ? y + SUBPIXELS * ink.top : x + SUBPIXELS * ink.left) - other_delta;
     const int64_t cross_end = (horizontal ? y + SUBPIXELS * ink.bottom : x + SUBPIXELS * ink.right) - other_delta;
     bool seen[256] = {false};
-    struct wall_hit {int32_t column, row;} hits[ARCADE_MAX_SPRITE_IMAGE / 4 + 2];
+    struct wall_hit {int32_t column, row, color;} hits[ARCADE_MAX_SPRITE_IMAGE / 4 + 2];
     unsigned count = 0;
     for (int64_t p = cross_start; p < cross_end + span; p += span) {
         const int64_t cross_cell = floor_divide(smaller64(p, cross_end) + HALF_PIXEL, span);
@@ -1825,7 +1838,7 @@ static enum axis_wall_response collide_axis(unsigned slot, const struct arcade_t
         const unsigned tile = map_tile_index(map, column, row);
         if (seen[tile]) continue;
         seen[tile] = true;
-        hits[count++] = (struct wall_hit){(int32_t)column, (int32_t)row};
+        hits[count++] = (struct wall_hit){(int32_t)column, (int32_t)row, (int32_t)tile};
     }
     if (!count) return WALL_NONE;
     const enum arcade_edge direction = horizontal ? (forward ? ARCADE_EDGE_RIGHT : ARCADE_EDGE_LEFT) :
@@ -1835,7 +1848,7 @@ static enum axis_wall_response collide_axis(unsigned slot, const struct arcade_t
     if (horizontal) sprite->x_fp = SUBPIXELS * start + sprite->width * HALF_PIXEL;
     else sprite->y_fp = SUBPIXELS * start + sprite->height * HALF_PIXEL;
     for (unsigned i = 0; i < count && blocks_on_wall(sprite); i++) {
-        dispatch_wall_hits(slot, hits[i].column, hits[i].row);
+        dispatch_wall_hits(slot, hits[i].column, hits[i].row, hits[i].color);
     }
     if (sprite->flags & ARCADE_DESTROY_ON_WALL) game_destroy(slot);
     if (!blocks_on_wall(sprite)) return WALL_NONE;
