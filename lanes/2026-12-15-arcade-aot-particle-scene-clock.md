@@ -43,6 +43,6 @@ All 35 previously passing Cycle 112 projects with references to
 The cohort manifest and the comparison are in the receipt directory.
 
 Receipts are in
-`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-15-arcade-particle-scene-clock`.
+`corpora-store:native-linux-audit/2026-12-15-arcade-particle-scene-clock`.
 The original timing trace records the emitter clock, the next spawn
 deadline and the random state before and after the dialog.

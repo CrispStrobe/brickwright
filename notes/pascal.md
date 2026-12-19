@@ -22,8 +22,8 @@ sections below when PLAN.md and ROADMAP.md were restructured.
   *Done when:* an offline worker compiles two edits with differing results and rejects malformed source using admitted bytes, with P6 image identity distinct from P5.
 - Finish Pascal-M and G-Pascal assembled journeys: replay the #2355 KIM-1 worksheet and BW-ENG-05 edited-source Code task; confirm browser-shard completion for #2323 and the combined ACK provider PR.
   *Done when:* assembled editor runs two edited Pascal-M programs after cold boot with media prerequisites checked, and `ci:browser` jobs for #2323 and the ACK provider PR are green.
-- Complete remaining Pascal workbench tasks BW-PAS-01 (verify), BW-PAS-04 (source stepping; STC12 UART lesson), BW-PAS-05 (per-artifact export) and BW-PAS-06 (examples and capability matrix).
-  *Done when:* each task's stated "Done when" in the Pascal workbench notes is met and recorded with receipts; `npm run gen:matrix:check` passes (verify whether BW-PAS-01 is done).
+- Complete remaining Pascal workbench tasks BW-PAS-04 (source stepping; STC12 UART lesson), BW-PAS-05 (per-artifact export) and BW-PAS-06 (examples and capability matrix).
+  *Done when:* each task's stated "Done when" in the Pascal workbench notes is met and recorded with receipts; `npm run gen:matrix:check` passes. BW-PAS-01 was verified done on 2026-12-19 (see HISTORY.md).
 - Verify merge state and deployed pin of the 5 December Pascal PRs (#2318, #2322, #2323, #2325, #2330, #2332, #2341, #2342, #2344, #2349–#2352, #2359–#2361, #2363, #2366).
   *Done when:* each PR is recorded as merged or closed with its landing commit, and the deployed app pin is noted.
 

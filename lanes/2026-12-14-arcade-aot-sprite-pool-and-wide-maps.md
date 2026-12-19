@@ -21,7 +21,7 @@
   frame hashes are unchanged, and all 13 additions compile with pinned
   MakeCode. The one admitted runtime error is a call to stop an image
   animation on a null sprite.
-- VPS results live in `/mnt/storage/brickwright-corpora/native-linux-audit`.
+- VPS results live in `corpora-store:native-linux-audit`.
   See `2026-12-14-arcade-spawn-and-maps-final-proof/receipt.json`,
   `2026-12-14-arcade-spawn-and-maps-regression.json`,
   `2026-12-14-cycle112-spawn-and-maps-verified.json` and

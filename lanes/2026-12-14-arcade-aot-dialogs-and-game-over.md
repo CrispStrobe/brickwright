@@ -19,7 +19,7 @@
 - Cycle 112 gains two smoke passes, for 58 of 1,199. Both new projects also
   pass an interactive Linux replay. The 56 previous smoke samples retain
   their RGB hashes.
-- Evidence directory: `/mnt/storage/brickwright-corpora/native-linux-audit`.
+- Evidence directory: `corpora-store:native-linux-audit`.
 - Reports: `2026-12-14-cycle112-dialogs-final.json`,
   `2026-12-14-arcade-dialogs-replay/receipt.json`,
   `2026-12-14-arcade-dialogs-archive-replay/receipt.json` and

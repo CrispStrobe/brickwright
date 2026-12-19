@@ -44,7 +44,7 @@
   and pass against the current lowerer. The saved SB3 rebuild test passed
   with a stable compiler tree.
 
-Receipts are under `/mnt/storage/brickwright-corpora/native-linux-audit`.
+Receipts are under `corpora-store:native-linux-audit`.
 The full audit is `2026-12-15-cycle112-arcade-tile-iteration-pool.json`
 and the wildcard event follow-up is
 `2026-12-15-cycle112-arcade-any-button-order.json`. The PXT recompile

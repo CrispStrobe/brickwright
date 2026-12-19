@@ -39,7 +39,7 @@
   the script on schedule and accepted a fresh controller press. It ran
   with SDL's dummy drivers.
 
-The receipt root is `/mnt/storage/brickwright-corpora/native-linux-audit`.
+The receipt root is `corpora-store:native-linux-audit`.
 The two archive receipts are `2026-12-15-arcade-dialog-maddie-girl-run-resume/receipt.json`
 and `2026-12-15-arcade-dialog-hungry-dino-final-redraw/receipt.json`.
 The other replays are in `2026-12-15-arcade-dialog-a-game-resume` and

@@ -46,4 +46,4 @@ nonfinite values. At boundaries with unequal rounding intervals, the
 formatter tests the adjacent decimal before adding another digit.
 
 Receipts are in
-`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-15-arcade-dialog-values`.
+`corpora-store:native-linux-audit/2026-12-15-arcade-dialog-values`.

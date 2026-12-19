@@ -25,7 +25,7 @@ regression frames passed.
 The pinned Cycle 112 audit preserved all 53 earlier smoke passes and added
 three. All three also compiled with pinned MakeCode. One of the three
 responded visibly to input. The full report, before-and-after transitions
-and PXT subset receipt are under /mnt/storage/brickwright-corpora/native-linux-audit
+and PXT subset receipt are under corpora-store:native-linux-audit
 with the 2026-12-14-cycle112-gameplay-hud prefix.
 
 The visibly responsive archived project also matched nine full frames and

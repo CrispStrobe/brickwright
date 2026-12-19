@@ -26,7 +26,7 @@ the display.
 
 Replay with `node scripts/probes/arcade-linux-aot/verify-tile-dialogs.mjs
 <new-output-directory>`. Receipts live in
-`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-15-arcade-tile-dialog/`.
+`corpora-store:native-linux-audit/2026-12-15-arcade-tile-dialog/`.
 
 ## Resuming the interrupted frame
 
@@ -413,7 +413,7 @@ the seventeen dialog-cohort projects passed the native smoke check.
 The fifteen previous passes retained identical frame hashes.
 
 The corpus report, replay receipts and test output are under
-`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-countdown-contacts/`.
+`corpora-store:native-linux-audit/2026-12-16-arcade-countdown-contacts/`.
 
 ## Covered sprites and movement arc timing
 
@@ -430,7 +430,7 @@ position or clearing the preceding curve's control point.
 
 The modal lifecycle and movement replays check these rules against the
 pinned SDK. Receipts and the original-project compiler diagnostic are
-under `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-covered-sprites/`.
+under `corpora-store:native-linux-audit/2026-12-16-arcade-covered-sprites/`.
 
 ## Native result panel and restart
 
@@ -449,7 +449,7 @@ retention, default and custom sound, and configured particles. The Linux
 application archive includes the runtime source needed to rebuild it.
 
 Evidence is under
-`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-ending-presentation/`.
+`corpora-store:native-linux-audit/2026-12-16-arcade-ending-presentation/`.
 
 ## Default ending effects
 
@@ -463,7 +463,7 @@ screen coordinates. The result panel draws over both effects.
 The headless replay compares modern and legacy endings, explicit
 overrides and old-particle cleanup against PXT at 16 points per fixture.
 Evidence is under
-`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-default-ending-effects/`.
+`corpora-store:native-linux-audit/2026-12-16-arcade-default-ending-effects/`.
 
 ## Persistent best scores
 
@@ -479,7 +479,7 @@ The headless check runs a packaged executable across separate launches,
 tests the ordinary launch route, isolates scores by authored game, and
 exercises concurrent wins, unreadable storage and invalid records.
 Evidence is under
-`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-persistent-scores/`.
+`corpora-store:native-linux-audit/2026-12-16-arcade-persistent-scores/`.
 
 ## Multiplayer scoring and results
 
@@ -496,7 +496,7 @@ avoid sparse initialization of its lazy player array. The native host
 keeps its four score slots available from startup. The headless replay
 checks high and low ranking, ties, losses, unranked runs, explicit wins
 and score thresholds. Evidence is under
-`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-multiplayer-results/`.
+`corpora-store:native-linux-audit/2026-12-16-arcade-multiplayer-results/`.
 
 ## Player-specific SDL controllers
 
@@ -510,7 +510,7 @@ and sprite movement. A shared sprite follows the pinned player order.
 Headless checks compare the four-player and shared-sprite replays with
 PXT and exercise SDL virtual device connections, axes and unplugging.
 Evidence is under
-`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-player-controllers/`.
+`corpora-store:native-linux-audit/2026-12-16-arcade-player-controllers/`.
 
 ## Per-player life and elimination
 
@@ -525,7 +525,7 @@ The headless replay compares corner placement, custom hearts, hidden
 life, callback ordering, revival and explicit winners with PXT. Native
 assertions cover signed 32-bit life arithmetic and continued play after
 an unhandled multiplayer elimination. Evidence is under
-`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-16-arcade-player-lives/`.
+`corpora-store:native-linux-audit/2026-12-16-arcade-player-lives/`.
 
 ## Remaining work
 
