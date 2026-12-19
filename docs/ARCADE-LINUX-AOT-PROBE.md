@@ -1768,17 +1768,43 @@ one snapshot that reached a different first diagnostic. VPS evidence
 is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-namespace-list-qualification/`.
 
+### Numeric and enum switches
+
+Linux Arcade accepts switches on signed integer expressions and numeric
+enums. Each switch evaluates its discriminant once. Grouped labels,
+default clauses in any position, fallthrough, break and continue in an
+enclosing loop keep their MakeCode semantics. A case body can suspend
+and resume in place. Put case-local declarations inside a braced
+block. The compiler reports duplicate cases, unsupported case
+expressions and reachable paths that leave a result procedure without
+returning.
+
+The archived, unmodified `Quarequin/betterimage` extension compiles in
+pinned MakeCode and gets past `ImgSize` in Linux Arcade. Its first
+remaining diagnostic is `let xi, yi = 0` in `stampImage` at line 122.
+`Quarequin/datetime` gets past its enum switch in `gettype` and now
+stops on an inferred list return in `getdateindex` at line 102.
+
+Both switch replays matched pinned MakeCode across 27 RGB frames.
+Three namespace-list regression replays matched another 36 frames,
+and all 252 probe tests passed. The full Cycle112 audit preserved
+all 381 native smoke passes and their frame hashes across 1,199
+snapshots. The two extensions above are the only changed first
+diagnostics. VPS evidence is at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-switch-qualification/`.
+
 ### Next Linux Arcade capabilities
 
-- **Numeric and enum switches.** Use `ImgSize` in
-  `Quarequin/betterimage` as the first archived case. Evaluate the
-  discriminant once and resolve case labels against the active
-  namespace. Cover default dispatch, grouped cases, fallthrough and
-  explicit break. Make the result-path check accept switches that
-  return on every reachable path and report a missing return
-  otherwise. Compare pinned PXT output with a side-effecting
-  discriminant and with both matching and default cases. Re-audit
-  the unchanged extension and record the next diagnostic or pass.
+- **Ordered local declarations.** Extend the statement lowering in
+  `lower.mjs` and binding logic in `lower-values.mjs` to process local
+  declaration lists in source order. Keep each binding's own initializer,
+  type and scope. Trace MakeCode's behavior for an uninitialized local
+  that is assigned in branches before use, starting with `let xi, yi = 0`
+  in `Quarequin/betterimage`. Verify left-to-right evaluation with an
+  instrumented initializer, reads of earlier bindings, branch assignment
+  and values that remain live across a pause. Compare the output with
+  pinned MakeCode, check the unchanged archived project, and publish
+  the new first diagnostic or smoke result with a full corpus delta.
 
 - **Per-iteration and suspending frame callback captures.** Extend the setup
   closure to bindings declared inside loops and to setup procedures
