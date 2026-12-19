@@ -2282,7 +2282,7 @@ static struct {
 
 struct sprite_follow {
     struct arcade_sprite_ref follower, target;
-    int32_t speed, turn_rate;
+    double speed, turn_rate;
 };
 
 struct scene_followers {
@@ -2324,9 +2324,10 @@ static void prune_followers(struct scene_followers *scene) {
     }
 }
 
-void game_follow_sprite(unsigned slot, int target, int32_t speed, int32_t turn_rate) {
+void game_follow_sprite(unsigned slot, int target, double speed, double turn_rate) {
     if (slot >= MAX_SPRITES || target == (int)slot) return;
-    if (speed < 0 || speed > POSITION_LIMIT || turn_rate < 0) {
+    if (!isfinite(speed) || !isfinite(turn_rate) || speed < 0 || speed > POSITION_LIMIT ||
+            turn_rate < 0 || turn_rate > INT32_MAX) {
         SDL_SetError("Arcade follow requires a bounded nonnegative speed and turn rate");
         fail("Set Arcade sprite following");
     }

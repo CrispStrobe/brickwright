@@ -252,7 +252,7 @@ double game_sprite_coordinate(unsigned slot, enum arcade_coordinate coordinate);
 void game_position_precise(unsigned slot, double x, double y);
 void game_write_coordinate(unsigned slot, enum arcade_coordinate coordinate, double value, int adjustment);
 void game_velocity_precise(unsigned slot, double x, double y);
-void game_follow_sprite(unsigned slot, int target, int32_t speed, int32_t turn_rate);
+void game_follow_sprite(unsigned slot, int target, double speed, double turn_rate);
 void game_sprite_say_legacy(unsigned slot, const char16_t *value, int32_t duration, int32_t foreground, int32_t background);
 void game_sprite_say_text(unsigned slot, const char16_t *value, int32_t duration, int32_t foreground, int32_t background);
 void game_sprite_say_text_with_animation(unsigned slot, const char16_t *value, int32_t duration,

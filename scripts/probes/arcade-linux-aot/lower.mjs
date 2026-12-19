@@ -2857,8 +2857,14 @@ game_continue_after_tile_move(${resume});`));
             const [actor, speed, turn] = call(form, Math.max(1, Math.min(3, form.arguments.length)));
             const slot = actor.kind === ts.SyntaxKind.NullKeyword ? -1 :
                 namedSprite(actor, 'Expected a named Arcade sprite or null to follow.', true, scope);
-            return orderedIntegers([speed, turn], scope,
-                args => `game_follow_sprite(${target.slot}, ${slot}, ${args.join(', ')})`, [100, 400]) + ';';
+            const operands = [speed, turn];
+            const defaults = [100, 400];
+            const follow = args => `game_follow_sprite(${target.slot}, ${slot}, ${args.join(', ')})`;
+            const update = operands.some(node => node && coordinateOperand(node, scope)) ?
+                sequence(operands, operands.map((node, index) => ({
+                    type: 'real', code: node ? coordinateExpression(node, scope) : String(defaults[index])
+                })), follow) : orderedIntegers(operands, scope, follow, defaults);
+            return update + ';';
         }
         if (target?.member === 'sayText') return speechCall(form, target, scope);
         if (target?.member === 'say') return legacySpeechCall(form, target, scope);

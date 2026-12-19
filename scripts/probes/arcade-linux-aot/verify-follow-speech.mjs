@@ -22,6 +22,11 @@ controller.B.onEvent(ControllerButtonEvent.Pressed, () => {
 const pursuit = await replay('follow-turn-and-stop', movement, 29,
     {6: '+a', 8: '-a', 21: '+b', 23: '-b'});
 
+const fractional = await replay('follow-fractional-speed-and-turn-rate', movement
+    .replace('follower.follow(target, 75, 120)', 'follower.follow(target, 75.375)')
+    .replace('target.setPosition(65, 82)', 'target.setPosition(65, 82)\n    follower.follow(target, 72.5, 120.125)'), 29,
+    {6: '+a', 8: '-a', 21: '+b', 23: '-b'});
+
 const lifetime = `
 scene.setBackgroundColor(8)
 let target = sprites.create(img\`55\`, SpriteKind.Player)
@@ -125,4 +130,4 @@ controller.B.onEvent(ControllerButtonEvent.Pressed, () => {
 `, 15, {4: '+a', 6: '-a', 10: '+b', 12: '-b'});
 
 await writeFile(join(output, 'receipt.json'),
-    JSON.stringify({pursuit, replacement, waitingSnap, bubbles, viewport, values}, null, 2) + '\n');
+    JSON.stringify({pursuit, fractional, replacement, waitingSnap, bubbles, viewport, values}, null, 2) + '\n');
