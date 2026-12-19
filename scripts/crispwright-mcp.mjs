@@ -11,6 +11,7 @@ import {readFileSync, existsSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import readline from 'node:readline';
+import {checkDrawing, renderSchematicCardSvg} from './lib/check-drawing.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 
@@ -92,11 +93,20 @@ const TOOLS = Object.freeze([
             type: 'object',
             properties: {
                 netlist: {type: 'string', description: 'SPICE3 netlist deck text'},
+                async: {type: 'boolean', description: 'When true, run as a tracked background task and return a taskId'},
                 options: {
                     type: 'object',
                     properties: {
                         integrationMethod: {type: 'string', enum: ['trap', 'be', 'gear2']},
                         maxPoints: {type: 'integer', minimum: 1}
+                    },
+                    additionalProperties: false
+                },
+                budget: {
+                    type: 'object',
+                    properties: {
+                        maxMemoryMb: {type: 'number', minimum: 1},
+                        timeoutMs: {type: 'number', minimum: 1}
                     },
                     additionalProperties: false
                 }
@@ -116,9 +126,55 @@ const TOOLS = Object.freeze([
                     type: 'array',
                     items: {type: 'string'},
                     description: 'Optional extra .measure directive lines to evaluate alongside any in the deck'
+                },
+                budget: {
+                    type: 'object',
+                    properties: {
+                        maxMemoryMb: {type: 'number', minimum: 1},
+                        timeoutMs: {type: 'number', minimum: 1}
+                    },
+                    additionalProperties: false
                 }
             },
             required: ['netlist'],
+            additionalProperties: false
+        }
+    },
+    {
+        name: 'check_drawing',
+        description: 'Lint a schematic/circuit JSON for layout and wiring defects and optionally return a compact SVG preview card.',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                circuit: {type: 'object', description: 'Circuit JSON with parts and wires'},
+                includePreview: {type: 'boolean', description: 'When true, attach a compact XSS-safe SVG schematic preview card'},
+                title: {type: 'string', description: 'Optional title for the schematic preview card'},
+                options: {type: 'object', description: 'Optional linter thresholds/options'}
+            },
+            required: ['circuit'],
+            additionalProperties: false
+        }
+    },
+    {
+        name: 'task_status',
+        description: 'Query status and progress of a tracked long-running MCP analysis task (or list all tasks when taskId is omitted).',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                taskId: {type: 'string', description: 'Optional task ID returned by an async analysis call'}
+            },
+            additionalProperties: false
+        }
+    },
+    {
+        name: 'task_cancel',
+        description: 'Cancel a running or queued tracked MCP analysis task by taskId.',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                taskId: {type: 'string', description: 'Task ID to cancel'}
+            },
+            required: ['taskId'],
             additionalProperties: false
         }
     }
@@ -127,6 +183,191 @@ const TOOLS = Object.freeze([
 function readJson (relPath) {
     return JSON.parse(readFileSync(join(ROOT, relPath), 'utf8'));
 }
+
+// ---------------------------------------------------------------------------
+// Resource budget guards & in-process async task tracker (`MCP-CARDS-BUDGETS`)
+// ---------------------------------------------------------------------------
+
+/**
+ * Parse CLI budget flags (`--max-memory <MB>`, `--timeout <ms>`).
+ */
+export function parseCliBudgetArgs (argv = []) {
+    const budget = {};
+    for (let i = 0; i < argv.length; i++) {
+        const arg = String(argv[i] || '');
+        if (arg === '--max-memory' && i + 1 < argv.length) {
+            const val = Number(argv[++i]);
+            if (Number.isFinite(val) && val > 0) budget.maxMemoryMb = val;
+        } else if (arg.startsWith('--max-memory=')) {
+            const val = Number(arg.slice('--max-memory='.length));
+            if (Number.isFinite(val) && val > 0) budget.maxMemoryMb = val;
+        } else if (arg === '--timeout' && i + 1 < argv.length) {
+            const val = Number(argv[++i]);
+            if (Number.isFinite(val) && val > 0) budget.timeoutMs = val;
+        } else if (arg.startsWith('--timeout=')) {
+            const val = Number(arg.slice('--timeout='.length));
+            if (Number.isFinite(val) && val > 0) budget.timeoutMs = val;
+        }
+    }
+    return budget;
+}
+
+function resolveEffectiveBudget (args = {}, opts = {}) {
+    const fromOpts = opts.budget && typeof opts.budget === 'object' ? opts.budget : {};
+    const fromArgs = args && typeof args.budget === 'object' && args.budget !== null ? args.budget : {};
+    const maxMemoryMb = fromArgs.maxMemoryMb ?? opts.maxMemoryMb ?? fromOpts.maxMemoryMb ?? null;
+    const timeoutMs = fromArgs.timeoutMs ?? opts.timeoutMs ?? fromOpts.timeoutMs ?? null;
+    return {
+        maxMemoryMb: Number.isFinite(Number(maxMemoryMb)) && Number(maxMemoryMb) > 0 ? Number(maxMemoryMb) : null,
+        timeoutMs: Number.isFinite(Number(timeoutMs)) && Number(timeoutMs) > 0 ? Number(timeoutMs) : null
+    };
+}
+
+function checkMemoryBudget (budget, toolName, opts = {}) {
+    if (!budget.maxMemoryMb) return null;
+    const getMemoryMb = typeof opts.getMemoryMb === 'function'
+        ? opts.getMemoryMb
+        : () => process.memoryUsage().rss / (1024 * 1024);
+    const actualMb = Math.round(Number(getMemoryMb()) * 100) / 100;
+    if (actualMb > budget.maxMemoryMb) {
+        return {
+            ok: false,
+            code: 'BUDGET_EXCEEDED',
+            budget: 'memory',
+            tool: toolName,
+            limitMb: budget.maxMemoryMb,
+            actualMb,
+            hint: `Memory usage (${actualMb} MB) exceeded --max-memory limit (${budget.maxMemoryMb} MB). Reduce sweep size, lower maxPoints, or raise --max-memory.`
+        };
+    }
+    return null;
+}
+
+function withTimeoutBudget (promise, budget, toolName) {
+    if (!budget.timeoutMs) return promise;
+    let timer = null;
+    const timeoutPromise = new Promise(resolveTimeout => {
+        timer = setTimeout(() => {
+            resolveTimeout({
+                ok: false,
+                code: 'BUDGET_EXCEEDED',
+                budget: 'timeout',
+                tool: toolName,
+                limitMs: budget.timeoutMs,
+                hint: `Tool "${toolName}" exceeded --timeout limit (${budget.timeoutMs} ms). Narrow the simulation window, increase step size, or raise --timeout.`
+            });
+        }, budget.timeoutMs);
+        if (typeof timer.unref === 'function') timer.unref();
+    });
+    return Promise.race([
+        promise.finally(() => {
+            if (timer !== null) clearTimeout(timer);
+        }),
+        timeoutPromise
+    ]);
+}
+
+/**
+ * Lightweight in-process async task tracker for long-running MCP analyses.
+ */
+export function createTaskTracker () {
+    let seq = 0;
+    const tasks = new Map();
+
+    const snapshot = entry => ({
+        id: entry.id,
+        label: entry.label,
+        status: entry.status,
+        progress: entry.progress,
+        detail: entry.detail,
+        createdAt: entry.createdAt,
+        updatedAt: entry.updatedAt,
+        result: entry.result,
+        error: entry.error
+    });
+
+    return {
+        start (label, executor) {
+            const id = `task-${++seq}`;
+            const now = Date.now();
+            const controller = new AbortController();
+            const entry = {
+                id,
+                label: String(label || 'analysis'),
+                status: 'running',
+                progress: 0,
+                detail: null,
+                createdAt: now,
+                updatedAt: now,
+                result: null,
+                error: null,
+                controller
+            };
+            tasks.set(id, entry);
+
+            const setProgress = (progress, detail = null) => {
+                if (entry.status !== 'running') return;
+                entry.progress = Math.max(0, Math.min(100, Number(progress) || 0));
+                if (detail !== null && detail !== undefined) entry.detail = String(detail);
+                entry.updatedAt = Date.now();
+            };
+
+            Promise.resolve()
+                .then(() => executor({signal: controller.signal, setProgress}))
+                .then(res => {
+                    if (entry.status === 'cancelled') return;
+                    entry.status = 'completed';
+                    entry.progress = 100;
+                    entry.result = res;
+                    entry.updatedAt = Date.now();
+                })
+                .catch(err => {
+                    if (entry.status === 'cancelled') return;
+                    entry.status = 'failed';
+                    entry.error = err?.message || String(err);
+                    entry.updatedAt = Date.now();
+                });
+
+            return snapshot(entry);
+        },
+
+        get (taskId) {
+            const entry = tasks.get(String(taskId || ''));
+            if (!entry) {
+                return {ok: false, code: 'TASK_NOT_FOUND', taskId: String(taskId || '')};
+            }
+            return {ok: true, task: snapshot(entry)};
+        },
+
+        list () {
+            return {
+                ok: true,
+                tasks: [...tasks.values()].map(snapshot)
+            };
+        },
+
+        cancel (taskId) {
+            const entry = tasks.get(String(taskId || ''));
+            if (!entry) {
+                return {ok: false, code: 'TASK_NOT_FOUND', taskId: String(taskId || '')};
+            }
+            if (entry.status !== 'running' && entry.status !== 'queued') {
+                return {
+                    ok: false,
+                    code: 'TASK_NOT_CANCELLABLE',
+                    status: entry.status,
+                    task: snapshot(entry)
+                };
+            }
+            entry.status = 'cancelled';
+            entry.updatedAt = Date.now();
+            entry.controller.abort();
+            return {ok: true, task: snapshot(entry)};
+        }
+    };
+}
+
+const DEFAULT_TASK_TRACKER = createTaskTracker();
 
 // ---------------------------------------------------------------------------
 // SPICE3 fallback validator & helpers (`SPICE-PARITY-UI-MCP`)
@@ -516,6 +757,11 @@ function truncateTranResult (tran, maxPoints) {
 
 function callTool (name, args = {}, opts = {}) {
     const spiceEngine = opts.spiceEngine !== undefined ? opts.spiceEngine : DEFAULT_SPICE_ENGINE;
+    const taskTracker = opts.taskTracker || DEFAULT_TASK_TRACKER;
+    const budget = resolveEffectiveBudget(args, opts);
+
+    const memExceeded = checkMemoryBudget(budget, name, opts);
+    if (memExceeded) return memExceeded;
 
     if (name === 'list_runtime_packages') {
         const inv = readJson('overlay/scratch-gui/src/lib/runtime-package-inventory.json');
@@ -585,7 +831,7 @@ function callTool (name, args = {}, opts = {}) {
             };
         }
         const simOptions = args.options && typeof args.options === 'object' ? args.options : {};
-        return (async () => {
+        const runSim = async (signal = null) => {
             if (typeof spiceEngine.validateSpiceNetlist === 'function') {
                 const check = spiceEngine.validateSpiceNetlist(args.netlist);
                 if (!check.valid) {
@@ -596,7 +842,7 @@ function callTool (name, args = {}, opts = {}) {
                     };
                 }
             }
-            const res = await spiceEngine.simulateSpice(args.netlist, simOptions);
+            const res = await spiceEngine.simulateSpice(args.netlist, signal ? {...simOptions, signal} : simOptions);
             return {
                 ok: true,
                 engine: 'bw-board/spice-sim',
@@ -606,7 +852,18 @@ function callTool (name, args = {}, opts = {}) {
                 ac: res.ac ?? null,
                 measures: res.measures ?? {}
             };
-        })();
+        };
+
+        if (args.async === true) {
+            const task = taskTracker.start('spice_simulate', ({signal}) => withTimeoutBudget(runSim(signal), budget, name));
+            return {
+                ok: true,
+                taskId: task.id,
+                status: task.status
+            };
+        }
+
+        return withTimeoutBudget(runSim(), budget, name);
     }
     if (name === 'spice_measure') {
         if (typeof args.netlist !== 'string') {
@@ -624,7 +881,7 @@ function callTool (name, args = {}, opts = {}) {
                 requestedMeasures
             };
         }
-        return (async () => {
+        return withTimeoutBudget((async () => {
             if (typeof spiceEngine.validateSpiceNetlist === 'function') {
                 const check = spiceEngine.validateSpiceNetlist(combinedNetlist);
                 if (!check.valid) {
@@ -643,7 +900,41 @@ function callTool (name, args = {}, opts = {}) {
                 requestedMeasures,
                 measures: res.measures ?? {}
             };
-        })();
+        })(), budget, name);
+    }
+    if (name === 'check_drawing') {
+        if (!args.circuit || typeof args.circuit !== 'object') {
+            const err = new Error('check_drawing requires an object "circuit" argument');
+            err.code = -32602;
+            throw err;
+        }
+        const lintOpts = args.options && typeof args.options === 'object' ? args.options : {};
+        const report = checkDrawing(args.circuit, lintOpts);
+        if (args.includePreview === true) {
+            return {
+                ...report,
+                previewMimeType: 'image/svg+xml',
+                previewSvg: renderSchematicCardSvg(args.circuit, {
+                    title: args.title,
+                    checkResult: report
+                })
+            };
+        }
+        return report;
+    }
+    if (name === 'task_status') {
+        if (args.taskId !== undefined && args.taskId !== null && String(args.taskId).trim() !== '') {
+            return taskTracker.get(args.taskId);
+        }
+        return taskTracker.list();
+    }
+    if (name === 'task_cancel') {
+        if (typeof args.taskId !== 'string' || !args.taskId.trim()) {
+            const err = new Error('task_cancel requires a non-empty string "taskId" argument');
+            err.code = -32602;
+            throw err;
+        }
+        return taskTracker.cancel(args.taskId);
     }
     const err = new Error(`Unknown MCP tool: ${name}`);
     err.code = -32602;
@@ -709,6 +1000,7 @@ export function handleMcpRequest (req, opts = {}) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+    const cliBudget = parseCliBudgetArgs(process.argv.slice(2));
     const rl = readline.createInterface({input: process.stdin, terminal: false});
     rl.on('line', async line => {
         const trimmed = line.trim();
@@ -720,7 +1012,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
             process.stdout.write(JSON.stringify({jsonrpc: '2.0', id: null, error: {code: -32700, message: 'Parse error'}}) + '\n');
             return;
         }
-        const reply = await handleMcpRequest(parsed);
+        const reply = await handleMcpRequest(parsed, {budget: cliBudget});
         if (reply) process.stdout.write(JSON.stringify(reply) + '\n');
     });
 }
