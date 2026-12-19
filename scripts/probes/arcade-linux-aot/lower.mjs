@@ -1155,7 +1155,9 @@ game_continue_after_tile_move(${resume});`));
             return {type, code: effect + '.' + field};
         }
         const code = sequence([target, index], [list, {type: 'number', code: integerExpression(index, scope)}],
-            ([receiver, offset]) => `game_list_get(${receiver}, ${offset}, __FILE__, __LINE__).${field}`);
+            ([receiver, offset]) => type === IMAGE_REFERENCE ?
+                `game_list_image_at(${receiver}, ${offset}, __FILE__, __LINE__)` :
+                `game_list_get(${receiver}, ${offset}, __FILE__, __LINE__).${field}`);
         return {type, code, numericListItem: type === 'number'};
     }
 

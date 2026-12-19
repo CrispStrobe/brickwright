@@ -1719,17 +1719,23 @@ continued to animate the original sprite. The audit and replay
 evidence is at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-inferred-list-qualification/`.
 
-### Next Linux Arcade capabilities
+### Sprite coordinate and image index boundaries
 
-- **Sprite coordinate and image index edge cases.** Trace
-  `RandyCHS/arrays-challenge-1-demo` in pinned PXT from
-  `setPosition(0, scene.screenHeight() / 0)` through its image list's
-  upper-bound iteration. Compare valid, nonfinite and out-of-range
-  coordinates with the same starting position. Compare an indexed
-  image at `length - 1` and `length`, including the previous image
-  and sprite position. Match the observed behavior for supported
-  sprite operations while preserving guards for unsupported uses.
-  Add differential coverage and re-audit the unchanged project.
+`setPosition` leaves an axis in place when its requested coordinate is
+nonfinite. The pinned PXT method converts the delta for that axis to
+Fx8 zero. Coordinate properties convert the destination edge itself
+to Fx8 zero instead. Finite coordinates and velocities outside the
+native fixed-point range still report a runtime error.
+
+An initialized `Image[]` returns a missing image at an out-of-range
+index. `setImage` then keeps the current image, and a fallback can
+supply a replacement. Numeric reads, list writes and uninitialized
+list receivers still use the checked path.
+
+The unchanged `RandyCHS/arrays-challenge-1-demo` now passes its native
+smoke run and compiles in pinned MakeCode.
+
+### Next Linux Arcade capabilities
 
 - **Per-iteration and suspending frame callback captures.** Extend the setup
   closure to bindings declared inside loops and to setup procedures

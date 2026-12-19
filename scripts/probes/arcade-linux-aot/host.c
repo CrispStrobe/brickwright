@@ -1975,8 +1975,10 @@ void game_position_precise(unsigned slot, double x, double y) {
     const struct arcade_sprite *sprite = &sprites[slot];
     const int64_t half_width = sprite->width * HALF_PIXEL;
     const int64_t half_height = sprite->height * HALF_PIXEL;
-    move_sprite(slot, precise_fixed(x - sprite->width / 2.0) + half_width,
-        precise_fixed(y - sprite->height / 2.0) + half_height);
+    // PXT converts each setPosition delta to Fx8. A nonfinite delta is zero.
+    const int64_t center_x = isfinite(x) ? precise_fixed(x - sprite->width / 2.0) + half_width : sprite->x_fp;
+    const int64_t center_y = isfinite(y) ? precise_fixed(y - sprite->height / 2.0) + half_height : sprite->y_fp;
+    move_sprite(slot, center_x, center_y);
 }
 
 static int32_t precise_speed(double value) {
@@ -2008,7 +2010,9 @@ void game_write_coordinate(unsigned slot, enum arcade_coordinate coordinate, dou
     const int size = horizontal ? sprite->width : sprite->height;
     if (coordinate == ARCADE_COORD_X || coordinate == ARCADE_COORD_Y) value -= size / 2.0;
     else if (coordinate == ARCADE_COORD_RIGHT || coordinate == ARCADE_COORD_BOTTOM) value -= size;
-    const int64_t center = precise_fixed(value) + size * HALF_PIXEL;
+    // Property setters convert the destination edge, rather than a delta.
+    const int64_t edge = isfinite(value) ? precise_fixed(value) : 0;
+    const int64_t center = edge + size * HALF_PIXEL;
     move_sprite(slot, horizontal ? center : sprite->x_fp, horizontal ? sprite->y_fp : center);
 }
 

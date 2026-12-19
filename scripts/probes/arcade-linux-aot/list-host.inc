@@ -74,6 +74,14 @@ struct arcade_list_item game_list_get(const struct arcade_list *list, int32_t in
     return list->items[index];
 }
 
+const struct arcade_image *game_list_image_at(const struct arcade_list *list, int32_t index,
+        const char *source, int line) {
+    // An initialized array returns undefined for a missing image. A missing
+    // array is still an invalid receiver.
+    if (!list) require_list_index(list, index, source, line);
+    return index >= 0 && (size_t)index < list->length ? list->items[index].image : NULL;
+}
+
 struct arcade_list_item game_list_pick_random(const struct arcade_list *list, bool allow_empty,
         const char *source, int line) {
     if (allow_empty && list && !list->length) {

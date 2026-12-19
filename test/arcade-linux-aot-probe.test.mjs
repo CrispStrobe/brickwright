@@ -2937,6 +2937,20 @@ test('Arcade infers image lists from literals, clones and returned local lists',
     }
 });
 
+test('Arcade keeps image list reads nullable and numeric reads checked', () => {
+    const source = [
+        'let gallery = [img`7`, img`6`]',
+        'let numbers: number[] = [1, 2]',
+        'let actor = sprites.create(gallery[0], SpriteKind.Player)',
+        'actor.setPosition(numbers[0], scene.screenHeight() / 0)',
+        'actor.setImage(gallery[gallery.length])'
+    ].join('\n');
+    const code = lowerArcadeProbe(source, 'coordinate-and-image-index.ts');
+    assert.match(code, /game_list_image_at\(value_0, game_list_length\(value_0\), __FILE__, __LINE__\)/);
+    assert.match(code, /game_list_get\(value_1, 0, __FILE__, __LINE__\)\.number/);
+    assert.match(code, /game_position_precise\(/);
+});
+
 test('Arcade gives typed list iterators a separate lexical binding and tests indexed numbers for truth', () => {
     const source = [
         'let colors: number[] = [0, 3]',

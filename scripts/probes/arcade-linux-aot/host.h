@@ -412,6 +412,8 @@ struct arcade_list *game_create_list(size_t count, const struct arcade_list_item
 struct arcade_list *game_sprites_of_kind(int32_t kind, const char *source, int line);
 int32_t game_list_length(const struct arcade_list *list);
 struct arcade_list_item game_list_get(const struct arcade_list *list, int32_t index, const char *source, int line);
+const struct arcade_image *game_list_image_at(const struct arcade_list *list, int32_t index,
+    const char *source, int line);
 struct arcade_list_item game_list_pick_random(const struct arcade_list *list, bool allow_empty, const char *source, int line);
 void game_list_set(struct arcade_list *list, int32_t index, struct arcade_list_item value,
     const char *source, int line);
