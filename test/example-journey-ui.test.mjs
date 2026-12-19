@@ -133,8 +133,13 @@ const assertCatalogTargets = source => {
         assert.deepEqual(catalogRows(source, {machine}), [], 'a stale host profile cannot add stage examples');
         assert.deepEqual(catalogRows(source, {machine, profile: null}), []);
     }
-    assert.deepEqual(catalogRows(source, {machine: 'arduino-uno', filters: {exampleFilter: 'stage'}}), [],
-        'another machine cannot match quick search');
+    // A quick search is the one compact route that looks past the chosen target
+    // (563ca2860b): typing a query searches every machine and language, and the
+    // result then hands its own target to the loader.
+    assert.deepEqual(catalogRows(source, {machine: 'arduino-uno', filters: {exampleFilter: 'stage'}}), ['stage-basic'],
+        'a quick search finds a matching example on another target');
+    assert.deepEqual(catalogRows(source, {machine: 'arduino-uno', filters: {exampleFilter: 'no such example'}}), [],
+        'a quick search still filters by its query');
     assert.deepEqual(catalogRows(source, {machine: 'unknown-target'}),
         [], 'a target without examples leaves the scoped list empty');
     assert.deepEqual(catalogRows(source, {full: true}),
@@ -171,7 +176,8 @@ test('Circuit examples stay general while Code keeps quick examples scoped to th
         'the full library preserves Stage ownership and an explicit machine selection');
     assert.equal(codeExampleLibrary.resolveCodeExampleTarget(...chosen[0].slice(0, 2), 'arduino-uno'), null,
         'a Stage example cannot inherit the currently selected board');
-    assert.match(picker, /onClick=\{\(\) => this\.openFullCatalog\(\)\}[\s\S]*bw-open-full-example-library/);
+    assert.match(picker, /onClick=\{\(\) => this\.openFullCatalog\(\{query: exampleFilter\}\)\}[\s\S]*bw-open-full-example-library/,
+        'the full library opens on the quick query, unscoped');
     const choose = scopeAfter(importer, 'async chooseCodeExample (example, selectedMachine, circuitRequest, fromPicker = false)');
     const options = new Function('example', 'exampleMachine', 'library', 'request',
         `return (${scopeAfter(choose, 'this.loadCatalogExample(example, exampleMachine,')});`);
@@ -211,17 +217,24 @@ test('the actual catalog selector rejects lost machine and language scoping', ()
 test('compact variants omit machine lists and the full library summarizes generic targets', () => {
     const source = readPseudocodeImporterSource();
     const renderer = scopeAfter(source, 'const describe = variant =>');
-    const describe = new Function('full', 'multiple', 'machine', 'getMachines', 'machineLabel',
+    const describe = new Function('full', 'multiple', 'machine', 'selectedMachine', 'chooseBoard', 'searchAll',
+        'getMachines', 'machineLabel',
         'library', 'local', 'getLanguages', 'languageLabel', 'getProfile', 'surfaceNames', 'locale',
         'ackRouteFor', 'ackInAppRoutes', 'ackProfileLabel', 'cowgolCompilerLabel', 'cowgolEm22BootRoutes', 'variant', renderer);
     const targets = ['zx48', 'zx128', 'pico'];
     const unused = () => { throw new Error('no ACK or Cowgol route in this variant'); };
-    const label = (full, machine, multiple = false) => describe.call({L: {noChips: 'Stage'}}, full, multiple, machine,
+    // As the renderer derives them for a card with no board chooser: the selected
+    // machine is the scope's machine (none in an unscoped full library).
+    const label = (full, machine, multiple = false, chooseBoard = false) => describe.call({L: {noChips: 'Stage'}}, full, multiple, machine,
+        machine || null, chooseBoard, false,
         variant => variant.machines, id => id, {codeExampleSurfaces: () => ['simulator']}, en => en, () => ['basic'],
         id => id, () => undefined, {simulator: 'Simulator'}, 'en', unused, unused, unused, unused, unused, {machines: targets});
     assert.equal(label(false, 'pico'), 'Simulator');
-    // Sibling variants of one card name their target so they can be told apart.
-    assert.equal(label(false, 'pico', true), 'pico · Simulator');
+    // Sibling variants of one card name their language and target so they can be
+    // told apart (563ca2860b: a card can now group several languages' variants).
+    assert.equal(label(false, 'pico', true), 'basic · pico · Simulator');
+    // A card with its own machine chooser does not repeat the chosen machine per variant.
+    assert.equal(label(false, 'pico', true, true), 'basic · Simulator');
     assert.equal(label(true, 'pico'), 'basic · pico · Simulator');
     assert.equal(label(true, ''), 'basic · 3 machines · Simulator');
 });

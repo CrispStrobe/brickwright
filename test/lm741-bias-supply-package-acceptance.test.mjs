@@ -75,11 +75,14 @@ test('the installed packages are the pinned Board/CUI pair carrying the domain',
     const pins = JSON.parse(readFileSync(path.join(root, 'vendor-pins.json'), 'utf8'));
     const manifest = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
     const lock = JSON.parse(readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
+    // The packages keep their bw-* names; their repositories are cw-* since the
+    // CrispWright rename (#2863, #2872).
+    const repoFor = {'bw-board': 'cw-board', 'bw-circuit-ui': 'cw-circuit-ui'};
     for (const name of ['bw-board', 'bw-circuit-ui']) {
         assert.match(pins[name], /^[0-9a-f]{40}$/, `${name}: exact current pin`);
-        assert.equal(manifest.devDependencies[name], `github:CrispStrobe/${name}#${pins[name]}`);
+        assert.equal(manifest.devDependencies[name], `github:CrispStrobe/${repoFor[name]}#${pins[name]}`);
         assert.equal(lock.packages[`node_modules/${name}`].resolved,
-            `git+ssh://git@github.com/CrispStrobe/${name}.git#${pins[name]}`);
+            `git+ssh://git@github.com/CrispStrobe/${repoFor[name]}.git#${pins[name]}`);
     }
     const report = readFileSync(path.join(cuiRoot, 'src/model/instrument-report.js'), 'utf8');
     assert.match(report, /nominal-typical-25c-bias-supply/);

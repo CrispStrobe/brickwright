@@ -180,8 +180,18 @@ test('N2f production holds device 61 and mixed generation 61 without neutralisat
                 assert.ok(variant.retargetRefused.includes(name), name);
             }
         }
+        // 742 / 570 retarget-refused -> 744 / 572 at e1576a947 and f819b36ac
+        // (2026-12-17): w65c02-music-workstation (DEVICE EATER6502) and
+        // z80-text-terminal (DEVICE Z80) are retro-machine programs with no
+        // i8086 retarget; both are refused at retarget in every lattice variant
+        // (asserted below). Parsed, refused and generated counts are unchanged.
+        for (const variant of Object.values(report.variants)) {
+            for (const name of ['w65c02-music-workstation', 'z80-text-terminal']) {
+                assert.ok(variant.retargetRefused.includes(name), name);
+            }
+        }
         assert.deepEqual(report.variants.baseline.counts, {
-            programs: 742, retargetRefused: 570, parsed: 163, parseFailed: 9,
+            programs: 744, retargetRefused: 572, parsed: 163, parseFailed: 9,
             refused: 102, generatedHost: 0, generatedDevice: 61, generatedTotal: 61
         });
         assert.equal(report.variants.literalOnly.counts.generatedTotal, 61);

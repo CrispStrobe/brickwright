@@ -9,6 +9,7 @@ import {BbcAcornZ80Runner} from '../overlay/scratch-gui/src/lib/bbc-acorn-z80-ru
 import {LiveBbcZ80Runner} from '../overlay/scratch-gui/src/lib/bw-basic/live-bbc-z80.js';
 import {BasicMachineRunner} from 'bw-board/basic-machine-runner.js';
 import {ackArtifactExportRoutes, ackArtifactFormat, ackAvailableRoutes, ackMachineConfig, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {ackWasmHasPascalDebug} from '../overlay/scratch-gui/src/lib/bw-lang/ack-packaged-profiles.js';
 import {PDP11_DEVICE} from '../overlay/scratch-gui/src/lib/bw-lang/ack-pdp11.js';
 import * as actualCowgolCompiler from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
 import {cowgolTargetForDevice} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
@@ -29,7 +30,7 @@ const methods = [
     'saveInAppSql = async () => {',
     'saveBlob (bytes, name, mime, options) {',
     'async runAckEmDebug (route, image, {source, lang, file = ackEntryFile(lang),\n' +
-        '        isAuthored = ackLineStopAuthored(lang), emText = null,\n' +
+        '        isAuthored = ackLineStopAuthored(lang), emText = null, pascalDebug,\n' +
         '        selection, signal, current}) {',
     '_onExplicitStopCodeRun = () => {',
     'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {',
@@ -88,6 +89,10 @@ function editorFor (device, lang, text, bindings, state = {}) {
         loadCowgolCompiler: async () => actualCowgolCompiler,
         ackEntryFile: () => 'main.pas', ackLineStopAuthored: () => () => true,
         PASCUAL_EXPORT_ACTION: 'bw-pascual-export',
+        // #2825: a standalone Pascal EM44 debug build compiles through the
+        // packaged Pascal-debug door when the pinned ACK Wasm has it.
+        ackWasmHasPascalDebug,
+        compileAckPascalDebug: () => assert.fail('unexpected Pascal debug compile'),
         ...bindings
     });
     const editor = new Editor();
@@ -1146,6 +1151,13 @@ test('switching language cancels a pending ACK translation and its late fallback
     let calls = 0;
     const editor = editorFor(null, 'pascal', 'program Demo; begin end.', {
         compileAck: (_text, _route, {signal}) => {
+            calls++;
+            entered.resolve(signal);
+            return pending.promise;
+        },
+        // Since #2825 the debug build of standalone Pascal on EM44 is the
+        // packaged Pascal-debug compile; its refusal must not fall back either.
+        compileAckPascalDebug: (_text, {signal}) => {
             calls++;
             entered.resolve(signal);
             return pending.promise;

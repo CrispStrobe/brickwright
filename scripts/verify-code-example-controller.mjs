@@ -168,11 +168,17 @@ try {
     await page.getByTestId('bw-code-examples-trigger').click();
     const hostExamples = page.getByTestId('bw-code-examples-picker');
     await hostExamples.getByTestId('bw-catalog-search').fill('A first message');
-    const greeting = hostExamples.getByTestId('bw-catalog-item');
-    await greeting.waitFor();
-    assert.equal(await greeting.count(), 1);
-    assert.equal(await greeting.getAttribute('aria-expanded'), null);
-    await greeting.click();
+    // 563ca2860b: a typed quick search spans every machine and language, so the
+    // greeting is one card holding each language's variant. Its CrispBASIC
+    // (in app) variant is the one this host profile runs, and choosing it keeps
+    // the host profile and the stage target.
+    const greeting = hostExamples.getByTestId('bw-catalog-card')
+        .filter({has: page.getByText('A first message', {exact: true})});
+    await greeting.getByTestId('bw-catalog-item').click();
+    await greeting.getByTestId('bw-catalog-variant').and(hostExamples.getByTitle('basic-bbc-greeting', {exact: true})).click();
+    await page.waitForFunction(() => /PRINT/i.test(document.querySelector('[data-testid="bw-code-editor"]')?.innerText || ''));
+    assert.equal(await page.getByTestId('bw-basic-profile').inputValue(), 'crispbasic');
+    assert.equal(await page.getByTestId('bw-device-select').inputValue(), '');
     await loadExample('Draw a checkerboard', {full: true, machine: 'arcade'});
 
     await page.getByRole('tab', {name: /^(Costumes|Backdrops)$/}).click();

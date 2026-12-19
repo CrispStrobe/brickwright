@@ -194,8 +194,13 @@ export async function checkZ80Bench (bench, circuit, examples) {
     const rom = await readFile(join(examples, bench.rom));
     const adapter = createZ80Adapter({config: {clockHz: 4_000_000, ...config}, rom});
     adapter.attachBoard(boardAtClockOrigin(circuit.board));
+    // The bench decodes no I/O address line: IORQ with RD or WR alone selects
+    // the buffer or the latch, so both answer at port 0 and alias through all
+    // 256 ports. bw-board carries that full decode as selectMask (cc347484).
+    const everyPort = 'f'.repeat(64);
     checks.push(eq('port zero reads the DIP buffer and writes the LED latch',
-        [{kind: 'latch', name: 'latch1', at: 0}, {kind: 'buffer', name: 'in1', at: 0}], config.ports));
+        [{kind: 'latch', name: 'latch1', at: 0, selectMask: everyPort},
+            {kind: 'buffer', name: 'in1', at: 0, selectMask: everyPort}], config.ports));
     checks.push(eq('latch output LEDs are dark at reset', 0, leds()));
     const walking = [];
     const expectedWalk = [1, 2, 4, 8, 16, 32, 64, 128, 1];

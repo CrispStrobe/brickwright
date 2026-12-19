@@ -23,9 +23,9 @@ Each run of a fixture through its reader is one of three outcomes:
 
 ## Overall
 
-495 clean · 396 degraded · 16 refused (of 907; 55% clean)
+502 clean · 399 degraded · 16 refused (of 917; 55% clean)
 
-- round-trip (emit → read back): 495 clean · 394 degraded · 4 refused (of 893; 55% clean)
+- round-trip (emit → read back): 502 clean · 397 degraded · 4 refused (of 903; 56% clean)
 - native (real source fed to the reader): 0 clean · 2 degraded · 12 refused (of 14; 0% clean)
 
 ## By method, language and device family
@@ -46,46 +46,46 @@ programs are refused as foreign. The refusal reasons below say which.
 
 | method | reader (language) | device family | outcome |
 | --- | --- | --- | --- |
-| round-trip | python | 6502 | 4 clean · 1 degraded · 0 refused (of 5; 80% clean) |
+| round-trip | python | 6502 | 5 clean · 1 degraded · 0 refused (of 6; 83% clean) |
 | round-trip | python | 8051 | 41 clean · 31 degraded · 0 refused (of 72; 57% clean) |
 | round-trip | python | arduino | 22 clean · 59 degraded · 0 refused (of 81; 27% clean) |
 | round-trip | python | i8086 | 1 clean · 0 degraded · 0 refused (of 1; 100% clean) |
 | round-trip | python | microbit | 2 clean · 8 degraded · 0 refused (of 10; 20% clean) |
 | round-trip | python | pico | 2 clean · 6 degraded · 0 refused (of 8; 25% clean) |
 | round-trip | python | spike | 0 clean · 1 degraded · 0 refused (of 1; 0% clean) |
-| round-trip | python | z80 | 1 clean · 0 degraded · 0 refused (of 1; 100% clean) |
-| round-trip | javascript | 6502 | 4 clean · 1 degraded · 0 refused (of 5; 80% clean) |
+| round-trip | python | z80 | 2 clean · 0 degraded · 0 refused (of 2; 100% clean) |
+| round-trip | javascript | 6502 | 5 clean · 1 degraded · 0 refused (of 6; 83% clean) |
 | round-trip | javascript | 8051 | 41 clean · 31 degraded · 0 refused (of 72; 57% clean) |
 | round-trip | javascript | arduino | 22 clean · 59 degraded · 0 refused (of 81; 27% clean) |
 | round-trip | javascript | i8086 | 1 clean · 0 degraded · 0 refused (of 1; 100% clean) |
 | round-trip | javascript | microbit | 10 clean · 0 degraded · 0 refused (of 10; 100% clean) |
 | round-trip | javascript | pico | 2 clean · 6 degraded · 0 refused (of 8; 25% clean) |
 | round-trip | javascript | spike | 0 clean · 1 degraded · 0 refused (of 1; 0% clean) |
-| round-trip | javascript | z80 | 1 clean · 0 degraded · 0 refused (of 1; 100% clean) |
-| round-trip | c | 6502 | 4 clean · 1 degraded · 0 refused (of 5; 80% clean) |
+| round-trip | javascript | z80 | 2 clean · 0 degraded · 0 refused (of 2; 100% clean) |
+| round-trip | c | 6502 | 5 clean · 1 degraded · 0 refused (of 6; 83% clean) |
 | round-trip | c | 8051 | 63 clean · 9 degraded · 0 refused (of 72; 88% clean) |
 | round-trip | c | arduino | 59 clean · 22 degraded · 0 refused (of 81; 73% clean) |
 | round-trip | c | i8086 | 0 clean · 1 degraded · 0 refused (of 1; 0% clean) |
 | round-trip | c | microbit | 0 clean · 10 degraded · 0 refused (of 10; 0% clean) |
 | round-trip | c | pico | 0 clean · 8 degraded · 0 refused (of 8; 0% clean) |
 | round-trip | c | spike | 0 clean · 1 degraded · 0 refused (of 1; 0% clean) |
-| round-trip | c | z80 | 0 clean · 1 degraded · 0 refused (of 1; 0% clean) |
-| round-trip | basic | 6502 | 2 clean · 0 degraded · 0 refused (of 2; 100% clean) |
+| round-trip | c | z80 | 1 clean · 1 degraded · 0 refused (of 2; 50% clean) |
+| round-trip | basic | 6502 | 2 clean · 1 degraded · 0 refused (of 3; 67% clean) |
 | round-trip | basic | 8051 | 41 clean · 31 degraded · 0 refused (of 72; 57% clean) |
 | round-trip | basic | arduino | 62 clean · 19 degraded · 0 refused (of 81; 77% clean) |
 | round-trip | basic | i8086 | 1 clean · 0 degraded · 0 refused (of 1; 100% clean) |
 | round-trip | basic | microbit | 8 clean · 2 degraded · 0 refused (of 10; 80% clean) |
 | round-trip | basic | pico | 4 clean · 4 degraded · 0 refused (of 8; 50% clean) |
 | round-trip | basic | spike | 1 clean · 0 degraded · 0 refused (of 1; 100% clean) |
-| round-trip | basic | z80 | 1 clean · 0 degraded · 0 refused (of 1; 100% clean) |
-| round-trip | micropython | 6502 | 1 clean · 1 degraded · 0 refused (of 2; 50% clean) |
+| round-trip | basic | z80 | 2 clean · 0 degraded · 0 refused (of 2; 100% clean) |
+| round-trip | micropython | 6502 | 1 clean · 2 degraded · 0 refused (of 3; 33% clean) |
 | round-trip | micropython | 8051 | 48 clean · 23 degraded · 0 refused (of 71; 68% clean) |
 | round-trip | micropython | arduino | 36 clean · 45 degraded · 0 refused (of 81; 44% clean) |
 | round-trip | micropython | i8086 | 1 clean · 0 degraded · 0 refused (of 1; 100% clean) |
 | round-trip | micropython | microbit | 4 clean · 6 degraded · 0 refused (of 10; 40% clean) |
 | round-trip | micropython | pico | 4 clean · 4 degraded · 0 refused (of 8; 50% clean) |
 | round-trip | micropython | spike | 0 clean · 1 degraded · 0 refused (of 1; 0% clean) |
-| round-trip | micropython | z80 | 1 clean · 0 degraded · 0 refused (of 1; 100% clean) |
+| round-trip | micropython | z80 | 1 clean · 1 degraded · 0 refused (of 2; 50% clean) |
 | round-trip | asm | 8086 | 0 clean · 1 degraded · 4 refused (of 5; 0% clean) |
 | native | c | 8051 | 0 clean · 1 degraded · 0 refused (of 1; 0% clean) |
 | native | c | arduino | 0 clean · 1 degraded · 0 refused (of 1; 0% clean) |
@@ -96,9 +96,9 @@ programs are refused as foreign. The refusal reasons below say which.
 | fixtures | construct kept as a placeholder |
 | --- | --- |
 | 192 | dropped expression statement |
-| 87 | no pins found |
+| 89 | no pins found |
 | 39 | no dialect form for "…" |
-| 32 | unstructured "…" |
+| 33 | unstructured "…" |
 | 26 | dropped call in expression |
 | 13 | no clock #define found |
 | 11 | no register header found |
@@ -162,6 +162,13 @@ programs are refused as foreign. The refusal reasons below say which.
 | 1 | spikeprime_motorStop: no equivalent on this board; the block was not translated |
 | 1 | spikeprime_displayText: no equivalent on this board; the block was not translated |
 | 1 | spikeprime_displayClear: no equivalent on this board; the block was not translated |
+| 1 | machine_via_write: no equivalent on this board; the block was not translated |
+| 1 | machine_ay_write: no equivalent on this board; the block was not translated |
+| 1 | machine_vdp_reg: no equivalent on this board; the block was not translated |
+| 1 | machine_vdp_vram: no equivalent on this board; the block was not translated |
+| 1 | z80_crtc_write: no equivalent on this board; the block was not translated |
+| 1 | machine_mem_write: no equivalent on this board; the block was not translated |
+| 1 | z80_acia_write: no equivalent on this board; the block was not translated |
 | 1 | pin polarity (ACTIVE LOW) is not recoverable from the bytes; every pin is lifted as active |
 | 1 | inferred DEVICE STC89C52RC from <8051.h> |
 | 1 | polarity of "…" is unknown |
@@ -577,7 +584,10 @@ fixture appears here so its verdict is traceable to the program that caused it.
 | round-trip | javascript | spike | spike01-obstacle-avoid | degraded | dropped expression statement; dropped call in expression |
 | round-trip | c | spike | spike01-obstacle-avoid | degraded | no register header found; no clock #define found; no pins found; no main() and no @bw script markers |
 | round-trip | micropython | spike | spike01-obstacle-avoid | degraded | spikeprime_motorStart: no equivalent on this board; the block was not translated; spikeprime_motorStop: no equivalent on this board; the block was not translated; spikeprime_displayText: no equivalent on this board; the block was not translated; spikeprime_displayClear: no equivalent on this board; the block was not translated; no pins found |
+| round-trip | basic | 6502 | w65c02-music-workstation | degraded | unstructured "…" |
+| round-trip | micropython | 6502 | w65c02-music-workstation | degraded | machine_via_write: no equivalent on this board; the block was not translated; machine_ay_write: no equivalent on this board; the block was not translated; machine_vdp_reg: no equivalent on this board; the block was not translated; machine_vdp_vram: no equivalent on this board; the block was not translated; no pins found |
 | round-trip | c | z80 | z80-pd-bench | degraded | 8 output pins × 20 mA = up to 160 mA at maximum pin ratings (actual current depends on ser |
+| round-trip | micropython | z80 | z80-text-terminal | degraded | z80_crtc_write: no equivalent on this board; the block was not translated; machine_mem_write: no equivalent on this board; the block was not translated; z80_acia_write: no equivalent on this board; the block was not translated; no pins found |
 | round-trip | asm | 8086 | i8086_analog | refused | refused (refused): line N: the "…" statement is not lifted yet (displays, tones, PWM, keypad, broadcast and " |
 | round-trip | asm | 8086 | i8086_blink | degraded | pin polarity (ACTIVE LOW) is not recoverable from the bytes; every pin is lifted as active |
 | round-trip | asm | 8086 | i8086_counter | refused | refused (refused): line N: the "…" statement is not lifted yet (displays, tones, PWM, keypad, broadcast and " |
@@ -605,7 +615,7 @@ corpus this repository pins, with its licence recorded here.
 
 | source | languages | origin | licence |
 | --- | --- | --- | --- |
-| program.bw corpus | python, javascript, c, basic, micropython | overlay/scratch-gui/examples — 179 device-tagged programs, round-tripped (parse → emit → read back). Emitter gaps not fed to a reader: python 0, javascript 0, c 0, basic 3, micropython 4 | BSD-3 (repo); Arduino-port programs CC0 |
+| program.bw corpus | python, javascript, c, basic, micropython | overlay/scratch-gui/examples — 181 device-tagged programs, round-tripped (parse → emit → read back). Emitter gaps not fed to a reader: python 0, javascript 0, c 0, basic 3, micropython 4 | BSD-3 (repo); Arduino-port programs CC0 |
 | examples-i8086.js | asm | overlay/scratch-gui/src/lib/bw-asm/examples-i8086.js — 12 MASM programs (6 Amey Thakur, 6 ours), fed native | MIT (Amey Thakur set) / BSD-3 (ours) |
 | oracle C fixtures | c | test/fixtures/oracle/{stc12-blink,atmega328p-blink}.c — real device C, fed native to the pin-inferring reader | BSD-3 (repo) |
 | Amey Thakur external corpus (not folded in) | asm | /mnt/volume1/code/retro-corpus-8086 (525 .asm, env I8086_CORPUS) — a larger asm input, deliberately excluded from committed figures so CI stays reproducible | MIT |

@@ -53,3 +53,19 @@ order. Nine pin labels and their matching net stubs move together (27 changed
 SVG elements); every terminal-to-net identity remains equal before and after.
 All 37 symbols, the other chip pin layouts, and the view box are unchanged.
 The blink and LED-chaser baselines remain byte-identical.
+
+## 2026-12-19 review
+
+Regenerated after cw-circuit-ui (formerly bw-circuit-ui) `65306b70` ("keep
+schematic names clear of chip bodies"), installed at the `07d76354` pin. The
+generic IC box used to print its instance name at y=-24, inside the top of any
+box taller than 48 px; the renderer now lifts it to at least 6 px above the
+box (`-halfH - 6`). Upstream regenerated its own baselines in the same commit.
+
+Rendered all four as SVG and PNG and compared them element by element. Every
+change is the y coordinate of an instance-name `<text>` above a boxed part:
+`pico1` in blink and motor-speed (1 each), `pico1` and `sr1` in the LED chaser
+(2), and 11 chip names in the Z80 bench (`cpu` moves from -24 to -175, for
+example). Element counts are unchanged (493 in the chaser, 2102 in the Z80
+bench). No symbol, pin, wire, net label or view box moved. In the PNGs each
+name now sits above its box instead of across the box outline and part label.

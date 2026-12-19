@@ -19,5 +19,5 @@ jobs:
           APPSTORE_API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
           APPSTORE_API_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
           APPSTORE_API_KEY_P8: ${{ secrets.APPSTORE_API_KEY_P8 }}
-          APPSTORE_APP_ID: ${{ secrets.APPSTORE_APP_ID }}
+          APPSTORE_APP_ID: ${{ secrets.APPSTORE_APP_ID || '6788993444' }}
         run: node scripts/push-app-store-name.mjs

@@ -173,7 +173,7 @@ try {
 
     const settingsMenu = page.getByText('Settings', {exact: true}).last();
     await settingsMenu.locator('xpath=../..').click({force: true});
-    check('Settings exposes the app-internal hard reload action', await page.getByText('Reload BrickWright', {exact: true}).count() === 1);
+    check('Settings exposes the app-internal hard reload action', await page.getByText('Reload CrispWright', {exact: true}).count() === 1);
     await page.keyboard.press('Escape');
 
     const paneToggle = page.locator('[data-right-pane-toggle]');
