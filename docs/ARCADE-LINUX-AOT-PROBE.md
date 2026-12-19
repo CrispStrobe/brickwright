@@ -1991,6 +1991,13 @@ pinned PXT compilation pass for `mjcipriano/makecode-testfourplayer` and
 `pslib-cz/2020p2web-makecode-project-filcast019`. `GiovanniPanaino/spritekind`
 passes speech lowering and reaches a callback parameter naming restriction.
 
+The combined qualification ran 264 unit tests and matched 121 RGB frames
+across nine headless replays. The 1,199-snapshot corpus audit found
+388 native smoke passes and preserved the frame hashes of all 382
+previous passes. Pinned offline PXT compiled all 6 new native
+passes. Audit evidence is at
+`/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-parallel-qualification/`.
+
 ### Next Linux Arcade capabilities
 
 - **Sprite callback parameter scope.** Use the overlap callback in
