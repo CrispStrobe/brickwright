@@ -830,3 +830,14 @@ xMax refuses the next +x pulse at the current position (`limit:xMax`) while a
 retreat to 0 still succeeds, xMin and yMax behave per axis, clearing a limit
 allows replanning to finish, and reset/input validation are checked.
 bw-board ENG-36 CNC stage and Brickwright LAB-31 are marked complete.
+
+
+LAB-32 completed: `bw-board` `d359413e` adds `src/line-follower.js` and
+`test/lab32-line-follower.test.mjs`. The model is pure combinational
+hardware: three analogue sensors, a threshold/hysteresis `ComparatorBank`,
+two `HBridgeDriver`s and an eight-state truth table with no MCU. Centre
+stimulus gives 0.6/0.6 wheel speeds, left gives 0.3/0.8 and right 0.8/0.3;
+all eight bit patterns, comparator hysteresis, bridge forward/reverse/coast
+commands and lost-line behavior (both bridges disabled with a `lost-line`
+fault, recovering when the line returns) are checked. bw-board ENG-36
+line-follower stage and Brickwright LAB-32 are marked complete.
