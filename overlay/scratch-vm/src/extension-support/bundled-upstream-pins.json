@@ -128,10 +128,10 @@
         },
         "devices": {
             "path": "extensions/CrispStrobe/devices.js",
-            "sha256": "05ed902ea596639092b22709d1eea596d0d4d62973431985b3c09e60a937ad45",
-            "bytes": 49339,
+            "sha256": "fe146797500a387008246ee086d6c1210c5123fcb20ecd2cab30d3f93e1dbc55",
+            "bytes": 60383,
             "repo": "CrispStrobe/extensions",
-            "commit": "00aab5b3445c412311854fe7a2f1f1fadeb20707"
+            "commit": "55473f2ef1b401c1b399789397c4be83be8b807b"
         },
         "microbitplus": {
             "path": "extensions/CrispStrobe/microbitplus.js",
