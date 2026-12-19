@@ -182,6 +182,9 @@ struct kind_membership { unsigned slot; int32_t kind; };
 static struct scene_kinds {
     struct kind_membership entries[MAX_KIND_MEMBERSHIPS];
     unsigned count;
+    int32_t *seen;
+    size_t seen_count, seen_capacity;
+    uint64_t generation;
 } sprite_kinds[MAX_DIALOG_DEPTH + 1];
 
 // Each substep places at most 5 × 5 distinct keys per sprite. Cells are at
@@ -843,6 +846,46 @@ int32_t game_sprite_kind(unsigned slot) {
     return sprites[slot].kind;
 }
 
+static bool kind_set_present(const struct scene_kinds *scene, int32_t kind) {
+    for (size_t index = 0; index < scene->seen_count; index++) {
+        if (scene->seen[index] == kind) return true;
+    }
+    return false;
+}
+
+static void remember_sprite_kind(struct scene_kinds *scene, int32_t kind) {
+    if (kind_set_present(scene, kind)) return;
+    if (scene->seen_count == scene->seen_capacity) {
+        if (scene->seen_capacity > SIZE_MAX / sizeof(*scene->seen) / 2) {
+            SDL_OutOfMemory();
+            fail("Record Arcade sprite kind");
+        }
+        const size_t capacity = scene->seen_capacity ? scene->seen_capacity * 2 : 16;
+        int32_t *seen = realloc(scene->seen, capacity * sizeof(*seen));
+        if (!seen) {
+            SDL_OutOfMemory();
+            fail("Record Arcade sprite kind");
+        }
+        scene->seen = seen;
+        scene->seen_capacity = capacity;
+    }
+    scene->seen[scene->seen_count++] = kind;
+}
+
+static void release_sprite_kind_storage(void) {
+    for (unsigned depth = 0; depth <= MAX_DIALOG_DEPTH; depth++) free(sprite_kinds[depth].seen);
+}
+
+struct arcade_scene_kind_index game_scene_kind_index(void) {
+    const unsigned depth = current_dialog_depth();
+    return (struct arcade_scene_kind_index){depth, sprite_kinds[depth].generation};
+}
+
+bool game_has_sprite_kind(struct arcade_scene_kind_index index, int32_t kind) {
+    const struct scene_kinds *scene = &sprite_kinds[index.depth];
+    return index.generation == scene->generation && kind_set_present(scene, kind);
+}
+
 void game_set_sprite_kind(unsigned slot, int32_t kind) {
     struct arcade_sprite *sprite = &sprites[slot];
     if (sprite->kind == kind) return;
@@ -860,6 +903,7 @@ void game_set_sprite_kind(unsigned slot, int32_t kind) {
             SDL_SetError("Arcade reached its limit of sprite kind memberships in one scene");
             fail("Set Arcade sprite kind");
         }
+        remember_sprite_kind(scene, kind);
         scene->entries[scene->count++] = (struct kind_membership){slot, kind};
     }
     sprite->kind = kind;
@@ -3535,7 +3579,9 @@ static void release_dialog_scene(void) {
     }
     sprite_events[depth].created_count = 0;
     sprite_events[depth].destroyed_count = 0;
-    sprite_kinds[depth].count = 0;
+    struct scene_kinds *kinds = &sprite_kinds[depth];
+    free(kinds->seen);
+    *kinds = (struct scene_kinds){.generation = kinds->generation + 1};
     for (unsigned slot = 0; slot < MAX_SPRITES; slot++) {
         sprites[slot].animations[depth] = (struct image_animation){0};
         sprites[slot].movements[depth].path = NULL;
@@ -6486,6 +6532,7 @@ int main(int argc, char **argv) {
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) < 0) fail("Initialize SDL");
     atexit(SDL_Quit);
     atexit(release_overlap_storage);
+    atexit(release_sprite_kind_storage);
     probe_input = probe;
     if (probe) SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER);

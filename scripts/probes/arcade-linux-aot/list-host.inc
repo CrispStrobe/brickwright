@@ -87,16 +87,28 @@ struct arcade_list *game_create_list(enum arcade_list_kind kind, size_t count, c
     return list;
 }
 
-struct arcade_list *game_sprites_of_kind(int32_t kind, const char *source, int line) {
+static struct arcade_list *snapshot_kind_set(const struct scene_kinds *scene, int32_t kind, const char *source, int line) {
     struct arcade_list_item items[MAX_SPRITES];
     if (kind < 0) return game_create_list(ARCADE_LIST_SPRITE, 0, NULL, source, line);
     size_t count = 0;
-    const struct scene_kinds *scene = &sprite_kinds[current_dialog_depth()];
     for (unsigned index = 0; index < scene->count; index++) {
         const struct kind_membership member = scene->entries[index];
         if (in_kind_set(member, kind)) items[count++] = (struct arcade_list_item){.sprite = game_capture_sprite(member.slot)};
     }
     return game_create_list(ARCADE_LIST_SPRITE, count, items, source, line);
+}
+
+struct arcade_list *game_sprites_of_kind(int32_t kind, const char *source, int line) {
+    return snapshot_kind_set(&sprite_kinds[current_dialog_depth()], kind, source, line);
+}
+
+struct arcade_list *game_snapshot_sprite_kind(struct arcade_scene_kind_index index, int32_t kind,
+                                              const char *source, int line) {
+    if (!game_has_sprite_kind(index, kind)) {
+        SDL_SetError("%s:%d: Arcade sprite kind has no set in this scene.", source, line);
+        fail("Read Arcade sprite set");
+    }
+    return snapshot_kind_set(&sprite_kinds[index.depth], kind, source, line);
 }
 
 int32_t game_list_length(const struct arcade_list *list) {

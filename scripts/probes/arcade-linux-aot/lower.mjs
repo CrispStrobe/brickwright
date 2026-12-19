@@ -2,7 +2,7 @@
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
-import {arcadeValues, BACKGROUND_WORKER, IMAGE_LIST, IMAGE_REFERENCE, LIST_ELEMENTS, NUMBER_LIST, SPRITE_LIST, SPRITE_REFERENCE, TILE_LOCATION} from './lower-values.mjs';
+import {arcadeValues, BACKGROUND_WORKER, IMAGE_LIST, IMAGE_REFERENCE, LIST_ELEMENTS, NUMBER_LIST, SCENE_KIND_INDEX, SPRITE_LIST, SPRITE_REFERENCE, TILE_LOCATION} from './lower-values.mjs';
 import {arcadeMusic} from './lower-music.mjs';
 import {decodePackedArcadeImage} from '../../../overlay/scratch-gui/src/lib/bw-makecode/arcade-assets.js';
 import {MOTION_MATH, motionValueDeclarations} from './lower-motion-values.mjs';
@@ -115,7 +115,7 @@ const BEAT_FRACTIONS = new Map([
     ['Sixteenth', [1, 16]], ['Double', [2, 1]], ['Breve', [4, 1]], ['Triplet', [1, 3]]
 ]);
 const COORDINATES = new Set(['x', 'y', 'left', 'right', 'top', 'bottom', 'vx', 'vy']);
-const COORDINATE_ARITHMETIC = new Set(['+', '-', '*', '/', '%']);
+const COORDINATE_ARITHMETIC = new Set(['+', '-', '*', '/', '%', '**']);
 const ASSIGN_MODE = new Map([
     [ts.SyntaxKind.EqualsToken, 0], [ts.SyntaxKind.PlusEqualsToken, 1], [ts.SyntaxKind.MinusEqualsToken, -1]
 ]);
@@ -654,7 +654,7 @@ game_continue_after_tile_move(${resume});`));
             if (callee) return callee.resultType;
             const api = name(operation.expression);
             if (api === 'image.create') return IMAGE_REFERENCE;
-            if (api === 'sprites.allOfKind') return SPRITE_LIST;
+            if (api === 'sprites.allOfKind' || indexedSpriteSetCall(operation)) return SPRITE_LIST;
             const member = operation.expression;
             if (ts.isPropertyAccessExpression(member) && ts.isIdentifier(member.expression) &&
                 actionAnimationNames.has(member.expression.text)) {
@@ -1120,6 +1120,35 @@ game_continue_after_tile_move(${resume});`));
         const actor = ts.isIdentifier(node) && sprites.get(node.text);
         return actor?.managed && !callbackSprites.has(node.text) ? actor.slot : null;
     };
+    function isSceneKindIndex (node) {
+        return ts.isPropertyAccessExpression(node) && !node.questionDotToken &&
+            node.name.text === 'spritesByKind' && ts.isCallExpression(node.expression) &&
+            !node.expression.questionDotToken && !node.expression.typeArguments &&
+            !node.expression.arguments.length && name(node.expression.expression) === 'game.currentScene';
+    }
+
+    function indexedSpriteSetCall (node) {
+        const member = node.expression;
+        if (!node.questionDotToken && ts.isPropertyAccessExpression(member) && !member.questionDotToken &&
+            member.name.text === 'sprites' && ts.isElementAccessExpression(member.expression) &&
+            !member.expression.questionDotToken) return member.expression;
+        return null;
+    }
+
+    function indexedSpriteSet (node, scope, snapshot) {
+        if (!ts.isElementAccessExpression(node) || node.questionDotToken) return null;
+        const table = node.expression;
+        const binding = ts.isIdentifier(table) && scope.get(table.text);
+        const index = binding?.type === SCENE_KIND_INDEX ? binding.symbol :
+            isSceneKindIndex(table) ? 'game_scene_kind_index()' : null;
+        if (!index) return null;
+        const key = node.argumentExpression;
+        return sequence([table, key], [{type: SCENE_KIND_INDEX, code: index},
+            {type: 'number', code: integerExpression(key, scope)}], ([scene, kind]) => snapshot ?
+            `game_snapshot_sprite_kind(${scene}, ${kind}, __FILE__, __LINE__)` :
+            `game_has_sprite_kind(${scene}, ${kind})`);
+    }
+
     function listExpression (node, scope) {
         if (ts.isParenthesizedExpression(node)) return listExpression(node.expression, scope);
         if (ts.isArrayLiteralExpression(node) && node.elements.length &&
@@ -1145,6 +1174,12 @@ game_continue_after_tile_move(${resume});`));
             }
         }
         if (ts.isCallExpression(node)) {
+            const set = indexedSpriteSetCall(node);
+            const snapshot = set && indexedSpriteSet(set, scope, true);
+            if (snapshot) {
+                call(node, 0);
+                return {type: SPRITE_LIST, code: snapshot};
+            }
             const procedure = functions.get(procedureId(node));
             if (procedure && LIST_ELEMENTS.has(procedure.resultType)) {
                 const {nodes, args} = procedureArguments(node, procedure, scope);
@@ -1500,7 +1535,7 @@ game_continue_after_tile_move(${resume});`));
         }
         if (!ts.isBinaryExpression(node)) return false;
         const operator = name(node.operatorToken);
-        return operator === '/' || (operator === '||' || COORDINATE_ARITHMETIC.has(operator)) &&
+        return operator === '/' || operator === '**' || (operator === '||' || COORDINATE_ARITHMETIC.has(operator)) &&
             (coordinateOperand(node.left, scope) || coordinateOperand(node.right, scope));
     }
 
@@ -1534,7 +1569,9 @@ game_continue_after_tile_move(${resume});`));
             return readsMotionValue(node.operand, scope);
         }
         if (ts.isBinaryExpression(node)) {
-            if (node.operatorToken.kind === ts.SyntaxKind.BarBarToken) return coordinateOperand(node, scope);
+            if (node.operatorToken.kind === ts.SyntaxKind.BarBarToken || node.operatorToken.kind === ts.SyntaxKind.AsteriskAsteriskToken) {
+                return coordinateOperand(node, scope);
+            }
             if (COORDINATE_ARITHMETIC.has(name(node.operatorToken))) {
                 return readsMotionValue(node.left, scope) || readsMotionValue(node.right, scope);
             }
@@ -1571,6 +1608,12 @@ game_continue_after_tile_move(${resume});`));
             return `game_sprite_coordinate(${slot}, ARCADE_COORD_${member.toUpperCase()})`;
         }
         const operator = name(node.operatorToken);
+        if (operator === '**') {
+            if (!ts.isNumericLiteral(node.right) || Number(node.right.text) !== 2) {
+                refuse(node.right, 'Use an Arcade squared distance with a literal exponent of 2.');
+            }
+            return `pow(${coordinateExpression(node.left, scope)}, 2.0)`;
+        }
         if (operator === '||') {
             return values.numericFallback(coordinateExpression(node.left, scope), coordinateExpression(node.right, scope), 'real').code;
         }
@@ -1589,6 +1632,11 @@ game_continue_after_tile_move(${resume});`));
     }
 
     function arcadeExpression (form, scope, expectedType) {
+        if (isSceneKindIndex(form)) return {type: SCENE_KIND_INDEX, code: 'game_scene_kind_index()'};
+        if (expectedType === 'boolean') {
+            const present = indexedSpriteSet(form, scope, false);
+            if (present) return {type: 'boolean', code: present};
+        }
         if (isEntryPrompt(form)) {
             refuse(form, {
                 'game.askForNumber': 'Use an Arcade number prompt directly in a numeric declaration, assignment or statement.',

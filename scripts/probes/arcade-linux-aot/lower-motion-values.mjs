@@ -103,6 +103,7 @@ export function motionValueDeclarations (ts, file, coordinates, arithmetic, proc
             if (node.operatorToken.kind === ts.SyntaxKind.BarBarToken) {
                 return readsMotion(node.left, true) || readsMotion(node.right, true);
             }
+            if (node.operatorToken.kind === ts.SyntaxKind.AsteriskAsteriskToken) return true;
             if (arithmetic.has(node.operatorToken.getText(file))) {
                 return boundary && node.operatorToken.kind === ts.SyntaxKind.SlashToken ||
                     readsMotion(node.left, boundary) || readsMotion(node.right, boundary);
