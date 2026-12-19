@@ -155,7 +155,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
         }
         if (ts.isCallExpression(node) || ts.isPropertyAccessExpression(node) || ts.isIdentifier(node) ||
             ts.isBinaryExpression(node) || ts.isTaggedTemplateExpression(node) ||
-            ts.isElementAccessExpression(node) || (LIST_ELEMENTS.has(expectedType) && ts.isArrayLiteralExpression(node)) ||
+            ts.isElementAccessExpression(node) || ts.isArrayLiteralExpression(node) ||
             (expectedType === 'text' && (ts.isStringLiteralLike(node) || ts.isTemplateExpression(node)))) {
             const result = arcadeExpression(node, scope, expectedType);
             if (result) return result;
@@ -313,13 +313,24 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression, sequ
             if (node.kind === kinds.NullKeyword) return empty;
             if (ts.isIdentifier(node)) return identifierType(node) ?? (node.text === 'undefined' ? empty : null);
             if (imageSource(node)) return IMAGE_REFERENCE;
+            if (ts.isArrayLiteralExpression(node) && node.elements.length &&
+                node.elements.every(item => infer(item) === IMAGE_REFERENCE)) return IMAGE_LIST;
             if (ts.isPropertyAccessExpression(node) && ['width', 'height'].includes(node.name.text) &&
                 infer(node.expression) === IMAGE_REFERENCE) return 'number';
+            if (ts.isElementAccessExpression(node) && !node.questionDotToken) {
+                return LIST_ELEMENTS.get(infer(node.expression))?.type ?? null;
+            }
             if (ts.isCallExpression(node)) {
                 const target = node.expression;
-                if (ts.isPropertyAccessExpression(target) && infer(target.expression) === IMAGE_REFERENCE) {
-                    if (target.name.text === 'getPixel') return 'number';
-                    if (target.name.text === 'clone') return IMAGE_REFERENCE;
+                if (ts.isPropertyAccessExpression(target)) {
+                    const receiver = infer(target.expression);
+                    if (receiver === IMAGE_REFERENCE) {
+                        if (target.name.text === 'getPixel') return 'number';
+                        if (target.name.text === 'clone') return IMAGE_REFERENCE;
+                    }
+                    if (target.name.text === 'shift' || target.name.text === '_pickRandom') {
+                        return LIST_ELEMENTS.get(receiver)?.type ?? null;
+                    }
                 }
                 return callType(node);
             }

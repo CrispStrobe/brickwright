@@ -74,6 +74,17 @@ struct arcade_list_item game_list_get(const struct arcade_list *list, int32_t in
     return list->items[index];
 }
 
+struct arcade_list_item game_list_pick_random(const struct arcade_list *list, bool allow_empty,
+        const char *source, int line) {
+    if (allow_empty && list && !list->length) {
+        // The pinned array helper evaluates randomRange(0, length - 1) before indexing.
+        (void)game_randint(0, -1);
+        return (struct arcade_list_item){0};
+    }
+    require_list_index(list, 0, source, line);
+    return list->items[game_randint(0, (int32_t)list->length - 1)];
+}
+
 void game_list_set(struct arcade_list *list, int32_t index, struct arcade_list_item value,
         const char *source, int line) {
     require_list_index(list, index, source, line);

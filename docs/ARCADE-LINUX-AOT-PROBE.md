@@ -1690,16 +1690,27 @@ different prompt pixels in MakeCode and SDL. The evidence includes
 both prompt frames and the native trace at
 `/mnt/storage/brickwright-corpora/native-linux-audit/2026-12-19-arcade-string-prompt-qualification/`.
 
-### Next Linux Arcade capabilities
+### Image-list inference and random picks
 
-- **Infer lists of image literals.** Resolve the declaration at line 598
-  of `J-Han69/adventure-Nickle`. Infer a nonempty array of supported
-  image values as `Image[]` and pass it through the typed list runtime.
-  Preserve author order, mutable image identity, empty and mixed-list
-  diagnostics, and const image lists already used as animation frames.
-  Compare PXT replay of a list declaration, indexed access, mutation and
-  image retention after a wait. Re-audit the unchanged project and
-  report its new blocker or smoke result.
+A nonempty array of supported image values can infer `Image[]` in
+declarations, indexes and procedure results. The list stores the
+original image references so a mutation remains visible through other
+bindings. Clones remain independent. Direct literal animation frames
+keep their static frame table. Empty and mixed arrays still require
+a supported type or element set.
+
+`list._pickRandom()` uses the same deterministic stream as other Arcade
+random operations. The receiver is evaluated once, and multiple picks
+are evaluated left to right. An empty image or sprite list returns a
+missing reference and advances the stream as the pinned PXT helper
+does. A numeric pick from an empty list reports an out-of-bounds
+diagnostic because the numeric representation has no undefined value.
+
+The unchanged `J-Han69/adventure-Nickle` passes a native smoke run.
+An extended native replay confirmed the startup question and entered
+the name before moving the player.
+
+### Next Linux Arcade capabilities
 
 - **Per-iteration and suspending frame callback captures.** Extend the setup
   closure to bindings declared inside loops and to setup procedures

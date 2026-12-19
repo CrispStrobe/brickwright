@@ -2452,7 +2452,7 @@ controller.A.onEvent(ControllerButtonEvent.Pressed, () => {
     assert.match(c, /game_place_on_tile\(game_optional_sprite\(locals->arcade_local_sprite_0\), locals->value_\d+\)/);
     assert.match(c, /game_place_on_random_tile\(-1, &arcade_tile_\d+\)/);
     assert.throws(() => lowerArcadeProbe(source.replace('tiles.getTilesByType(stone)', '[stone]'), 'tile-loop.ts'),
-        /Use for…of with tiles.getTilesByType/);
+        /Read width, height or pixels from a read-only Arcade image/);
     assert.throws(() => lowerArcadeProbe(source.replace('pause(40)', 'cell = tiles.getTileLocation(0, 0)'), 'tile-loop.ts'),
         /“cell” is a const value/);
 });
@@ -2915,6 +2915,26 @@ test('Arcade retains the speech receiver and evaluates prompt arguments in order
     assert.match(code, /game_capture_sprite\(0\)[\s\S]+arcade_procedure_0\(\)[\s\S]+game_dialog_confirm[\s\S]+game_dialog_string[\s\S]+arcade_procedure_0\(\)[\s\S]+game_sprite_say_text\(game_resolve_sprite\(locals->arcade_speech_receiver_/);
     assert.throws(() => lowerArcadeProbe(source.replace('game.ask("Start?")', 'game.askForString("Start?")')),
         /Store an Arcade string prompt answer in a string binding/);
+});
+
+test('Arcade infers image lists from literals, clones and returned local lists', () => {
+    const source = [
+        'const art = img`7`',
+        'let gallery = [art, img`6`]',
+        'function snapshots() { const local = [gallery[0].clone()]; return local }',
+        'let copies = snapshots()',
+        'let actor = sprites.create(copies[0], SpriteKind.Player)',
+        'actor.setImage(gallery._pickRandom())',
+        'for (const frame of gallery) { actor.x += frame.width }'
+    ].join('\n');
+    const code = lowerArcadeProbe(source, 'image-array.ts');
+    assert.match(code, /game_create_list\(2, \(struct arcade_list_item\[\]\)/);
+    assert.match(code, /struct arcade_list \* arcade_procedure_0\(void\)/);
+    assert.match(code, /game_list_pick_random\(value_\d+, true, __FILE__, __LINE__\)\.image/);
+    for (const expression of ['[]', '[img`7`, 1]']) {
+        assert.throws(() => lowerArcadeProbe('let images = ' + expression, 'bad-array.ts'),
+            /bad-array\.ts:1:\d+ Expected a supported integer or Boolean expression/);
+    }
 });
 
 test('Arcade gives typed list iterators a separate lexical binding and tests indexed numbers for truth', () => {
