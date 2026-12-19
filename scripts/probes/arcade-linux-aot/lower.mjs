@@ -2493,7 +2493,7 @@ game_continue_after_tile_move(${resume});`));
                     {type: BUFFER_REFERENCE, code: values.requireType(buffer, values.expression(buffer, scope), BUFFER_REFERENCE)}
                 ];
                 return sequence([image, column, buffer], operands, args =>
-                    `game_image_${read ? 'get' : 'set'}_rows(${args.join(', ')}, __FILE__, __LINE__);`);
+                    `game_image_${read ? 'get' : 'set'}_rows(${args.join(', ')}, __FILE__, __LINE__)`) + ';';
             }
             const writer = imageWriters.get(member.name.text);
             if (!writer) return `(void)(${arcadeExpression(form, scope).code});`;
@@ -2519,7 +2519,7 @@ game_continue_after_tile_move(${resume});`));
                 ...coordinates.map(node => ({type: 'number', code: coordinateOperand(node, scope) ?
                     `game_to_int32(${coordinateExpression(node, scope)})` : integerExpression(node, scope)}))];
             return sequence(nodes, operands, ([target, ...points]) =>
-                `game_fill_image_polygon4(${target}, (int32_t[8]){${points.slice(0, -1).join(', ')}}, ${points.at(-1)}, __FILE__, __LINE__);`);
+                `game_fill_image_polygon4(${target}, (int32_t[8]){${points.slice(0, -1).join(', ')}}, ${points.at(-1)}, __FILE__, __LINE__)`) + ';';
         }
         if (frameRegistrations.has(form)) return registerFrameCallback(form, scope);
         if (isBackgroundRegistration(api)) return registerBackground(form, scope);
